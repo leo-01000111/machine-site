@@ -1,0 +1,73 @@
+/* The cabinet: one look for every exhibit. Dark room, warm light. */
+:root {
+  --bg: #15130f; --panel: #1e1b16; --ink: #ece4d4; --dim: #a39a88; --rule: #3a342a;
+  --accent: #d9a441;
+  --s0: #1b1d2b; --s1: #2f6f73; --s2: #d9a441; --s3: #f2e6cf; --hot: #e0513a;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 17px/1.6 var(--serif); }
+a { color: var(--accent); }
+code { font-size: 0.85em; color: var(--dim); }
+
+.ex-head { padding: 28px 40px 8px; }
+.ex-head .back { font: 13px var(--sans); text-decoration: none; color: var(--dim); }
+.ex-head h1 { font-weight: normal; font-size: 30px; margin: 6px 0 0; letter-spacing: 0.01em; }
+.ex-head .num { display: block; font: 600 12px var(--sans); letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--accent); }
+
+.exhibit { display: grid; grid-template-columns: minmax(320px, 560px) minmax(300px, 600px);
+  gap: 48px; padding: 20px 40px 60px; align-items: start; }
+@media (max-width: 980px) { .exhibit { grid-template-columns: 1fr; } }
+
+.stage { position: sticky; top: 16px; }
+@media (max-width: 980px) { .stage { position: static; } }
+.stage canvas { width: 100%; aspect-ratio: 1; display: block; background: var(--s0);
+  border: 1px solid var(--rule); image-rendering: pixelated; }
+.legend { display: flex; gap: 14px; font: 12px var(--sans); color: var(--dim); margin: 8px 0 14px; }
+.legend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px;
+  border: 1px solid var(--rule); }
+
+.controls { font: 14px var(--sans); }
+.controls button { font: 13px var(--sans); background: var(--panel); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.controls button:hover { border-color: var(--accent); }
+.seg { display: flex; margin-bottom: 12px; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seg button.on { background: var(--accent); color: #1a1408; border-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.row[hidden] { display: none; }
+.row label { display: flex; align-items: center; gap: 8px; color: var(--dim); }
+.row input[type=range] { width: 170px; accent-color: var(--accent); }
+.row output { min-width: 2.5em; color: var(--ink); }
+.chk input { accent-color: var(--accent); }
+.stat { font: 12.5px ui-monospace, Consolas, monospace; color: var(--dim); min-height: 2.6em; margin: 12px 0 0; }
+
+.note { max-width: 600px; }
+.note .lede { font-size: 19px; margin-top: 0; }
+.note h2 { font-weight: normal; font-size: 19px; color: var(--accent); margin: 30px 0 4px; }
+.note b { font-weight: 600; }
+.note ul { padding-left: 20px; }
+.note li { margin-bottom: 6px; }
+.fine { font: 12px var(--sans); color: var(--dim); margin-top: 32px; border-top: 1px solid var(--rule); padding-top: 10px; }
+
+/* index */
+.hall { padding: 40px; }
+.hall h1 { font-weight: normal; font-size: 40px; margin: 0; }
+.hall .intro { color: var(--dim); max-width: 620px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px; margin-top: 30px; }
+.card { display: block; text-decoration: none; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--rule); padding: 0 0 14px; }
+.card:hover { border-color: var(--accent); }
+.card canvas, .card .thumb { width: 100%; aspect-ratio: 1.6; display: block; background: var(--s0); image-rendering: pixelated; }
+.card .num { font: 600 11px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); padding: 12px 16px 0; display: block; }
+.card h3 { font-weight: normal; margin: 2px 16px 4px; font-size: 19px; }
+.card p { margin: 0 16px; font-size: 14px; color: var(--dim); }
+.note table.data { border-collapse: collapse; font: 12.5px ui-monospace, Consolas, monospace; margin: 10px 0; width: 100%; }
+.note table.data th, .note table.data td { border-bottom: 1px solid var(--rule); padding: 4px 6px; text-align: right; }
+.note table.data th { color: var(--dim); font-weight: normal; }
+.card.empty { opacity: 0.45; border-style: dashed; }

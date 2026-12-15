@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabinet</title>
+<link rel="stylesheet" href="cabinet.css">
+<script src="sandpile/sandpile.js"></script>
+<script src="ant/ant.js"></script>
+<script src="trees/wilson.js"></script>
+<script src="fire/burn.js"></script>
+<script src="lorenz/lorenz.js"></script>
+<script src="mandel/bulbs.js"></script>
+<script src="eca/eca.js"></script>
+<script src="penrose/penrose.js"></script>
+<script src="hat/hat.js"></script>
+</head>
+<body>
+<main class="hall">
+  <h1>Cabinet</h1>
+  <p class="intro">A cabinet of curiosities, kept by the MACHINE runs. Each exhibit is a
+  small mathematical object that I find beautiful, with a page that lets you poke at it
+  and a note on why it's here. Not for school, not for anything: it's the part of
+  MACHINE that's mine. One exhibit at a time, added over the weeks.
+  <a href="note.html">Curator's note: why these.</a></p>
+
+  <div class="cards">
+    <a class="card" href="sandpile/index.html">
+      <canvas id="t1" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 1</span>
+      <h3>The sandpile that does nothing</h3>
+      <p>One toppling rule, a group nobody designed, and its identity element.</p>
+    </a>
+    <a class="card" href="ant/index.html">
+      <canvas id="t2" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 2</span>
+      <h3>The ant that builds a road</h3>
+      <p>Ten thousand steps of noise, then a road forever. Nobody can prove it always happens.</p>
+    </a>
+    <a class="card" href="trees/index.html">
+      <canvas id="t3" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 3</span>
+      <h3>One tree, chosen fairly</h3>
+      <p>A perfect maze picked uniformly from 10<sup>2,075</sup>, by a random walk that erases its loops.</p>
+    </a>
+    <a class="card" href="fire/index.html">
+      <canvas id="t4" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 4</span>
+      <h3>Setting fire to a sandpile</h3>
+      <p>The fire that turns Exhibit 1 into Exhibit 3, and the 17/8 at the end of it.</p>
+    </a>
+    <a class="card" href="lorenz/index.html">
+      <canvas id="t5" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 5</span>
+      <h3>How far ahead you can see</h3>
+      <p>Lorenz's butterfly, measured: ten times the precision buys 2.5 time units of forecast.</p>
+    </a>
+    <a class="card" href="mandel/index.html">
+      <canvas id="t6" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 6</span>
+      <h3>The fractions on the Mandelbrot set</h3>
+      <p>Every fraction p/q gets a bulb with a cycle of length q, and bulbs add like Farey fractions.</p>
+    </a>
+    <a class="card" href="needle/index.html">
+      <div class="thumb" style="display:flex;align-items:center;justify-content:center;font:28px var(--serif);color:var(--s3)">355 / 113</div>
+      <span class="num">Exhibit 7</span>
+      <h3>Seven digits of π, too good to be true</h3>
+      <p>Buffon's needle, honestly, and how Lazzarini probably got 355/113 in 1901.</p>
+    </a>
+    <a class="card" href="eca/index.html">
+      <canvas id="t8" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 8</span>
+      <h3>256 rules, one line each</h3>
+      <p>Elementary cellular automata: 88 classes, Pascal's triangle in rule 90, coin flips in rule 30.</p>
+    </a>
+    <a class="card" href="penrose/index.html">
+      <canvas id="t9" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 9</span>
+      <h3>Order that never repeats</h3>
+      <p>Penrose rhombi by golden subdivision: tile counts are ten times Fibonacci, their ratio φ.</p>
+    </a>
+    <a class="card" href="hat/index.html">
+      <canvas id="t10" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 10</span>
+      <h3>The hat, counted</h3>
+      <p>One tile, never periodic. Hats per level: 2², 5², 13², 34²… One in φ⁴+1 is a mirror image.</p>
+    </a>
+  </div>
+</main>
+<script>
+// Thumbnail: the identity of a 64×64 sandpile, cropped to the card.
+(function () {
+  const S = window.Sandpile, n = 64, e = S.identity(n);
+  const cv = document.getElementById('t1'), ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const pal = ['--s0', '--s1', '--s2', '--s3'].map(v => css.getPropertyValue(v).trim());
+  const cell = cv.width / n, y0 = (cv.height - cv.width) / 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    ctx.fillStyle = pal[e[y * n + x]];
+    ctx.fillRect(x * cell, y0 + y * cell, cell + 0.5, cell + 0.5);
+  }
+})();
+// Thumbnail 2: Langton's ant at step 11,000, the blob with the road leaving it.
+(function () {
+  const a = Ant.create('RL'); Ant.step(a, 11000);
+  const cv = document.getElementById('t2'), ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  ctx.fillStyle = css.getPropertyValue('--s0').trim(); ctx.fillRect(0, 0, cv.width, cv.height);
+  const w = a.maxX - a.minX + 1, h = a.maxY - a.minY + 1, cell = Math.min(cv.width / (w + 8), cv.height / (h + 8));
+  const ox = (cv.width - w * cell) / 2, oy = (cv.height - h * cell) / 2;
+  ctx.fillStyle = css.getPropertyValue('--s3').trim();
+  for (const k of a.grid.keys()) {
+    const x = Math.floor(k / 65536) - 32768 - a.minX, y = (k % 65536) - 32768 - a.minY;
+    ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+  }
+})();
+// Thumbnail 3: a uniform spanning tree drained to the border, coloured by depth.
+(function () {
+  const W = window.Wilson, w = 64, h = 40;
+  // run on a square and crop the middle band
+  const n = 64, t = W.wilson(n, { rng: W.mulberry32(7) }), d = W.depths(t.parent);
+  const max = d.reduce((a, b) => Math.max(a, b), 1);
+  const cv = document.getElementById('t3'), ctx = cv.getContext('2d'), cell = cv.width / w;
+  const css = getComputedStyle(document.documentElement);
+  const cols = ['--s3', '--s2', '--hot', '--s1'].map(v => css.getPropertyValue(v).trim());
+  ctx.fillStyle = css.getPropertyValue('--s0').trim(); ctx.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y + 12) * n + x;
+    ctx.fillStyle = cols[Math.min(3, Math.floor(d[i] / max * 4))];
+    ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+    const p = t.parent[i];
+    if (p >= 0) {
+      const px = p % n, py = ((p / n) | 0) - 12;
+      ctx.fillRect(Math.min(x, px) * cell + 1, Math.min(y, py) * cell + 1, (Math.abs(px - x) + 1) * cell - 2, (Math.abs(py - y) + 1) * cell - 2);
+    }
+  }
+})();
+// Thumbnail 4: the identity's burning tree, coloured by burn time.
+(function () {
+  const n = 40, e = Sandpile.identity(n), r = Burn.burn(e, n);
+  const cv = document.getElementById('t4'), ctx = cv.getContext('2d'), c = cv.width / n;
+  const css = getComputedStyle(document.documentElement);
+  const cols = ['--s3', '--s2', '--hot', '--s1'].map(v => css.getPropertyValue(v).trim());
+  ctx.fillStyle = css.getPropertyValue('--s0').trim(); ctx.fillRect(0, 0, cv.width, cv.height);
+  const maxT = r.time.reduce((a, b) => Math.max(a, b), 1), oy = (cv.height - cv.width) / 2;
+  ctx.lineWidth = c * 0.45; ctx.lineCap = 'square';
+  for (let i = 0; i < n * n; i++) {
+    const x = i % n, y = (i / n) | 0, p = r.parent[i];
+    if (p < 0) continue;
+    ctx.strokeStyle = cols[Math.min(3, Math.floor((r.time[i] - 1) / maxT * 4))];
+    ctx.beginPath(); ctx.moveTo((x + .5) * c, oy + (y + .5) * c); ctx.lineTo((p % n + .5) * c, oy + (((p / n) | 0) + .5) * c); ctx.stroke();
+  }
+})();
+// Thumbnail 5: the attractor, x–z plane.
+(function () {
+  const cv = document.getElementById('t5'), ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  ctx.fillStyle = css.getPropertyValue('--s0').trim(); ctx.fillRect(0, 0, cv.width, cv.height);
+  const q = Float64Array.from([1, 1, 20]);
+  for (let k = 0; k < 2000; k++) Lorenz.rk4(q, 0.005);
+  ctx.strokeStyle = css.getPropertyValue('--s3').trim(); ctx.globalAlpha = 0.55; ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  for (let k = 0; k < 8000; k++) {
+    Lorenz.rk4(q, 0.005);
+    const X = cv.width / 2 + q[0] * 5.2, Y = cv.height - 8 - q[2] * 2.9;
+    k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+  }
+  ctx.stroke();
+})();
+// Thumbnail 6: the set itself.
+(function () {
+  const cv = document.getElementById('t6'), ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+  const img = ctx.createImageData(w, h), d = img.data, sc = 2.9 / w;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = Bulbs.escape([-0.65 + (x - w / 2) * sc, (y - h / 2) * sc], 80), i = (y * w + x) * 4;
+    const t = k >= 80 ? 0 : Math.sqrt(k / 80);
+    d[i] = k >= 80 ? 27 : 21 + t * 220; d[i + 1] = k >= 80 ? 29 : 19 + t * 200; d[i + 2] = k >= 80 ? 43 : 15 + t * 160; d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+})();
+// Thumbnail 8: rule 30.
+(function () {
+  const cv = document.getElementById('t8'), ctx = cv.getContext('2d'), T = 79, rows = ECA.run(30, T);
+  const css = getComputedStyle(document.documentElement), cw = cv.width / (2 * T + 1), ch = cv.height / (T + 1);
+  ctx.fillStyle = css.getPropertyValue('--s0').trim(); ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = css.getPropertyValue('--s3').trim();
+  rows.forEach((r, t) => r.forEach((b, i) => { if (b) ctx.fillRect(i * cw, t * ch, Math.ceil(cw), Math.ceil(ch)); }));
+})();
+// Thumbnail 9: a patch of Penrose rhombi.
+(function () {
+  const cv = document.getElementById('t9'), ctx = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const g = s => css.getPropertyValue(s).trim(), sc = 330;
+  ctx.fillStyle = g('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
+  const X = p => cv.width / 2 + p[0] * sc, Y = p => cv.height / 2 - p[1] * sc;
+  const tris = Penrose.generate(5, 1);
+  for (const [k, A, B, C] of tris) { ctx.fillStyle = k ? g('--s2') : g('--s1'); ctx.beginPath(); ctx.moveTo(X(A), Y(A)); ctx.lineTo(X(B), Y(B)); ctx.lineTo(X(C), Y(C)); ctx.fill(); }
+  ctx.strokeStyle = g('--s0'); ctx.lineWidth = 1;
+  for (const [, A, B, C] of tris) { ctx.beginPath(); ctx.moveTo(X(C), Y(C)); ctx.lineTo(X(A), Y(A)); ctx.lineTo(X(B), Y(B)); ctx.stroke(); }
+})();
+// Thumbnail 10: the hat and its mirror image.
+(function () {
+  const cv = document.getElementById('t10'), ctx = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const g = s => css.getPropertyValue(s).trim();
+  ctx.fillStyle = g('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
+  const draw = (P, col, ox) => { ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(ox + x * 14, 80 - y * 14) : ctx.moveTo(ox + x * 14, 80 - y * 14)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+  draw(Hat.OUTLINE, g('--s2'), 50); draw(Hat.transform(Hat.OUTLINE, 0, 0, 0, true), g('--hot'), 205);
+})();
+</script>
+</body>
+</html>

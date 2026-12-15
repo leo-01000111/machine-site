@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 6 · The fractions on the Mandelbrot set</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="bulbs.js"></script>
+<style>select { font: 13px var(--sans); background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 8px; }</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 6</span> The fractions on the Mandelbrot set</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Mandelbrot set"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label class="chk"><input id="labels" type="checkbox" checked> label bulbs p/q</label>
+        <label>Farey pair <select id="farey">
+          <option value="0,1,1,2">0/1 and 1/2</option>
+          <option value="1,3,1,2" selected>1/3 and 1/2</option>
+          <option value="1,3,2,5">1/3 and 2/5</option>
+          <option value="2,5,1,2">2/5 and 1/2</option>
+          <option value="1,4,1,3">1/4 and 1/3</option>
+        </select></label>
+        <button id="home">Whole set</button>
+      </div>
+      <p id="stat" class="stat">click to zoom in ×3 · shift-click to zoom out</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Take a number c and repeat z → z² + c, starting from 0. The
+    Mandelbrot set is the c for which this never runs off to infinity. Its main body is a
+    heart-shaped cardioid, and around it hang bulbs, and around those, more bulbs.</p>
+
+    <p>Inside each bulb, the repetition settles into a cycle: the same few values
+    forever. What surprised me is that the bulbs are labelled by fractions. Walk around the
+    cardioid's edge, c(θ) = e<sup>iθ</sup>/2 − e<sup>2iθ</sup>/4, and at angle
+    θ = 2π·p/q a bulb is attached whose cycle has length exactly <b>q</b>. Every fraction
+    gets a bulb, and nothing else does.</p>
+
+    <h2>Measured here</h2>
+    <ul>
+      <li><b>Period q.</b> For all 45 reduced fractions p/q with q ≤ 12, I found the bulb's
+      centre with Newton's method on f<sub>c</sub><sup>q</sup>(0) = 0 and then measured
+      the cycle length there. It was q every time. Two centres as checks: 1/2 gives
+      exactly −1; 1/3 (the "rabbit") gives −0.12256 + 0.74486i.</li>
+      <li><b>The biggest bulb between two is the Farey mediant.</b> Between the bulbs a/b
+      and c/d (neighbours: ad − bc = ±1), the largest bulb of all those in between is the
+      one at (a+c)/(b+d): 2/5 between 1/3 and 1/2, then 3/8 between 1/3 and 2/5, and so
+      on. I checked six pairs against every fraction with denominator up to 30. The
+      mediant won each time. That's the "Farey sum" you'd get wrong in school (adding
+      numerators and denominators), turning out to be the right way to add bulbs.</li>
+      <li><b>Size falls like 1/q².</b> A known approximation says the p/q bulb has radius
+      about sin(πp/q)/q². Measured (as distance from centre to attachment point): within
+      2% for small q, within 6% up to q = 20.</li>
+    </ul>
+    <p>Not checked by code here, but you can see it by zooming in: the main antenna of
+    the p/q bulb splits into q arms.</p>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li>Pick a Farey pair: the two bulbs and their mediant light up. Then pick the
+      pair that contains the mediant, and go one level down the Farey tree.</li>
+      <li>Click on the top of the 1/3 bulb, several times: count the arms of the antenna.</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Checked by
+    <code>node test.js</code> (5 checks).</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const B = window.Bulbs;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const stat = document.getElementById('stat');
+  const css = getComputedStyle(document.documentElement);
+  const v = s => css.getPropertyValue(s).trim();
+  const hex = s => { const m = s.replace('#', ''); return [0, 2, 4].map(i => parseInt(m.substr(i, 2), 16)); };
+  const IN = hex(v('--s0')), RAMP = [[21, 19, 15], hex(v('--s1')), hex(v('--s2')), hex(v('--s3'))];
+  const W = cv.width;
+  let view = { cx: -0.6, cy: 0, w: 2.8 }, job = 0;
+
+  // bulbs with q ≤ 10, computed once
+  const bulbs = [];
+  for (let q = 2; q <= 10; q++) for (let p = 1; p < q; p++) if (B.gcd(p, q) === 1) { bulbs.push(B.bulb(p, q)); bulbs[bulbs.length - 1].r = B.radius(bulbs[bulbs.length - 1]); }
+  const toPx = c => [(c[0] - view.cx) / view.w * W + W / 2, (view.cy - c[1]) / view.w * W + W / 2];
+
+  function colour(k, maxIt) {
+    if (k >= maxIt) return IN;
+    const t = Math.sqrt(k / maxIt) * (RAMP.length - 1), i = Math.min(RAMP.length - 2, t | 0), f = t - i;
+    return RAMP[i].map((c, j) => c + (RAMP[i + 1][j] - c) * f);
+  }
+  function render() {
+    const my = ++job;
+    const img = ctx.createImageData(W, W), d = img.data;
+    const maxIt = Math.min(4000, Math.round(120 + 60 * Math.log2(2.8 / view.w)));
+    let y = 0;
+    (function chunk() {
+      if (my !== job) return;
+      const t0 = performance.now();
+      for (; y < W && performance.now() - t0 < 30; y++) {
+        const ci = view.cy - (y - W / 2) / W * view.w;
+        for (let x = 0; x < W; x++) {
+          const cr = view.cx + (x - W / 2) / W * view.w;
+          const c = colour(B.escape([cr, ci], maxIt), maxIt), k = (y * W + x) * 4;
+          d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      if (y < W) requestAnimationFrame(chunk); else overlay();
+    })();
+  }
+  function overlay() {
+    const [a, b, c, d] = document.getElementById('farey').value.split(',').map(Number);
+    const hi = new Set([a + '/' + b, c + '/' + d]), med = (a + c) + '/' + (b + d);
+    if (!document.getElementById('labels').checked) return;
+    ctx.font = '12px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+    for (const bl of bulbs) {
+      const key = bl.p + '/' + bl.q, [x, y] = toPx(bl.centre), rpx = bl.r / view.w * W;
+      if (rpx < 4 || x < -20 || y < -20 || x > W + 20 || y > W + 20) continue;
+      const isMed = key === med, isPair = hi.has(key);
+      if (isMed || isPair) {
+        ctx.strokeStyle = isMed ? v('--hot') : v('--s3'); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, rpx * 1.05, 0, 7); ctx.stroke();
+      }
+      if (rpx >= 7) {
+        ctx.fillStyle = isMed ? v('--hot') : isPair ? '#ffffff' : 'rgba(236,228,212,0.75)';
+        ctx.fillText(key, x, y + 4);
+      }
+    }
+    stat.textContent = `view width ${view.w.toExponential(2)} · mediant of ${a}/${b} and ${c}/${d} is ${med} (red)`;
+  }
+  cv.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * W;
+    view.cx += (x - W / 2) / W * view.w; view.cy -= (y - W / 2) / W * view.w;
+    view.w *= e.shiftKey ? 3 : 1 / 3;
+    render();
+  });
+  document.getElementById('home').onclick = () => { view = { cx: -0.6, cy: 0, w: 2.8 }; render(); };
+  document.getElementById('farey').onchange = render;
+  document.getElementById('labels').onchange = render;
+  render();
+})();
+</script>
+</body>
+</html>

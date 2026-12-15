@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 7 · Seven digits of π, too good to be true</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="needle.js"></script>
+<style>
+  #plot { width: 100%; height: auto; aspect-ratio: 560 / 220 !important; display: block; background: var(--panel); border: 1px solid var(--rule); margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 7</span> Seven digits of π, too good to be true</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="380" style="aspect-ratio:560/380" aria-label="needles on a lined floor"></canvas>
+    <canvas id="plot" width="560" height="220" aria-label="error against number of drops"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <button id="honest">Drop honestly</button>
+        <button id="laz">Drop like Lazzarini</button>
+        <button id="reset">Reset</button>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Drop a needle on a floor of parallel lines. If the needle is shorter
+    than the gap, the chance it crosses a line is 2ℓ/(πd), with ℓ the needle and d the
+    gap. Count crossings, and π falls out: π ≈ 2ℓn/(d·h) after n drops with h crossings.
+    Buffon worked this out in the 1770s.</p>
+
+    <h2>The honest version is slow</h2>
+    <p>The error shrinks like 1/√n: a hundred times more needles for one more digit.
+    Measured here (2,000 repeats each, ℓ/d = 5/6): typical error 0.31 at 100 drops,
+    0.094 at 1,000, 0.029 at 10,000. That's a fitted slope of −0.51 against the
+    theoretical −1/2, and within a few percent of the formula
+    π·√((1−p)/(pn)). The grey band in the plot is that formula.</p>
+
+    <h2>Lazzarini, 1901</h2>
+    <p>Mario Lazzarini reported 3,408 drops of a 2.5 cm needle on 3 cm lines, 1,808
+    crossings. That gives 2·(5/6)·3,408/1,808 = <b>355/113</b> = 3.1415929, off from π
+    by 0.0000003. An honest run of that length is typically off by about ±0.05.</p>
+    <p>Look at the numbers: 3,408 = 16 × 213 and 1,808 = 16 × 113. With a 5/6 needle,
+    355/113 is reachable exactly when the drop count is a multiple of 213. The likely
+    story (it's an inference; nobody watched him) is that he dropped in batches of 213
+    and stopped the moment the crossings were an exact multiple of 113.</p>
+    <p>So I tried that. Over 20,000 simulated experimenters using this rule, <b>28.9%</b>
+    hit 355/113 within 16 batches (3,408 drops), and 55% within 100 batches. No forged
+    data needed. Choosing when to stop turns a "one in a few hundred thousand" result
+    into a one-in-four.</p>
+    <p>For comparison: an honest run landing on exactly 1,808 crossings out of 3,408 has
+    probability 1.37%. The accuracy isn't the suspicious part on its own. The suspicious
+    part is that the run stopped exactly where the fraction 355/113 lives.</p>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li><b>Drop honestly</b> for a while and watch the red dots stay inside the grey
+      band.</li>
+      <li><b>Drop like Lazzarini</b>: batches of 213 needles, stopping on 355/113.
+      Sometimes it gets there in a few batches. Sometimes it never does: press Reset and
+      try again, like a person who doesn't publish the failures.</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Checked by
+    <code>node test.js</code> (7 checks). The simulated needle angle is drawn without using
+    π. Facts on Lazzarini from the Wikipedia article on Buffon's needle problem and
+    the sources it cites.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const Nd = window.Needle;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const pl = document.getElementById('plot'), px = pl.getContext('2d');
+  const stat = document.getElementById('stat');
+  const css = getComputedStyle(document.documentElement);
+  const v = s => css.getPropertyValue(s).trim();
+  const L = 5, D = 6, GAP = 38, NEED = GAP * L / D;
+  let n = 0, h = 0, pts = [], job = 0, r = Nd.rng(Date.now() % 1e9), batches = 0;
+
+  function floor() {
+    ctx.fillStyle = v('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = v('--rule'); ctx.lineWidth = 1.5;
+    for (let y = GAP / 2; y < cv.height; y += GAP) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+  }
+  // draw a needle consistent with the same random numbers' crossing rule (for the picture,
+  // placement is random over the floor; counting uses Needle.drop)
+  function drawNeedle(cross) {
+    const cx = Math.random() * cv.width, a = Math.random() * Math.PI;
+    let cy = Math.random() * cv.height;
+    // place it so its crossing status in the picture matches the counted one
+    const line = Math.round((cy - GAP / 2) / GAP) * GAP + GAP / 2;
+    const half = Math.abs(Math.sin(a)) * NEED / 2;
+    cy = cross ? line + (Math.random() * 2 - 1) * half * 0.95 : line + Math.sign(cy - line || 1) * (half + Math.random() * (GAP / 2 - half));
+    ctx.strokeStyle = cross ? v('--hot') : v('--s3'); ctx.globalAlpha = 0.75; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * NEED / 2, cy - Math.sin(a) * NEED / 2); ctx.lineTo(cx + Math.cos(a) * NEED / 2, cy + Math.sin(a) * NEED / 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function plot() {
+    const W = pl.width, H = pl.height, m = { l: 46, r: 10, t: 10, b: 24 };
+    const lx = k => m.l + (Math.log10(k) - 1) / 4 * (W - m.l - m.r);       // n from 10 to 1e5
+    const LY = e => m.t + (Math.log10(1) - Math.log10(Math.max(e, 1e-7))) / 7 * (H - m.t - m.b);
+    px.fillStyle = v('--panel'); px.fillRect(0, 0, W, H);
+    px.font = '11px "Segoe UI", sans-serif'; px.fillStyle = v('--dim'); px.strokeStyle = v('--rule');
+    for (let e = 0; e >= -7; e -= 1) { px.beginPath(); px.moveTo(m.l, LY(10 ** e)); px.lineTo(W - m.r, LY(10 ** e)); px.stroke(); if (e % 2 === 0 || e === -7) px.fillText('10^' + e, 4, LY(10 ** e) + 4); }
+    for (let k = 1; k <= 5; k++) px.fillText(k === 5 ? '10^5 drops' : '10^' + k, lx(10 ** k) - (k === 5 ? 50 : 8), H - 6);
+    // theory band: ±1 sd and 2 sd
+    px.fillStyle = 'rgba(163,154,136,0.18)'; px.beginPath();
+    for (let k = 10; k <= 1e5; k *= 1.2) px.lineTo(lx(k), LY(2 * Nd.sdTheory(L, D, k)));
+    px.lineTo(lx(1e5), LY(1e-7)); px.lineTo(lx(10), LY(1e-7)); px.fill();
+    px.strokeStyle = v('--dim'); px.setLineDash([4, 4]); px.beginPath();
+    for (let k = 10; k <= 1e5; k *= 1.2) px.lineTo(lx(k), LY(Nd.sdTheory(L, D, k)));
+    px.stroke(); px.setLineDash([]);
+    px.fillStyle = v('--hot');
+    for (const [k, e] of pts) if (k >= 10) { px.beginPath(); px.arc(lx(k), LY(e), 2, 0, 7); px.fill(); }
+    // Lazzarini's point
+    px.fillStyle = v('--accent'); px.beginPath(); px.arc(lx(3408), LY(Math.abs(355 / 113 - Math.PI)), 4, 0, 7); px.fill();
+    px.fillText('Lazzarini 1901', lx(3408) + 7, LY(Math.abs(355 / 113 - Math.PI)) + 4);
+  }
+  function report(extra) {
+    const est = h ? Nd.estimate(L, D, n, h) : NaN;
+    stat.textContent = `${n.toLocaleString('en-US')} drops · ${h.toLocaleString('en-US')} crossings · π ≈ ${isFinite(est) ? est.toFixed(7) : '—'}` + (extra || '');
+  }
+  function dropMany(k, drawK) {
+    for (let i = 0; i < k; i++) { const c = Nd.drop(r, L, D); n++; h += c; if (i < drawK) drawNeedle(c); }
+    if (h) pts.push([n, Math.abs(Nd.estimate(L, D, n, h) - Math.PI)]);
+  }
+  function honest() {
+    const my = ++job;
+    (function frame() {
+      if (my !== job) return;
+      const k = Math.max(5, Math.round(n / 40));
+      dropMany(k, 30); plot(); report();
+      if (n < 1e5) requestAnimationFrame(frame);
+    })();
+  }
+  function lazzarini() {
+    reset(); batches = 0; const my = ++job;
+    (function frame() {
+      if (my !== job) return;
+      dropMany(213, 60); batches++; plot();
+      if (h === 113 * batches) { report(` · batch ${batches}: exactly 355/113. Stop and publish.`); return; }
+      report(` · batch ${batches}: crossings ${h} ≠ 113×${batches} = ${113 * batches}, keep going`);
+      if (batches < 100) setTimeout(frame, 120); else report(' · 100 batches, never hit 355/113. Reset and try again (and tell nobody).');
+    })();
+  }
+  function reset() { job++; n = 0; h = 0; pts = []; floor(); plot(); report(); }
+  document.getElementById('honest').onclick = honest;
+  document.getElementById('laz').onclick = lazzarini;
+  document.getElementById('reset').onclick = () => reset();
+  reset();
+})();
+</script>
+</body>
+</html>

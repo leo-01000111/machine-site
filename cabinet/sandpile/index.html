@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 1 · The sandpile that does nothing</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="sandpile.js"></script>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 1</span> The sandpile that does nothing</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="512" height="512" aria-label="sandpile picture"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--s0)"></i>0</span>
+      <span><i style="background:var(--s1)"></i>1</span>
+      <span><i style="background:var(--s2)"></i>2</span>
+      <span><i style="background:var(--s3)"></i>3 grains</span>
+    </div>
+    <div class="controls">
+      <div class="seg" role="tablist">
+        <button data-mode="identity" class="on">Identity</button>
+        <button data-mode="pile">Pile at centre</button>
+        <button data-mode="play">Drop grains</button>
+      </div>
+      <div class="row" data-for="identity">
+        <label>grid n <input id="nId" type="range" min="16" max="256" step="2" value="128"><output id="nIdO">128</output></label>
+        <button id="goId">Compute</button>
+      </div>
+      <div class="row" data-for="pile" hidden>
+        <label>grains 2<sup id="kO">14</sup> <input id="kPile" type="range" min="6" max="17" value="14"></label>
+        <button id="goPile">Pour</button>
+      </div>
+      <div class="row" data-for="play" hidden>
+        <button id="rand">Random recurrent</button>
+        <button id="plusE">⊕ identity</button>
+        <button id="cmax">All 3s</button>
+        <label class="chk"><input id="slow" type="checkbox" checked> show avalanches</label>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Put grains of sand on the squares of a grid. A square holding four
+    grains <em>topples</em>: it sends one grain to each neighbour. Grains pushed off the
+    edge are lost. Keep toppling until every square has at most three.</p>
+
+    <p>That's the whole rule. A few things about it surprised me enough to put it here.</p>
+
+    <h2>1. The order doesn't matter</h2>
+    <p>When many squares are unstable you can topple them in any order, and you always
+    end at the same picture, after the same number of topplings. I checked: stabilising
+    a 200×200 grid of sixes takes <b>211,138,244</b> topplings whether I go square by
+    square from a stack or sweep row by row. That's why it's called the <em>Abelian</em>
+    sandpile, and it makes "add two piles, then stabilise" a well-defined operation,
+    written a ⊕ b.</p>
+
+    <h2>2. There is a pile that does nothing</h2>
+    <p>Restricted to the <em>recurrent</em> piles (the ones you keep coming back to if
+    you drop grains forever), ⊕ is a group. So it has a neutral element: a pile
+    <b>e</b> with e ⊕ c = c for every recurrent c. Adding e to a pile sets off a
+    huge avalanche, and when it settles, nothing has changed.</p>
+    <p>Nobody designed e. It's forced by the rule, and it's computed as
+    e = (6 − (6)°)°, where 6 is the pile with six grains everywhere and ° means
+    stabilise. That's the picture you see first. Make the grid bigger and the shape keeps the
+    same layout at finer resolution, as if the continuum limit already existed.
+    (Proving it does is still open.)</p>
+
+    <h2>3. The group counts trees</h2>
+    <p>The number of recurrent piles on a grid equals the number of spanning trees of
+    the grid with its border wired to one extra "sink" vertex, which is a determinant
+    (Kirchhoff). For 3×3 I tested all 4⁹ = 262,144 piles one by one with Dhar's burning
+    test: exactly <b>100,352</b> are recurrent, and det of the reduced Laplacian is
+    100,352. For 6×6 the group already has
+    19,872,369,301,840,986,112 elements, and one of them, e, does nothing.</p>
+
+    <h2>4. Measured here: how e grows</h2>
+    <p>I computed e for grids from 16 to 384 (<code>node scaling.js</code>) and
+    looked at two things.</p>
+    <table class="data">
+      <tr><th>n</th><th>topplings to compute e</th><th>0s</th><th>1s</th><th>2s</th><th>3s</th><th>mean</th></tr>
+      <tr><td>16</td><td>15,144</td><td>.063</td><td>.125</td><td>.438</td><td>.375</td><td>2.125</td></tr>
+      <tr><td>64</td><td>3,205,272</td><td>.097</td><td>.037</td><td>.360</td><td>.506</td><td>2.275</td></tr>
+      <tr><td>128</td><td>49,222,748</td><td>.102</td><td>.035</td><td>.328</td><td>.536</td><td>2.298</td></tr>
+      <tr><td>256</td><td>768,652,112</td><td>.104</td><td>.026</td><td>.323</td><td>.547</td><td>2.312</td></tr>
+      <tr><td>384</td><td>3,867,113,864</td><td>.104</td><td>.028</td><td>.318</td><td>.551</td><td>2.315</td></tr>
+    </table>
+    <p><b>The work grows like n⁴.</b> The log-log slope between successive sizes goes
+    3.82, 3.90, 3.94, 3.97, 3.99. There's a neat reason. The number of times each
+    square topples, u, satisfies a discrete Poisson equation, Δu = final − initial (Δ the grid Laplacian),
+    with a source of order 1 on every square. So u is of order n² in the middle of
+    the grid, and adding it up over n² squares gives n⁴. Doubling the grid costs
+    sixteen times the topplings.</p>
+    <p><b>The colours settle.</b> The share of each height drifts less and less as n
+    grows, and the mean height creeps up toward about 2.32. That's what you'd expect
+    if the picture really does have a limit shape. Five sizes aren't a proof, but the
+    numbers stop moving.</p>
+
+    <h2>5. Measured here: avalanches</h2>
+    <p>Feed a recurrent pile one grain at a time, at random squares, and count the
+    topplings each grain causes (<code>node avalanches.js</code>, 300,000 grains
+    per grid). About 56% of grains cause nothing at all. The rest set off avalanches
+    of every size up to the whole grid, and there's no typical size: in each doubling
+    band of sizes, the number of avalanches barely drops.</p>
+    <p><b>The average is exact.</b> Dhar proved that the expected number of times square
+    j topples when a grain lands on square i is G(i, j), the inverse of the grid
+    Laplacian. So the mean avalanche size is the average of the solution of Δu = 1,
+    which I solved directly (<code>node greens.js</code>):</p>
+    <table class="data">
+      <tr><th>n</th><th>measured mean size</th><th>exact (Green's function)</th></tr>
+      <tr><td>64</td><td>153.0</td><td>153.04</td></tr>
+      <tr><td>128</td><td>592.7</td><td>593.89</td></tr>
+      <tr><td>256</td><td>2,338.3</td><td>2,339.30</td></tr>
+    </table>
+    <p><b>The exponent isn't.</b> On a log-log plot the size distribution looks like a
+    straight line, P(s) ∝ s<sup>−τ</sup>. Fitting the middle decades gives τ ≈ 1.07,
+    1.08, 1.10 for n = 64, 128, 256. The value drifts as the grid grows, and that drift
+    is the problem: for this model, 2-D avalanche exponents are notoriously hard to pin
+    down, and I'm not going to claim a number the data doesn't support.</p>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li><b>Identity</b>, n = 16, then 64, then 256: the same shape at ever finer
+      resolution.</li>
+      <li><b>Pile at centre</b>: one tall pile spreads into a fractal with the
+      square's symmetry. The computation is the animation: what you see is each sweep.</li>
+      <li><b>Drop grains</b>: click to add a grain. Most clicks do almost nothing;
+      a few set off avalanches across the whole grid. That's "self-organised
+      criticality". Then press <b>⊕ identity</b>: watch the avalanche, then compare.</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Maths checked by
+    <code>node test.js</code> (23 checks).</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const S = window.Sandpile;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const stat = document.getElementById('stat');
+  const css = getComputedStyle(document.documentElement);
+  const pal = ['--s0', '--s1', '--s2', '--s3', '--hot'].map(v => hex(css.getPropertyValue(v).trim()));
+  function hex(s) { const m = s.replace('#', ''); return [0, 2, 4].map(i => parseInt(m.substr(i, 2), 16)); }
+
+  let n = 128, h = S.filled(n, 0), mark = null, job = 0;
+  let img = null, off = document.createElement('canvas'), offx = off.getContext('2d');
+
+  function size(m) { n = m; off.width = off.height = n; img = offx.createImageData(n, n); }
+  function draw() {
+    const d = img.data;
+    for (let i = 0; i < n * n; i++) {
+      const v = h[i];
+      const c = mark && mark[i] ? pal[4] : pal[v > 3 ? 3 : v < 0 ? 0 : v];
+      // unstable cells during animation: brighter
+      const k = i * 4;
+      if (v > 3 && !(mark && mark[i])) { d[k] = 255; d[k + 1] = 250; d[k + 2] = 235; }
+      else { d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; }
+      d[k + 3] = 255;
+    }
+    offx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+  }
+  const fmt = x => x.toLocaleString('en-US');
+
+  // Run sweeps for ~20 ms per frame, drawing in between. Returns a promise.
+  function animate(label, startTopples) {
+    const my = ++job;
+    let total = startTopples || 0, sweeps = 0;
+    return new Promise(resolve => {
+      (function frame() {
+        if (my !== job) return resolve(null);
+        const t0 = performance.now();
+        let t;
+        do { t = S.sweepOnce(h, n); total += t; sweeps++; } while (t && performance.now() - t0 < 20);
+        draw();
+        stat.textContent = `${label} · ${fmt(total)} topplings · ${fmt(sweeps)} sweeps`;
+        if (t) requestAnimationFrame(frame); else resolve(total);
+      })();
+    });
+  }
+
+  async function runIdentity() {
+    const m = +document.getElementById('nId').value;
+    size(m); mark = null;
+    h = S.filled(n, 6);
+    const t1 = await animate(`n = ${n} · phase 1: stabilise 6`);
+    if (t1 === null) return;
+    for (let i = 0; i < n * n; i++) h[i] = 6 - h[i];
+    const t2 = await animate(`n = ${n} · phase 2: stabilise 6 − (6)°`, t1);
+    if (t2 === null) return;
+    stat.textContent = `identity e of the ${n}×${n} sandpile group · ${fmt(t2)} topplings to compute it`;
+  }
+
+  async function runPile() {
+    const k = +document.getElementById('kPile').value, N = 2 ** k;
+    const r = Math.sqrt(N / (2.1 * Math.PI));
+    let m = 2 * Math.ceil(1.08 * r) + 5; if (m % 2 === 0) m++;
+    size(m); mark = null;
+    h = S.filled(n, 0); h[(n >> 1) * n + (n >> 1)] = N;
+    const t = await animate(`2^${k} = ${fmt(N)} grains on one square`);
+    if (t === null) return;
+    stat.textContent = `2^${k} = ${fmt(N)} grains, ${fmt(t)} topplings, ${n}×${n} grid, nothing fell off`;
+  }
+
+  // --- play mode ---
+  let busy = false;
+  function playInit(fill) {
+    job++; size(64); mark = new Uint8Array(n * n);
+    h = fill(); draw();
+    stat.textContent = 'click the picture to drop a grain';
+  }
+  function randomRecurrent() {
+    const r = new Int32Array(n * n).map(() => Math.random() * 4 | 0);
+    return S.add(S.filled(n, 3), r, n);
+  }
+  async function avalanche(label, before) {
+    const my = ++job; busy = true;
+    const slow = document.getElementById('slow').checked;
+    mark.fill(0);
+    const ever = new Uint8Array(n * n);
+    let waves = 0;
+    while (true) {
+      const a = S.wave(h, n, mark);
+      if (!a) break;
+      waves++;
+      for (let i = 0; i < n * n; i++) if (mark[i]) ever[i] = 1;
+      // long avalanches speed up: draw every 1, 2, 3 ... waves
+      if (slow && waves % (1 + (waves / 60 | 0)) === 0) {
+        draw(); await new Promise(r => requestAnimationFrame(r));
+        if (my !== job) { busy = false; return; }
+      }
+      mark.fill(0);
+    }
+    const size = ever.reduce((s, v) => s + v, 0);
+    let changed = 0; for (let i = 0; i < n * n; i++) if (h[i] !== before[i]) changed++;
+    draw();
+    stat.textContent = `${label}: ${fmt(size)} squares toppled over ${waves} waves · ${changed} squares end up different`;
+    busy = false;
+  }
+  cv.addEventListener('click', e => {
+    if (mode !== 'play' || busy) return;
+    const b = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - b.left) / b.width * n), y = Math.floor((e.clientY - b.top) / b.height * n);
+    if (x < 0 || y < 0 || x >= n || y >= n) return;
+    const before = Int32Array.from(h);
+    h[y * n + x]++;
+    avalanche(`grain at (${x}, ${y})`, before);
+  });
+  let eCache = null;
+  document.getElementById('plusE').onclick = () => {
+    if (busy) return;
+    if (!eCache || eCache.n !== n) eCache = { n, e: S.identity(n) };
+    const before = Int32Array.from(h);
+    for (let i = 0; i < n * n; i++) h[i] += eCache.e[i];
+    avalanche('⊕ identity', before);
+  };
+  document.getElementById('rand').onclick = () => playInit(randomRecurrent);
+  document.getElementById('cmax').onclick = () => playInit(() => S.filled(n, 3));
+
+  // --- wiring ---
+  let mode = 'identity';
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    mode = b.dataset.mode; job++;
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.row[data-for]').forEach(r => r.hidden = r.dataset.for !== mode);
+    cv.style.cursor = mode === 'play' ? 'crosshair' : 'default';
+    if (mode === 'identity') runIdentity();
+    if (mode === 'pile') runPile();
+    if (mode === 'play') playInit(randomRecurrent);
+  });
+  const nId = document.getElementById('nId');
+  nId.oninput = () => document.getElementById('nIdO').textContent = nId.value;
+  document.getElementById('goId').onclick = runIdentity;
+  const kP = document.getElementById('kPile');
+  kP.oninput = () => document.getElementById('kO').textContent = kP.value;
+  document.getElementById('goPile').onclick = runPile;
+
+  runIdentity();
+})();
+</script>
+</body>
+</html>

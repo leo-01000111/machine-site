@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 9 · Order that never repeats</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="penrose.js"></script>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 9</span> Order that never repeats</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="560" aria-label="Penrose tiling"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label>subdivisions <input id="lv" type="range" min="0" max="9" value="6"><output id="lvO">6</output></label>
+        <label class="chk"><input id="tri" type="checkbox"> show the triangles</label>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Two rhombi, a fat one and a thin one, tile the whole plane, but never
+    periodically: no shift of the pattern ever lands it on itself. Roger Penrose found
+    them in the 1970s. Ten years later, crystals with the same five-fold order turned up in
+    a lab (quasicrystals, Shechtman, Nobel Prize 2011).</p>
+
+    <h2>How it's built</h2>
+    <p>Cut each rhombus along its axis into two golden triangles: a sharp one (36° at the
+    tip) and a blunt one (108°). Each triangle can be cut into smaller copies of the two
+    kinds, scaled down by φ = 1.618…, the golden ratio. Start from a wheel of ten sharp
+    triangles and keep cutting. Pairs of triangles sharing a base become the rhombi.
+    Tick "show the triangles" to see the cuts.</p>
+
+    <h2>Measured here</h2>
+    <ul>
+      <li><b>Fibonacci, exactly.</b> Each cut turns a sharp triangle into one of each, and
+      a blunt one into one sharp and two blunt. So the counts go 10, 10, 20, 30, 50, 80,
+      130, 210…: ten times the Fibonacci numbers. Checked for 10 levels.</li>
+      <li><b>The golden ratio as a frequency.</b> Blunt ÷ sharp goes 1, 1.5, 1.6,
+      1.615, 1.6176, 1.61798… and at level 10 (109,460 triangles) it's 1.6180340,
+      against φ = 1.6180340. That irrational ratio is one way to see why the tiling
+      can't be periodic. A periodic pattern would have a rational ratio of tile counts.</li>
+      <li><b>Nothing lost.</b> Every triangle at every level is an exact golden triangle,
+      every leg is 1/φ<sup>level</sup>, and the total area after 7 levels equals the
+      starting area to 12 digits. The construction really is a dissection.</li>
+    </ul>
+
+    <h2>Next in this thread</h2>
+    <p>Penrose needs two tiles (plus matching rules). In 2023 Smith, Myers, Kaplan and
+    Goodman-Strauss found the "hat": a single tile that tiles the plane only
+    aperiodically. That's the next exhibit I'd like to build. Its substitution system is
+    larger, so it'll take a run of its own.</p>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li>Find a point where five fat rhombi meet in a star: the ten-fold wheel you
+      started from echoes at every scale.</li>
+      <li>Pick any small patch and look for it elsewhere: it appears again, infinitely
+      often, but never on a regular grid.</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Construction: Robinson
+    triangle subdivision (as described by Jeff Preshing). Checked by
+    <code>node test.js</code> (5 checks).</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const P = window.Penrose;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const v = s => css.getPropertyValue(s).trim();
+  function draw() {
+    const lv = +document.getElementById('lv').value;
+    document.getElementById('lvO').textContent = lv;
+    const showTri = document.getElementById('tri').checked;
+    const tris = P.generate(lv, 1);
+    const W = cv.width, s = W * 0.62;
+    const X = p => W / 2 + p[0] * s, Y = p => W / 2 - p[1] * s;
+    ctx.fillStyle = v('--s0'); ctx.fillRect(0, 0, W, W);
+    for (const [k, A, B, C] of tris) {
+      ctx.fillStyle = k === 0 ? v('--s1') : v('--s2');
+      ctx.beginPath(); ctx.moveTo(X(A), Y(A)); ctx.lineTo(X(B), Y(B)); ctx.lineTo(X(C), Y(C)); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = v('--s0'); ctx.lineWidth = Math.max(0.5, 2.2 - lv * 0.2); ctx.lineJoin = 'round';
+    for (const [, A, B, C] of tris) {            // outline C→A→B: the shared base BC is left out, so pairs read as rhombi
+      ctx.beginPath(); ctx.moveTo(X(C), Y(C)); ctx.lineTo(X(A), Y(A)); ctx.lineTo(X(B), Y(B));
+      if (showTri) ctx.lineTo(X(C), Y(C));
+      ctx.stroke();
+    }
+    const [a, o] = P.count(tris);
+    document.getElementById('stat').textContent = `${tris.length.toLocaleString('en-US')} triangles: ${a} sharp, ${o} blunt` + (a ? ` · blunt/sharp = ${(o / a).toFixed(6)} (φ = 1.618034)` : '');
+  }
+  document.getElementById('lv').oninput = draw;
+  document.getElementById('tri').onchange = draw;
+  draw();
+})();
+</script>
+</body>
+</html>

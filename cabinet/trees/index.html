@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 3 · One tree, chosen fairly</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="wilson.js"></script>
+<style>select { font: 13px var(--sans); background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 8px; }</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 3</span> One tree, chosen fairly</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="561" height="561" aria-label="spanning tree"></canvas>
+    <div class="controls" style="margin-top:14px">
+      <div class="row">
+        <label>grid n <input id="n" type="range" min="8" max="140" step="4" value="64"><output id="nO">64</output></label>
+        <label>root <select id="root"><option value="centre">one square in the centre</option><option value="sink">the border (sandpile sink)</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="go">New tree</button>
+        <label class="chk"><input id="anim" type="checkbox" checked> watch it grow</label>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">A spanning tree of a grid is a way of joining all its squares with
+    corridors so that there is exactly one route between any two of them: a perfect
+    maze. A 64×64 grid has about 10<sup>2,075</sup> of them. The picture shows one,
+    picked so that every one of those trees had exactly the same chance.</p>
+
+    <h2>How you pick fairly from 10<sup>2,075</sup></h2>
+    <p>You can't list them. David Wilson's algorithm (1996) gets around that with a
+    random walk. Start with just the root in the tree. From any square not yet in
+    the tree, walk at random until you bump into the tree. Then <em>erase the
+    loops</em>: every time the walk came back to a square it had already visited,
+    cut out the detour. What's left is a path with no loops. Add it to the tree,
+    and repeat from another square. That's it, and the result is exactly
+    uniform.</p>
+    <p>The colour is distance to the root along the tree. Following any colour
+    gradient downhill takes you home by the unique route. Hover the picture to
+    see that route.</p>
+
+    <h2>Measured here</h2>
+    <ul>
+      <li><b>It really is fair.</b> The 3×3 grid has 192 spanning trees (Kirchhoff's
+      determinant). I drew 76,800 trees with Wilson's algorithm: all 192 appeared, and
+      the counts pass a chi-square test for uniformity (statistic 193 on 191 degrees
+      of freedom). Moving the root to a corner doesn't change that.</li>
+      <li><b>It's the sandpile's tree.</b> With the root set to "the border", this is
+      the graph from Exhibit 1. On a 2×2 grid it has 192 spanning trees, the same
+      number as the recurrent sandpiles there, and the sampler finds all 192. That's
+      no accident: there is a bijection between the two (via Dhar's burning test).</li>
+      <li><b>The routes are fractal.</b> The path from the centre to the border is a
+      loop-erased random walk. A straight line would have length about n/2; this one
+      grows like n<sup>5/4</sup>. Measured: mean length 233 at n = 128, 540 at
+      256, 1,320 at 512, a slope of <b>1.251</b>. The exact 5/4 is a theorem
+      (Kenyon; Lawler–Schramm–Werner). My random walks found it to within 0.001,
+      which is partly luck: the step from 256 to 512 alone gives 1.29.</li>
+    </ul>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li>n = 8, watch it grow slowly: you can follow single walks being cut back to
+      their loop-free part.</li>
+      <li>Root in the centre, n = 140: the routes from the corners wind like rivers.
+      That's the n<sup>5/4</sup>.</li>
+      <li>Switch the root to the border: now there are many "rivers", each draining to
+      the nearest edge.</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Checked by
+    <code>node test.js</code> (8 checks). The count "10<sup>2,075</sup>" uses the
+    spanning-tree entropy of the square lattice, 4G/π ≈ 1.166 nats per square
+    (G = Catalan's constant), so it's an estimate for finite n.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const W = window.Wilson;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const stat = document.getElementById('stat');
+  const css = getComputedStyle(document.documentElement);
+  const v = s => css.getPropertyValue(s).trim();
+  const hex = s => { const m = s.replace('#', ''); return [0, 2, 4].map(i => parseInt(m.substr(i, 2), 16)); };
+  const STOPS = [hex(v('--s3')), hex(v('--s2')), hex(v('--hot')), hex(v('--s1')), [40, 50, 90]];
+  const BG = hex(v('--s0'));
+  function ramp(t) {           // t in [0,1] -> colour along the stops
+    const x = Math.min(0.9999, Math.max(0, t)) * (STOPS.length - 1), i = x | 0, f = x - i;
+    return STOPS[i].map((c, k) => Math.round(c + (STOPS[i + 1][k] - c) * f));
+  }
+
+  let n, tree, depth, maxD, shown, job = 0, hoverPath = null;
+  const off = document.createElement('canvas'), ox = off.getContext('2d');
+  let img;
+
+  function setup() {
+    n = +document.getElementById('n').value;
+    const sink = document.getElementById('root').value === 'sink';
+    const opts = sink ? {} : { root: (n >> 1) * n + (n >> 1) };
+    tree = W.wilson(n, opts);
+    depth = W.depths(tree.parent);
+    maxD = depth.reduce((a, b) => Math.max(a, b), 1);
+    off.width = off.height = 2 * n + 1;
+    img = ox.createImageData(off.width, off.height);
+    shown = new Uint8Array(n * n);
+    const digits = Math.round(1.1662436 * n * n / Math.LN10);
+    stat.textContent = `${n}×${n} grid · about 10^${digits.toLocaleString('en-US')} possible trees · longest route ${maxD}`;
+  }
+  function px(x, y, c) { const k = (y * off.width + x) * 4; img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255; }
+  function paint(i) {
+    const x = i % n, y = (i / n) | 0, c = ramp(depth[i] / maxD);
+    px(2 * x + 1, 2 * y + 1, c);
+    const p = tree.parent[i];
+    if (p >= 0) { const qx = p % n, qy = (p / n) | 0; px(x + qx + 1, y + qy + 1, c); }
+    else if (p <= -10) {         // corridor out through the border
+      const d = -10 - p, dx = [1, 0, -1, 0][d], dy = [0, 1, 0, -1][d];
+      px(2 * x + 1 + dx, 2 * y + 1 + dy, c);
+    }
+  }
+  function blit() {
+    ox.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    if (hoverPath) {
+      const s = cv.width / off.width;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.5, s * 0.6); ctx.lineJoin = 'round';
+      ctx.beginPath();
+      hoverPath.forEach((i, k) => { const X = (2 * (i % n) + 1.5) * s, Y = (2 * ((i / n) | 0) + 1.5) * s; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+      ctx.stroke();
+    }
+  }
+  function clear() { for (let k = 0; k < img.data.length; k += 4) { img.data[k] = BG[0]; img.data[k + 1] = BG[1]; img.data[k + 2] = BG[2]; img.data[k + 3] = 255; } }
+
+  function run() {
+    const my = ++job; hoverPath = null;
+    setup(); clear();
+    const order = tree.order;
+    if (!document.getElementById('anim').checked) { order.forEach(paint); blit(); return; }
+    // reveal in the order cells joined the tree; whole run takes ~4 s whatever n is
+    const per = Math.max(1, Math.ceil(order.length / 240));
+    let k = 0;
+    (function frame() {
+      if (my !== job) return;
+      for (let e = Math.min(order.length, k + per); k < e; k++) paint(order[k]);
+      blit();
+      if (k < order.length) requestAnimationFrame(frame);
+    })();
+  }
+  cv.addEventListener('mousemove', e => {
+    if (!tree) return;
+    const b = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - b.left) / b.width * n), y = Math.floor((e.clientY - b.top) / b.height * n);
+    if (x < 0 || y < 0 || x >= n || y >= n) return;
+    const path = []; let u = y * n + x;
+    while (u >= 0 && path.length <= n * n) { path.push(u); u = tree.parent[u]; }
+    hoverPath = path; blit();
+    const toCentre = document.getElementById('root').value === 'centre';
+    const straight = toCentre ? Math.abs(x - (n >> 1)) + Math.abs(y - (n >> 1)) : Math.min(x, y, n - 1 - x, n - 1 - y) + 1;
+    stat.textContent = `route from (${x}, ${y}): ${toCentre ? path.length - 1 : path.length} steps along the tree; shortest possible ${straight}`;
+  });
+  cv.addEventListener('mouseleave', () => { hoverPath = null; blit(); });
+  const nIn = document.getElementById('n');
+  nIn.oninput = () => document.getElementById('nO').textContent = nIn.value;
+  nIn.onchange = run;
+  document.getElementById('root').onchange = run;
+  document.getElementById('go').onclick = run;
+  run();
+})();
+</script>
+</body>
+</html>

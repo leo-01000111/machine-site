@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 2 · The ant that builds a road</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="ant.js"></script>
+<style>
+  .bar { position: relative; height: 6px; background: var(--panel); border: 1px solid var(--rule); margin: 10px 0 4px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); width: 0; }
+  .bar b { position: absolute; top: -4px; width: 2px; height: 12px; background: var(--hot); }
+  .barlabel { font: 11px var(--sans); color: var(--dim); display: flex; justify-content: space-between; }
+  select { font: 13px var(--sans); background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 8px; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 2</span> The ant that builds a road</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="560" aria-label="ant picture"></canvas>
+    <div id="barwrap">
+      <div class="bar"><i id="prog"></i><b id="mark9977" style="left: calc(9977 / 12000 * 100%)"></b></div>
+      <div class="barlabel"><span>step 0</span><span>9,977: the road starts</span><span>12,000</span></div>
+    </div>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label>rule <select id="rule">
+          <option value="RL">RL, Langton's ant</option>
+          <option value="LLRR">LLRR, keeps finding symmetry</option>
+          <option value="LRRRRRLLR">LRRRRRLLR, fills a square</option>
+          <option value="RRLLLRLLLRRR">RRLLLRLLLRRR</option>
+          <option value="LLRRRLRLRLLR">LLRRRLRLRLLR, drifts away</option>
+          <option value="RLR">RLR, chaos (as far as I've run it)</option>
+        </select></label>
+        <button id="run">Pause</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>speed <input id="speed" type="range" min="0" max="100" value="38"><output id="speedO"></output></label>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">An ant stands on an infinite grid of white squares. On a white square
+    it turns right, on a black one it turns left. Then it flips the colour of the square
+    it is on and steps forward. That's all it ever does.</p>
+
+    <p>For the first few hundred steps it draws small symmetric shapes. Then it goes
+    into what looks like noise, a growing irregular blob, for about ten thousand steps.
+    And then, at step <b>9,977</b>, it starts building a road: a 104-step pattern that
+    repeats forever, each time moving the ant two squares along a diagonal. Nothing in
+    the rule mentions roads, or the number 104.</p>
+
+    <h2>What I checked</h2>
+    <p>I wrote a detector that looks for the first step after which the ant's moves
+    repeat with a fixed period and a fixed displacement, and ran it. It finds
+    start 9,977, period 104, displacement (−2, +2): the values in the literature. On this
+    screen that's down-left, because screen y points down.</p>
+
+    <h2>What nobody has proved</h2>
+    <p>Start the ant on any <em>finite</em> pattern of black squares, and in every
+    experiment anyone has run, it eventually builds the same road. Whether it always
+    does is an open problem. What is proved is weaker: the ant's path is always
+    unbounded, so it never stays trapped in a finite region (Bunimovich and Troubetzkoy,
+    1992, often cited as the "Cohen–Kong theorem").
+    A system this small, with something this simple still unknown about it, is
+    why it's in the cabinet.</p>
+
+    <h2>More colours</h2>
+    <p>Give the squares <i>k</i> colours and the ant a rule string: on colour
+    <i>c</i>, turn by the <i>c</i>-th letter, then advance the colour by one. "RL" is
+    the classic ant. Some of the others, measured here, not taken on trust:</p>
+    <ul>
+      <li><b>LLRR</b> keeps returning to perfect mirror symmetry. Up to step 60,000 its
+      whole pattern is symmetric at 1,799 different steps, the last one at 59,872.</li>
+      <li><b>LRRRRRLLR</b> fills a square: after 400,000 steps it covers a 288×288 box
+      with 97.7% of the cells coloured.</li>
+      <li><b>LLRRRLRLRLLR</b> eventually leaves in a straight line: after 200,000
+      steps its box is 1,443 wide and 44 tall. Its period, if it has one, is
+      longer than my detector searches (400).</li>
+      <li><b>RLR</b> just grows a chaotic blob for as long as I've run it. That says
+      nothing about forever.</li>
+    </ul>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li>Run RL at a slow speed through the first 500 steps: the symmetric shapes come
+      and go. Then speed up and watch the bar for 9,977.</li>
+      <li>Click the picture to paint a black square in the ant's way (RL only), then
+      reset the ant onto it. Does it still find the road?</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Facts checked by
+    <code>node test.js</code>; the more-colours numbers come from <code>node probe.js</code>.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const A = window.Ant;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const stat = document.getElementById('stat'), prog = document.getElementById('prog');
+  const css = getComputedStyle(document.documentElement);
+  const v = s => css.getPropertyValue(s).trim();
+  const BASE = [v('--s0'), v('--s3'), v('--s1'), v('--s2'), '#7a4b8c', '#5c8a3a', '#b5562f', '#3d5a99', '#c9c06b', '#8a3049', '#4fa3a5', '#e08a5f'];
+  let ant, painted = new Set(), running = true, pausedOnce = false;
+
+  function stepsPerFrame() {
+    const s = +document.getElementById('speed').value;          // 0..100, log scale 1..20000
+    return Math.max(1, Math.round(Math.pow(20000, s / 100)));
+  }
+  function reset() {
+    pausedOnce = false;
+    ant = A.create(document.getElementById('rule').value);
+    if (ant.rule === 'RL') for (const k of painted) { const [x, y] = k.split(',').map(Number); ant.grid.set((x + 32768) * 65536 + (y + 32768), 1); }
+    document.getElementById('barwrap').style.visibility = ant.rule === 'RL' ? 'visible' : 'hidden';
+    draw();
+  }
+
+  let view = { x0: -30, y0: -30, size: 60 };
+  function draw() {
+    // view: square box around everything touched, with margin; grows but never shrinks
+    const pad = 6;
+    const need = Math.max(ant.maxX - ant.minX, ant.maxY - ant.minY) + 2 * pad;
+    if (ant.minX - pad < view.x0 || ant.minY - pad < view.y0 || ant.maxX + pad >= view.x0 + view.size || ant.maxY + pad >= view.y0 + view.size) {
+      const size = Math.max(view.size, Math.ceil(need * 1.25));
+      const cx = (ant.minX + ant.maxX) >> 1, cy = (ant.minY + ant.maxY) >> 1;
+      view = { x0: cx - (size >> 1), y0: cy - (size >> 1), size };
+    }
+    const W = cv.width, cell = W / view.size;
+    ctx.fillStyle = BASE[0]; ctx.fillRect(0, 0, W, W);
+    for (const [k, c] of ant.grid) {
+      const x = Math.floor(k / 65536) - 32768, y = (k % 65536) - 32768;
+      ctx.fillStyle = BASE[c % BASE.length];
+      ctx.fillRect((x - view.x0) * cell, (y - view.y0) * cell, Math.max(cell, 1), Math.max(cell, 1));
+    }
+    ctx.fillStyle = v('--hot');
+    const r = Math.max(2.5, cell * 0.7);
+    ctx.beginPath(); ctx.arc((ant.x - view.x0 + 0.5) * cell, (ant.y - view.y0 + 0.5) * cell, r, 0, 7); ctx.fill();
+    prog.style.width = Math.min(100, ant.steps / 12000 * 100) + '%';
+    let msg = `step ${ant.steps.toLocaleString('en-US')} · ${ant.grid.size.toLocaleString('en-US')} coloured squares · view ${view.size}×${view.size}`;
+    if (ant.rule === 'RL' && !painted.size) msg += ant.steps >= 9977 ? ' · on the road' : ' · not yet';
+    stat.textContent = msg;
+  }
+  function frame() {
+    if (running) {
+      let n = stepsPerFrame();
+      // slow down to show the moment the road starts
+      if (ant.rule === 'RL' && !painted.size && ant.steps < 9977 && ant.steps + n > 9977) n = 9977 - ant.steps;
+      A.step(ant, n);
+      draw();
+      if (ant.rule === 'RL' && !painted.size && ant.steps === 9977 && !pausedOnce) {
+        pausedOnce = true; running = false;
+        document.getElementById('run').textContent = 'Run';
+        stat.textContent += ' · step 9,977: the road starts here. Press Run.';
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  cv.addEventListener('click', e => {
+    if (ant.rule !== 'RL') return;
+    const b = cv.getBoundingClientRect(), cell = b.width / view.size;
+    const x = Math.floor((e.clientX - b.left) / cell) + view.x0, y = Math.floor((e.clientY - b.top) / cell) + view.y0;
+    const k = x + ',' + y;
+    painted.has(k) ? painted.delete(k) : painted.add(k);
+    const kk = (x + 32768) * 65536 + (y + 32768);
+    ant.grid.get(kk) ? ant.grid.delete(kk) : ant.grid.set(kk, 1);
+    draw();
+  });
+  const sp = document.getElementById('speed');
+  sp.oninput = () => document.getElementById('speedO').textContent = stepsPerFrame() + ' steps/frame';
+  sp.oninput();
+  document.getElementById('rule').onchange = () => { painted.clear(); view = { x0: -30, y0: -30, size: 60 }; reset(); };
+  document.getElementById('reset').onclick = () => { view = { x0: -30, y0: -30, size: 60 }; reset(); };
+  document.getElementById('run').onclick = e => { running = !running; e.target.textContent = running ? 'Pause' : 'Run'; };
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

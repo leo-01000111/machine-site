@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 5 · How far ahead you can see</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="lorenz.js"></script>
+<style>
+  #plot { width: 100%; height: auto; aspect-ratio: 560 / 200 !important; display: block; background: var(--panel); border: 1px solid var(--rule); margin-top: 10px; }
+  .key { font: 12px var(--sans); color: var(--dim); display: flex; gap: 16px; margin-top: 6px; }
+  .key i { display: inline-block; width: 18px; height: 3px; vertical-align: 3px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 5</span> How far ahead you can see</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="460" style="aspect-ratio:560/460" aria-label="Lorenz attractor"></canvas>
+    <div class="key"><span><i style="background:var(--s3)"></i>the world</span><span><i style="background:var(--hot)"></i>the forecast, started 10<sup id="kO2">−10</sup> off</span></div>
+    <canvas id="plot" width="560" height="200" aria-label="log distance over time"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label>initial error 10<sup>−<span id="kO">10</span></sup> <input id="k" type="range" min="1" max="14" value="10"></label>
+        <label>speed <input id="sp" type="range" min="1" max="12" value="4"></label>
+        <button id="go">Restart</button>
+        <button id="end">Jump to the end</button>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">In 1961 Edward Lorenz restarted a weather simulation from numbers he
+    had typed back in, rounded to three decimals instead of six. Within a couple of
+    simulated months the two runs had nothing to do with each other. These three
+    equations are the stripped-down model he later published (1963):</p>
+    <p style="font:15px ui-monospace,Consolas,monospace;color:var(--ink)">
+    x′ = 10 (y − x)<br>y′ = x (28 − z) − y<br>z′ = x y − (8/3) z</p>
+
+    <p>On the left, two copies run side by side. The cream one is "the world". The red
+    one is a forecast that started from a measurement that was off by 10<sup>−10</sup>,
+    a tenth of a billionth. For a long time you can't tell them apart. Then you
+    can't tell them together.</p>
+
+    <h2>The number behind it</h2>
+    <p>The plot under the picture shows the log of the distance between the two. It
+    climbs along a straight line, with a slope that doesn't depend on where you start:
+    the largest <em>Lyapunov exponent</em>, λ. Errors grow like e<sup>λt</sup>. I
+    measured it three ways (Benettin's method, 4,000 time units, three starting
+    points): 0.9052, 0.9005, 0.9060. Published values are about 0.906.</p>
+
+    <h2>What a better measurement buys you</h2>
+    <p>If errors grow like e<sup>λt</sup>, then making your initial measurement ten times
+    more precise buys you only ln 10 / λ ≈ 2.5 more time units of forecast. Measured
+    (forecast "fails" when the error passes 5, averaged over 20 starts):</p>
+    <table class="data">
+      <tr><th>initial error</th><th>10⁻²</th><th>10⁻⁴</th><th>10⁻⁶</th><th>10⁻⁸</th><th>10⁻¹⁰</th><th>10⁻¹²</th></tr>
+      <tr><td>forecast lasts</td><td>6.5</td><td>11.1</td><td>16.2</td><td>20.8</td><td>26.1</td><td>31.9</td></tr>
+    </table>
+    <p>That's 2.54 per factor of ten, against ln 10 / λ = 2.55 predicted. Ten
+    orders of magnitude more precision, about 25 time units more forecast. That's the
+    honest, unglamorous content of "the butterfly effect": precision pays only
+    logarithmically.</p>
+    <p>For contrast: with 10 instead of 28 in the second equation the system settles on
+    a fixed point, and the measured λ is −0.60. Errors shrink, and the forecast is
+    good forever.</p>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li>Set the initial error to 10<sup>−1</sup>, then 10<sup>−14</sup>. The red
+      line in the plot starts lower but climbs at the same slope.</li>
+      <li>Watch where they separate: usually as the trajectories cross between the two
+      wings. That's where the stretching happens.</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. RK4 with dt = 0.005 (order
+    checked: error ratio 16.0 on halving dt). Checked by <code>node test.js</code>
+    (6 checks).</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const L = window.Lorenz;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const pl = document.getElementById('plot'), px = pl.getContext('2d');
+  const stat = document.getElementById('stat');
+  const css = getComputedStyle(document.documentElement);
+  const v = s => css.getPropertyValue(s).trim();
+  const CA = v('--s3'), CB = v('--hot'), DIM = v('--dim'), RULE = v('--rule'), BG = v('--s0'), PANEL = v('--panel');
+  const LAMBDA = 0.906, DT = 0.005, TRAIL = 1400, TMAX = 45;
+
+  let a, b, t, trA, trB, logs, theta, job = 0, failedAt = null, k0;
+
+  function restart() {
+    job++;
+    k0 = +document.getElementById('k').value;
+    document.getElementById('kO').textContent = k0;
+    document.getElementById('kO2').textContent = '−' + k0;
+    a = Float64Array.from([1, 1, 20]);
+    for (let s = 0; s < 4000; s++) L.rk4(a, DT);                       // settle onto the attractor
+    b = Float64Array.from([a[0] + Math.pow(10, -k0), a[1], a[2]]);
+    t = 0; trA = []; trB = []; logs = []; failedAt = null;
+    theta = 0;
+    loop(job);
+  }
+  function proj(q) {
+    const c = Math.cos(theta), s = Math.sin(theta);
+    const X = q[0] * c - q[1] * s;
+    return [cv.width / 2 + X * 9.5, cv.height - 18 - q[2] * 8.6];
+  }
+  function trail(tr, col) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+    for (let i = 1; i < tr.length; i++) {
+      ctx.globalAlpha = 0.08 + 0.92 * i / tr.length;
+      const p = proj(tr[i - 1]), q = proj(tr[i]);
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const e = proj(tr[tr.length - 1]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(e[0], e[1], 4, 0, 7); ctx.fill();
+  }
+  function drawPlot() {
+    const W = pl.width, H = pl.height, m = { l: 44, r: 10, t: 10, b: 26 };
+    const xs = tt => m.l + tt / TMAX * (W - m.l - m.r), ys = lg => m.t + (2 - lg) / 16 * (H - m.t - m.b);
+    px.fillStyle = PANEL; px.fillRect(0, 0, W, H);
+    px.font = '11px "Segoe UI", sans-serif'; px.fillStyle = DIM; px.strokeStyle = RULE; px.lineWidth = 1;
+    for (let lg = 2; lg >= -14; lg -= 4) { px.beginPath(); px.moveTo(m.l, ys(lg)); px.lineTo(W - m.r, ys(lg)); px.stroke(); px.fillText('10^' + lg, 4, ys(lg) + 4); }
+    for (let tt = 0; tt <= TMAX; tt += 10) px.fillText(String(tt), xs(tt) - 4, H - 8);
+    px.fillText('time', W - 40, H - 8);
+    // prediction: slope λ/ln10 per time unit from the starting error
+    px.setLineDash([4, 4]); px.strokeStyle = DIM; px.beginPath();
+    px.moveTo(xs(0), ys(-k0)); const tEnd = Math.min(TMAX, (2 + k0) * Math.LN10 / LAMBDA); px.lineTo(xs(tEnd), ys(-k0 + tEnd * LAMBDA / Math.LN10)); px.stroke();
+    px.setLineDash([]);
+    px.fillText('e^(λt), λ = 0.906', xs(Math.min(tEnd, TMAX) * 0.55) + 6, ys(-k0 + Math.min(tEnd, TMAX) * 0.55 * LAMBDA / Math.LN10) + 14);
+    // the error-5 line
+    px.strokeStyle = CB; px.globalAlpha = 0.4; px.beginPath(); px.moveTo(m.l, ys(Math.log10(5))); px.lineTo(W - m.r, ys(Math.log10(5))); px.stroke(); px.globalAlpha = 1;
+    px.strokeStyle = CB; px.lineWidth = 1.6; px.beginPath();
+    logs.forEach(([tt, lg], i) => i ? px.lineTo(xs(tt), ys(lg)) : px.moveTo(xs(tt), ys(lg)));
+    px.stroke();
+  }
+  function loop(my, burst) {
+    if (my !== job) return;
+    const per = burst || +document.getElementById('sp').value * 3;
+    for (let s = 0; s < per && t < TMAX; s++) {
+      L.rk4(a, DT); L.rk4(b, DT); t += DT;
+      if (s % 2 === 0) { trA.push(Float64Array.from(a)); trB.push(Float64Array.from(b)); if (trA.length > TRAIL) { trA.shift(); trB.shift(); } }
+      const d = L.dist(a, b);
+      if (s % 4 === 0) logs.push([t, Math.log10(d)]);
+      if (failedAt === null && d > 5) failedAt = t;
+    }
+    theta += 0.0025;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+    if (trA.length > 1) { trail(trA, CA); trail(trB, CB); }
+    drawPlot();
+    const d = L.dist(a, b);
+    stat.textContent = `t = ${t.toFixed(1)} · distance ${d.toExponential(1)}` + (failedAt !== null
+      ? ` · forecast failed at t = ${failedAt.toFixed(1)} (predicted ≈ ${((Math.log(5) + k0 * Math.LN10) / LAMBDA).toFixed(1)} from e^(λt) alone)` : '');
+    if (t < TMAX) requestAnimationFrame(() => loop(my));
+  }
+  document.getElementById('go').onclick = restart;
+  document.getElementById('end').onclick = () => { const my = ++job; loop(my, Math.ceil((TMAX - t) / DT) + 1); };
+  document.getElementById('k').onchange = restart;
+  document.getElementById('k').oninput = () => { document.getElementById('kO').textContent = document.getElementById('k').value; };
+  restart();
+})();
+</script>
+</body>
+</html>

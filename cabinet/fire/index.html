@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 4 · Setting fire to a sandpile</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="../sandpile/sandpile.js"></script>
+<script src="../trees/wilson.js"></script>
+<script src="burn.js"></script>
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pair canvas { width: 100%; aspect-ratio: 1; display: block; background: var(--s0); border: 1px solid var(--rule); image-rendering: pixelated; }
+  .cap { font: 12px var(--sans); color: var(--dim); margin-top: 4px; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 4</span> Setting fire to a sandpile</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <div class="pair">
+      <div><canvas id="pile" width="384" height="384"></canvas><div class="cap">the sandpile (heights 0–3, as in Exhibit 1)</div></div>
+      <div><canvas id="tree" width="385" height="385"></canvas><div class="cap">its spanning tree (as in Exhibit 3)</div></div>
+    </div>
+    <div class="controls" style="margin-top:14px">
+      <div class="row">
+        <label>grid n <input id="n" type="range" min="8" max="96" step="4" value="48"><output id="nO">48</output></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="rand">Uniform random pile</button>
+        <button id="ident">Identity e</button>
+        <button id="cmax">All 3s</button>
+        <button id="bad">A pile that won't burn</button>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Exhibit 1 had a group of sandpiles. Exhibit 3 had spanning trees. On
+    the same grid there are exactly as many of one as of the other. This exhibit is the
+    machine that turns one into the other: you set fire to the sandpile, and the fire
+    draws the tree.</p>
+
+    <h2>The fire</h2>
+    <p>The world outside the grid is already burning. A square catches fire when its
+    number of grains is at least the number of its neighbours that are still
+    unburnt. Fire spreads inward, one step at a time. Deepak Dhar showed that a
+    sandpile is recurrent exactly when the whole grid burns. If the fire stops early,
+    the unburnt patch is a "forbidden" pattern, and the pile can't come back once
+    it's gone. ("A pile that won't burn" shows one.)</p>
+
+    <h2>The tree</h2>
+    <p>When a square catches fire, it remembers which neighbour lit it. If several
+    caught fire on the step just before, its height picks one of them: the surplus
+    grains (height minus unburnt neighbours) count along the neighbours in a fixed
+    order. Those arrows form a spanning tree, and it's reversible: from the tree you
+    can read the heights back. That's the Majumdar–Dhar bijection (1992).</p>
+
+    <h2>Measured here</h2>
+    <ul>
+      <li><b>All of it, on small grids.</b> On the 3×3 grid I burned all 4⁹ = 262,144
+      piles. The fire agrees with the toppling test every time. The 100,352
+      recurrent piles give 100,352 different trees, and turning each tree back gives
+      the pile you started from.</li>
+      <li><b>A fair pile from a fair tree.</b> Run the fire backwards on a uniform
+      tree from Exhibit 3 and you get a uniformly random recurrent sandpile, which is
+      what an endlessly fed sandpile looks like in the long run. That's what
+      "Uniform random pile" does.</li>
+      <li><b>The 17/8.</b> Grassberger conjectured that the average height of such a
+      pile on the infinite grid is exactly 17/8 = 2.125. It was proved in 2011–12,
+      and the proof goes through loop-erased random walks, the same walks that build
+      the trees in Exhibit 3. Measured in the middle half of the grid:
+      <table class="data">
+        <tr><th>n</th><th>mean height</th><th>P(0)</th><th>P(1)</th><th>P(2)</th><th>P(3)</th></tr>
+        <tr><td>32</td><td>2.1171</td><td colspan="4" style="text-align:center;color:var(--dim)">(whole grid: 2.0827)</td></tr>
+        <tr><td>64</td><td>2.1228</td><td colspan="4" style="text-align:center;color:var(--dim)">(whole grid: 2.1027)</td></tr>
+        <tr><td>128</td><td>2.1241</td><td colspan="4" style="text-align:center;color:var(--dim)">(whole grid: 2.1139)</td></tr>
+        <tr><td>256</td><td>2.1258</td><td>.0742</td><td>.1753</td><td>.3072</td><td>.4432</td></tr>
+        <tr><td>∞</td><td>2.125</td><td>.0736</td><td colspan="3" style="text-align:center;color:var(--dim)">P(0) = 2/π² − 4/π³</td></tr>
+      </table>
+      (P columns at n = 256 are over the whole grid.) The border pulls the average
+      down. In the middle the measured value sits within 0.001 of 17/8.</li>
+    </ul>
+
+    <h2>Things to try</h2>
+    <ul>
+      <li><b>Identity e</b>: the pile that does nothing has a tree too. Watch the
+      fire come in from all four sides at once.</li>
+      <li><b>All 3s</b>: every square burns as soon as any neighbour does, so the fire
+      moves one ring per step and the tree is made of straight lines.</li>
+      <li>Click a square on the sandpile to remove a grain, then watch the fire again.
+      Remove enough and it stops.</li>
+    </ul>
+    <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Checked by
+    <code>node test.js</code> (11 checks, exhaustive on 3×3). Sources for 17/8:
+    Poghosyan, Priezzhev, Ruelle (arXiv:1106.5453); Caracciolo, Sportiello
+    (arXiv:1207.6074).</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const S = window.Sandpile, W = window.Wilson, B = window.Burn;
+  const cp = document.getElementById('pile'), xp = cp.getContext('2d');
+  const ct = document.getElementById('tree'), xt = ct.getContext('2d');
+  const stat = document.getElementById('stat');
+  const css = getComputedStyle(document.documentElement);
+  const v = s => css.getPropertyValue(s).trim();
+  const PAL = ['--s0', '--s1', '--s2', '--s3'].map(v), HOT = v('--hot'), BG = v('--s0');
+  const RAMP = [v('--s3'), v('--s2'), v('--hot'), v('--s1'), '#283260'];
+
+  let n = 48, h, res, job = 0;
+
+  function drawPile(t) {
+    const c = cp.width / n;
+    for (let i = 0; i < n * n; i++) {
+      const x = i % n, y = (i / n) | 0;
+      xp.fillStyle = res && res.time[i] === t ? HOT : PAL[h[i]];
+      xp.fillRect(x * c, y * c, Math.ceil(c), Math.ceil(c));
+      if (res && res.time[i] >= 0 && res.time[i] < t) { xp.fillStyle = 'rgba(0,0,0,0.35)'; xp.fillRect(x * c, y * c, Math.ceil(c), Math.ceil(c)); }
+    }
+  }
+  function drawTree(t) {
+    xt.fillStyle = BG; xt.fillRect(0, 0, ct.width, ct.height);
+    const c = ct.width / n, w = Math.max(1, c * 0.42);
+    const maxT = res.time.reduce((a, b) => Math.max(a, b), 1);
+    xt.lineCap = 'square'; xt.lineWidth = w;
+    for (let i = 0; i < n * n; i++) {
+      const ti = res.time[i];
+      if (ti < 0 || ti > t) continue;
+      const x = i % n, y = (i / n) | 0, p = res.parent[i];
+      const f = Math.min(0.999, (ti - 1) / maxT) * (RAMP.length - 1);
+      xt.strokeStyle = RAMP[Math.round(f)];
+      let px, py;
+      if (p >= 0) { px = p % n; py = (p / n) | 0; }
+      else { const d = -10 - p; px = x + [1, 0, -1, 0][d] * 0.6; py = y + [0, 1, 0, -1][d] * 0.6; }
+      xt.beginPath(); xt.moveTo((x + 0.5) * c, (y + 0.5) * c); xt.lineTo((px + 0.5) * c, (py + 0.5) * c); xt.stroke();
+    }
+  }
+  function show(pile, label) {
+    const my = ++job;
+    h = pile; res = B.burn(h, n);
+    const maxT = res.time.reduce((a, b) => Math.max(a, b), 0);
+    const burnt = res.time.reduce((a, b) => a + (b >= 0), 0);
+    let t = 0;
+    const mean = h.reduce((a, b) => a + b, 0) / (n * n);
+    (function frame() {
+      if (my !== job) return;
+      t++;
+      drawPile(t); drawTree(t);
+      stat.textContent = `${label} · mean height ${mean.toFixed(3)} · fire step ${Math.min(t, maxT)} of ${maxT}`;
+      if (t <= maxT) setTimeout(frame, Math.max(16, 1400 / maxT));
+      else {
+        drawPile(1e9);
+        stat.textContent = `${label} · mean height ${mean.toFixed(3)} · ` + (res.recurrent
+          ? `everything burnt in ${maxT} steps: recurrent, and the tree is complete`
+          : `the fire stopped after ${maxT} steps with ${n * n - burnt} squares unburnt: not recurrent, no tree`);
+      }
+    })();
+  }
+  const rnd = () => B.unburn(W.wilson(n).parent, n);
+  document.getElementById('rand').onclick = () => show(rnd(), 'uniform random recurrent pile');
+  document.getElementById('ident').onclick = () => show(S.identity(n), `identity of the ${n}×${n} group`);
+  document.getElementById('cmax').onclick = () => show(S.filled(n, 3), 'all 3s');
+  document.getElementById('bad').onclick = () => {
+    const p = rnd(), c = (n >> 1) * n + (n >> 1);
+    p[c] = 0; p[c + 1] = 0;                     // two adjacent zeros: a forbidden pattern
+    show(p, 'random pile with two neighbouring empty squares');
+  };
+  cp.addEventListener('click', e => {
+    const b = cp.getBoundingClientRect();
+    const x = Math.floor((e.clientX - b.left) / b.width * n), y = Math.floor((e.clientY - b.top) / b.height * n);
+    if (x < 0 || y < 0 || x >= n || y >= n) return;
+    const p = Int32Array.from(h); p[y * n + x] = Math.max(0, p[y * n + x] - 1);
+    show(p, `removed a grain at (${x}, ${y})`);
+  });
+  const nIn = document.getElementById('n');
+  nIn.oninput = () => document.getElementById('nO').textContent = nIn.value;
+  nIn.onchange = () => { n = +nIn.value; show(rnd(), 'uniform random recurrent pile'); };
+  show(rnd(), 'uniform random recurrent pile');
+})();
+</script>
+</body>
+</html>

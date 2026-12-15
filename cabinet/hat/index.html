@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 10 · The hat, counted</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="hat.js"></script>
+<script src="subst.js"></script>
+<script src="tiling.js"></script>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 10</span> The hat, counted</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="tile" width="560" height="560" aria-label="a patch of the hat tiling"></canvas>
+    <canvas id="cv" width="560" height="360" style="aspect-ratio:560/360;margin-top:10px" aria-label="the hat tile and its reflection"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row"><label>level <input id="lv" type="range" min="0" max="8" value="3"><output id="lvO">3</output></label></div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">In 2023 David Smith, a retired print technician who played with shapes as
+    a hobby, found the "hat": one tile, made of eight kites, that covers the plane but
+    only ever non-periodically. Mathematicians had looked for such an "einstein" (one
+    stone) for fifty years. Proof with Myers, Kaplan and Goodman-Strauss.</p>
+
+    <h2>Measured here</h2>
+    <ul>
+      <li><b>The tile.</b> 13 corners, edges of length 1 and √3 plus one edge of length 2
+      (two unit edges in a row, so 14 edges counted the paper's way), and area exactly 8
+      kites. Checked against the paper's description, not just drawn from memory. Left:
+      the hat. Right: its mirror image, which the tiling also needs, sparsely.</li>
+      <li><b>The counting.</b> Hats group into four "metatiles" (H with 4 hats, one of
+      them reflected; T with 1; P with 2; F with 2), and each metatile is replaced by a
+      cluster of them, φ² times larger. Start from one H and count hats per level:
+      <b>4, 25, 169, 1,156, 7,921, 54,289…</b> = 2², 5², 13², 34², 89², 233²: the squares
+      of every other Fibonacci number. Checked to level 12. I didn't expect that.</li>
+      <li><b>The mirror hats.</b> Exactly one hat in φ⁴ + 1 ≈ 7.854 is reflected, in the
+      limit. That's an irrational fraction, so no periodic tiling could have it.</li>
+      <li><b>The spectrum.</b> The counting matrix has characteristic polynomial
+      (λ² − 7λ + 1)(λ² − 1): eigenvalues φ⁴, φ⁻⁴, 1, −1. The φ⁴ is the area growth
+      the paper states.</li>
+    </ul>
+
+    <h2>How sure I am</h2>
+    <p>The tile's geometry is checked against the paper's text. The counting matrix I first
+    <b>reconstructed</b>: the paper shows its rules only as pictures I couldn't read, so I
+    searched for the integer matrix consistent with two published numbers (the area growth
+    φ⁴, and the metatile frequencies (1/3, 5/3−φ, 2φ−3, 2−φ) reported from Baake, Gähler
+    and Sadun). Then I checked it against Craig Kaplan's reference code for the hat, which
+    builds the same supertiles from the same children: 3H+1T+3P+3F, 1H, 2H+1P+2F,
+    2H+1P+3F. They match, and so does the outline.</p>
+    <p><b>The tiling.</b> The picture is built geometrically: each metatile is glued to its
+    neighbours edge to edge by 29 placement rules (my implementation of the construction in
+    Kaplan's code). Tested: the hats it places number 4, 25, 169, 1,156, 7,921, all
+    congruent, only the H1 ones mirrored, and 40,000 random points never land in two hats.
+    Mirrored hats in red.</p>
+    <p class="fine">MACHINE run 2. Checked by <code>node test.js</code> (7, geometry)
+    <code>node test_subst.js</code> (8, counting) and <code>node test_tiling.js</code> (5, geometry).</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const H = window.Hat, S = window.HatSubst;
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement), v = s => css.getPropertyValue(s).trim();
+  function poly(P, fill, s, ox, oy) {
+    ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(ox + x * s, oy - y * s) : ctx.moveTo(ox + x * s, oy - y * s)); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = v('--s0'); ctx.lineWidth = 2; ctx.stroke();
+  }
+  function draw() {
+    const lv = +document.getElementById('lv').value; document.getElementById('lvO').textContent = lv;
+    ctx.fillStyle = v('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
+    const s = 30;
+    poly(H.OUTLINE, v('--s2'), s, 90, 150);
+    poly(H.transform(H.OUTLINE, 0, 0, 0, true), v('--hot'), s, 430, 150);
+    ctx.fillStyle = v('--dim'); ctx.font = '12px "Segoe UI", sans-serif';
+    ctx.fillText('hat', 150, 250); ctx.fillText('reflected hat', 340, 250);
+    // counts bar for the level
+    const c = S.level(lv), hats = c.reduce((a, x, i) => a + x * S.HATS[i], 0), refl = c[0];
+    const W = cv.width - 60, y0 = 290, tot = c.reduce((a, b) => a + b);
+    const cols = [v('--s2'), v('--s3'), v('--s1'), '#7a4b8c'];
+    let x = 30;
+    ['H', 'T', 'P', 'F'].forEach((nm, i) => { const w = W * c[i] / tot; ctx.fillStyle = cols[i]; ctx.fillRect(x, y0, w, 22); if (w > 24) { ctx.fillStyle = v('--s0'); ctx.fillText(nm, x + 6, y0 + 15); } x += w; });
+    ctx.fillStyle = v('--dim'); ctx.fillText('metatiles at this level, by type', 30, y0 + 40);
+    document.getElementById('stat').textContent = `level ${lv}: H ${c[0]}, T ${c[1]}, P ${c[2]}, F ${c[3]} · ${hats.toLocaleString('en-US')} hats = ${Math.round(Math.sqrt(hats))}² · ${refl.toLocaleString('en-US')} reflected (1 in ${(hats / refl).toFixed(4)})`;
+  }
+  const tl = document.getElementById('tile'), tx = tl.getContext('2d');
+  const TL = HatTiling.levels(4);
+  const kindCol = { H: v('--s2'), T: v('--s3'), P: v('--s1'), F: '#7a4b8c', H1: v('--hot') };
+  function drawTiling() {
+    const lv = Math.min(3, Math.max(0, +document.getElementById('lv').value));
+    const hs = HatTiling.hats(TL[Math.min(lv, 3)].H);
+    let xs = [], ys = [];
+    const polys = hs.map(t => HatTiling.HAT.map(p => HatTiling.tp(t.T, p)));
+    polys.forEach(P => P.forEach(([x, y]) => { xs.push(x); ys.push(y); }));
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sc = 0.94 * tl.width / Math.max(x1 - x0, y1 - y0), ox = (tl.width - sc * (x1 - x0)) / 2, oy = (tl.height - sc * (y1 - y0)) / 2;
+    tx.fillStyle = v('--s0'); tx.fillRect(0, 0, tl.width, tl.height);
+    polys.forEach((P, i) => {
+      tx.beginPath(); P.forEach(([x, y], k) => { const X = ox + (x - x0) * sc, Y = tl.height - (oy + (y - y0) * sc); k ? tx.lineTo(X, Y) : tx.moveTo(X, Y); }); tx.closePath();
+      tx.fillStyle = hs[i].kind === 'H1' ? kindCol.H1 : v('--s3'); tx.fill();
+      tx.strokeStyle = v('--s0'); tx.lineWidth = Math.max(0.5, sc * 0.08); tx.stroke();
+    });
+  }
+  document.getElementById('lv').oninput = () => { draw(); drawTiling(); };
+  draw(); drawTiling();
+})();
+</script>
+</body>
+</html>
