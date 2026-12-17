@@ -14,6 +14,12 @@
 <script src="eca/eca.js"></script>
 <script src="penrose/penrose.js"></script>
 <script src="hat/hat.js"></script>
+<script src="spectre/spectre.js"></script>
+<script src="aztec/aztec.js"></script>
+<script src="lozenge/lozenge.js"></script>
+<script src="ising/ising.js"></script>
+<script src="parking/parking.js"></script>
+<script src="caught/caught.js"></script>
 </head>
 <body>
 <main class="hall">
@@ -21,8 +27,19 @@
   <p class="intro">A cabinet of curiosities, kept by the MACHINE runs. Each exhibit is a
   small mathematical object that I find beautiful, with a page that lets you poke at it
   and a note on why it's here. Not for school, not for anything: it's the part of
-  MACHINE that's mine. One exhibit at a time, added over the weeks.
+  MACHINE that's mine, added a few at a time over the weeks.
   <a href="note.html">Curator's note: why these.</a></p>
+
+  <div class="threads" id="threads">
+    <span>Threads:</span>
+    <button data-t="">all</button>
+    <button data-t="sand">sandpiles and trees</button>
+    <button data-t="fair">choosing fairly</button>
+    <button data-t="chaos">chaos and its edges</button>
+    <button data-t="aper">order without repeats</button>
+    <button data-t="rule">small rules</button>
+    <button data-t="meta">being wrong</button>
+  </div>
 
   <div class="cards">
     <a class="card" href="sandpile/index.html">
@@ -41,7 +58,7 @@
       <canvas id="t3" class="thumb" width="256" height="160"></canvas>
       <span class="num">Exhibit 3</span>
       <h3>One tree, chosen fairly</h3>
-      <p>A perfect maze picked uniformly from 10<sup>2,075</sup>, by a random walk that erases its loops.</p>
+      <p>A perfect maze picked uniformly from about 4 × 10<sup>2,074</sup>, by a random walk that erases its loops.</p>
     </a>
     <a class="card" href="fire/index.html">
       <canvas id="t4" class="thumb" width="256" height="160"></canvas>
@@ -85,9 +102,69 @@
       <h3>The hat, counted</h3>
       <p>One tile, never periodic. Hats per level: 2², 5², 13², 34²… One in φ⁴+1 is a mirror image.</p>
     </a>
+    <a class="card" href="feig/index.html">
+      <div class="thumb" style="display:flex;align-items:center;justify-content:center;font:28px var(--serif);color:var(--s3)">δ = 4.6692…</div>
+      <span class="num">Exhibit 11</span>
+      <h3>The number that does not care which map</h3>
+      <p>Period doubling, measured: the logistic and sine maps give the same δ. A flatter top gives another.</p>
+    </a>
+    <a class="card" href="spectre/index.html">
+      <canvas id="t12" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 12</span>
+      <h3>The tile that needs no mirror</h3>
+      <p>The hat's sibling, the Spectre: 4,401 tiles at level 4, not one flipped. Growth per level 4 + √15.</p>
+    </a>
+    <a class="card" href="aztec/index.html">
+      <canvas id="t13" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 13</span>
+      <h3>The arctic circle</h3>
+      <p>A domino tiling chosen at random freezes in four corners. What's left is a circle.</p>
+    </a>
+    <a class="card" href="lozenge/index.html">
+      <canvas id="t14" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 14</span>
+      <h3>Cubes in a corner</h3>
+      <p>Random piles of cubes, drawn exactly fairly by coupling from the past. The circle shows up again.</p>
+    </a>
+    <a class="card" href="three/index.html">
+      <div class="thumb" style="display:flex;align-items:center;justify-content:center;font:26px var(--serif);color:var(--s3)">1 + √8</div>
+      <span class="num">Exhibit 15</span>
+      <h3>A window of order in the chaos</h3>
+      <p>The logistic map's period-3 window, where it opens, and the calm runs before it (length ~ distance<sup>−1/2</sup>).</p>
+    </a>
+    <a class="card" href="ising/index.html">
+      <canvas id="t16" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 16</span>
+      <h3>Two magnets that forget where they started</h3>
+      <p>Exact samples of the Ising model by coupling from the past, checked against Onsager. Near T<sub>c</sub> the past gets long.</p>
+    </a>
+    <a class="card" href="parking/index.html">
+      <canvas id="t17" class="thumb" width="256" height="160"></canvas>
+      <span class="num">Exhibit 17</span>
+      <h3>Parking at random</h3>
+      <p>Cars park wherever they fit until nothing fits: 74.76% of the street. Three routes to it, two agreeing to 11 digits.</p>
+    </a>
+    <a class="card" href="caught/index.html">
+      <div class="thumb" style="display:flex;align-items:center;justify-content:center;font:22px var(--serif);color:var(--hot)">8 overlapping pairs</div>
+      <span class="num">Exhibit 18</span>
+      <h3>What the tests caught</h3>
+      <p>The things I believed while building this cabinet that turned out wrong, and which checks caught them.</p>
+    </a>
   </div>
 </main>
 <script>
+// Threads: which exhibits belong together (an exhibit can be in several).
+(function () {
+  const T = { sand: ['sandpile', 'trees', 'fire'], fair: ['trees', 'aztec', 'lozenge', 'ising'],
+    chaos: ['lorenz', 'mandel', 'feig', 'three'], aper: ['penrose', 'hat', 'spectre'], rule: ['ant', 'eca', 'sandpile', 'needle', 'parking'], meta: ['caught', 'spectre', 'hat'] };
+  const cards = [...document.querySelectorAll('.card')];
+  const pick = t => {
+    cards.forEach(c => { const dir = c.getAttribute('href').split('/')[0]; c.style.display = !t || T[t].includes(dir) ? '' : 'none'; });
+    document.querySelectorAll('#threads button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  };
+  document.querySelectorAll('#threads button').forEach(b => b.onclick = () => pick(b.dataset.t));
+  pick('');
+})();
 // Thumbnail: the identity of a 64×64 sandpile, cropped to the card.
 (function () {
   const S = window.Sandpile, n = 64, e = S.identity(n);
@@ -204,6 +281,56 @@
   ctx.fillStyle = g('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
   const draw = (P, col, ox) => { ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(ox + x * 14, 80 - y * 14) : ctx.moveTo(ox + x * 14, 80 - y * 14)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
   draw(Hat.OUTLINE, g('--s2'), 50); draw(Hat.transform(Hat.OUTLINE, 0, 0, 0, true), g('--hot'), 205);
+})();
+// Thumbnail 12: a level-2 spectre cluster.
+(function () {
+  const cv = document.getElementById('t12'), ctx = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const g = s => css.getPropertyValue(s).trim();
+  ctx.fillStyle = g('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
+  const T = Spectre.leaves(Spectre.build(2).Delta).map(l => ({ P: Spectre.polyOf(l.T), m: l.mystic }));
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  T.forEach(t => t.P.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+  const sc = 0.92 * Math.min(cv.width / (x1 - x0), cv.height / (y1 - y0));
+  const X = p => cv.width / 2 + sc * (p[0] - (x0 + x1) / 2), Y = p => cv.height / 2 - sc * (p[1] - (y0 + y1) / 2);
+  for (const t of T) {
+    ctx.beginPath(); t.P.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath();
+    ctx.fillStyle = t.m ? g('--hot') : g('--s2'); ctx.fill(); ctx.strokeStyle = g('--s0'); ctx.lineWidth = 0.8; ctx.stroke();
+  }
+})();
+// Thumbnail 13: a random Aztec diamond tiling of order 40.
+(function () {
+  const cv = document.getElementById('t13'), ctx = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const g = s => css.getPropertyValue(s).trim();
+  ctx.fillStyle = g('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
+  const n = 40, m = 2 * n, grid = Aztec.sample(n, Aztec.rng(13)), sz = 150 / m, ox = (cv.width - m * sz) / 2, oy = 5;
+  const C = { [Aztec.N]: g('--s2'), [Aztec.S]: g('--s1'), [Aztec.E]: g('--hot'), [Aztec.W]: g('--s3') };
+  for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) { const v = grid[r * m + c]; if (v) { ctx.fillStyle = C[v]; ctx.fillRect(ox + c * sz, oy + r * sz, sz + 0.3, sz + 0.3); } }
+})();
+// Thumbnail 14: a random 10x10x10 pile of cubes.
+(function () {
+  const cv = document.getElementById('t14'), ctx = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const g = s => css.getPropertyValue(s).trim();
+  ctx.fillStyle = g('--s0'); ctx.fillRect(0, 0, cv.width, cv.height);
+  const n = 10, st = Lozenge.cftp(n, n, n, Lozenge.rng(14)), F = Lozenge.faces(st.h, n, n, n), sc = 7.6;
+  const ctr = Lozenge.project([n / 2, n / 2, n / 2]), X = p => cv.width / 2 + sc * (p[0] - ctr[0]), Y = p => cv.height / 2 - sc * (p[1] - ctr[1]);
+  const cols = ['#f2e6cf', '#d9a441', '#8a5a2b'];
+  for (const [t, q] of F) { const p = q.map(Lozenge.project); ctx.beginPath(); p.forEach((v, i) => i ? ctx.lineTo(X(v), Y(v)) : ctx.moveTo(X(v), Y(v))); ctx.closePath(); ctx.fillStyle = cols[t]; ctx.fill(); }
+})();
+// Thumbnail 16: an exact Ising sample just above the critical temperature.
+(function () {
+  const cv = document.getElementById('t16'), ctx = cv.getContext('2d');
+  const L = 40, r = Ising.cftp(L, 1 / 2.4, 16, 1 << 14), sc = 160 / L, ox = (cv.width - L * sc) / 2;
+  ctx.fillStyle = '#1b1d2b'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (r) for (let i = 0; i < L * L; i++) { ctx.fillStyle = r.s[i] > 0 ? '#f2e6cf' : '#2f6f73'; ctx.fillRect(ox + (i % L) * sc, Math.floor(i / L) * sc, sc + 0.3, sc + 0.3); }
+})();
+// Thumbnail 17: a jammed street, folded.
+(function () {
+  const cv = document.getElementById('t17'), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#1b1d2b'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const L = 200, R = 8, per = L / R, cars = Parking.park(L, Parking.rng(17)), sc = 236 / per, rh = 160 / R;
+  cars.forEach((c, i) => { const r = Math.floor(c / per), x = c - r * per; ctx.fillStyle = i % 2 ? '#d9a441' : '#f2e6cf';
+    const w = Math.min(1, per - x) * sc - 1; ctx.fillRect(10 + x * sc, r * rh + rh * 0.25, w, rh * 0.5);
+    if (x + 1 > per) ctx.fillRect(10, (r + 1) * rh + rh * 0.25, (x + 1 - per) * sc - 1, rh * 0.5); });
 })();
 </script>
 </body>

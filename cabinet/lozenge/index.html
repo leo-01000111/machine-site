@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 14 · Cubes in a corner</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="lozenge.js"></script>
+<style>
+  input[type=range] { width: 160px; accent-color: var(--accent); }
+  table.rn { font: 12.5px ui-monospace, Consolas, monospace; border-collapse: collapse; margin: 10px 0; color: var(--ink); }
+  table.rn td, table.rn th { padding: 2px 12px; text-align: right; border-bottom: 1px solid var(--rule); }
+  table.rn th { color: var(--dim); font-weight: normal; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 14</span> Cubes in a corner</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="520" style="aspect-ratio:560/520" aria-label="random lozenge tiling of a hexagon"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label>box a = <span id="av">16</span> <input id="a" type="range" min="2" max="36" value="16"></label>
+        <label>b = <span id="bv">16</span> <input id="b" type="range" min="2" max="36" value="16"></label>
+        <label>c = <span id="cvv">16</span> <input id="c" type="range" min="2" max="36" value="16"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="go">Draw a random one</button>
+        <label><input type="checkbox" id="circle"> draw the circle (a = b = c)</label>
+        <label><input type="checkbox" id="flat"> flat colours</label>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Pile unit cubes into the corner of a box, so that every cube rests on the
+    floor or on another cube and leans against the walls or other cubes. Look at the pile
+    from far away along the box's diagonal and you see a hexagon tiled by three kinds of
+    rhombus. Every pile gives a tiling and every tiling is a pile.</p>
+
+    <h2>How many piles</h2>
+    <p>For an a × b × c box the number of piles is MacMahon's product (1915): the product
+    over all cells (i, j, k) of the box of (i + j + k − 1)/(i + j + k − 2). I checked it
+    against a brute-force count for six small boxes, from 2 (one cube) to 3 × 3 × 3, which
+    has 980. A 30 × 30 × 30 box has a 307-digit number of them.</p>
+
+    <h2>Picking one fairly, exactly</h2>
+    <p>The method here is coupling from the past (Propp and Wilson, 1996). Add or remove one
+    cube at a random spot, many times. Run two piles at once, a full box and an empty one,
+    with the same random choices, starting further and further back in the past. When the
+    two have become the same pile by the present moment, any starting pile would have
+    ended there too. That pile is then an exactly uniform sample, not an approximate one.
+    The readout shows how many steps back it had to start. For small boxes I counted: all
+    20 piles of 2 × 2 × 2 and all 50 of 2 × 3 × 2 come up equally often, by a chi-square
+    test.</p>
+
+    <h2>The circle again</h2>
+    <p>Like the dominoes of exhibit 13, a large random pile is frozen near the six corners
+    of the hexagon (a full plateau on top, an empty floor below, solid walls on four sides)
+    and random only inside the circle that touches all six sides (Cohn, Larsen and Propp,
+    1998). If that is right, the share of top faces that are <em>not</em> frozen should
+    tend to π/(2√3) ≈ 0.907. My measurements:</p>
+    <table class="rn">
+      <tr><th>n (a = b = c)</th><th>samples</th><th>random share</th><th>gap to 0.907</th></tr>
+      <tr><td>10</td><td>40</td><td>0.717 ± 0.011</td><td>0.190</td></tr>
+      <tr><td>20</td><td>20</td><td>0.823 ± 0.010</td><td>0.084</td></tr>
+      <tr><td>40</td><td>6</td><td>0.835 ± 0.010</td><td>0.072</td></tr>
+      <tr><td>60</td><td>4</td><td>0.858 ± 0.010</td><td>0.049</td></tr>
+    </table>
+    <p>The gap shrinks, but more slowly and noisily than for the dominoes, and with a handful
+    of samples per size I can't fit a rate the way I could there. At n = 80 the coupling
+    needed more than 2<sup>28</sup> steps, more than I let it run. So: consistent with the
+    circle, and nothing stronger. The rows come from one measuring session, and they are noisy: a separate
+    run of 8 samples at n = 20 gave 0.792.</p>
+
+    <p class="fine">Checked by <code>lozenge/test.js</code> (8 checks): MacMahon against
+    brute force for 6 boxes; 50 CFTP samples are valid piles; chi-square uniformity for
+    2 × 2 × 2 and 2 × 3 × 2; face counts ab + bc + ca; the projected faces cover the
+    hexagon's area exactly; the random share rising from n = 10 to 20. The larger-n rows of
+    the table were measured once, outside the automatic test.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const A = document.getElementById('a'), B = document.getElementById('b'), C = document.getElementById('c');
+  let st = null, rand = Lozenge.rng(Date.now() % 1e9);
+
+  function draw() {
+    if (!st) return;
+    const { h, a, b, c } = st, F = Lozenge.faces(h, a, b, c), W = cv.width, H = cv.height;
+    const corners = [[a, 0, 0], [a, b, 0], [0, b, 0], [0, b, c], [0, 0, c], [a, 0, c]].map(Lozenge.project);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [x, y] of corners) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const sc = 0.94 * Math.min(W / (x1 - x0), H / (y1 - y0)), X = p => W / 2 + sc * (p[0] - (x0 + x1) / 2), Y = p => H / 2 - sc * (p[1] - (y0 + y1) / 2);
+    ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, W, H);
+    const flat = document.getElementById('flat').checked;
+    const cols = flat ? [css('--s2'), css('--s1'), css('--hot')] : ['#f2e6cf', '#d9a441', '#8a5a2b'];
+    for (const [t, q] of F) {
+      const p = q.map(Lozenge.project);
+      ctx.beginPath(); p.forEach((v, i) => i ? ctx.lineTo(X(v), Y(v)) : ctx.moveTo(X(v), Y(v))); ctx.closePath();
+      ctx.fillStyle = cols[t]; ctx.fill();
+      if (sc > 6) { ctx.strokeStyle = 'rgba(21,19,15,0.55)'; ctx.lineWidth = 0.7; ctx.stroke(); }
+    }
+    if (document.getElementById('circle').checked && a === b && b === c) {
+      const ctr = Lozenge.project([a / 2, b / 2, c / 2]);
+      ctx.strokeStyle = css('--hot'); ctx.lineWidth = 3; ctx.setLineDash([8, 5]);
+      ctx.beginPath(); ctx.arc(X(ctr), Y(ctr), sc * a * Math.sqrt(3) / 2, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const digits = Math.floor(Lozenge.log10MacMahon(a, b, c)) + 1;
+    let s = `${a}×${b}×${c}: one pile out of a ${digits.toLocaleString('en')}-digit number; coupling started ${st.T.toLocaleString('en')} steps back`;
+    if (a === b && b === c && a >= 8) s += ` · random share of top faces ${Lozenge.topTemperate(h, a, b, c).toFixed(3)} (circle: 0.907)`;
+    document.getElementById('stat').textContent = s;
+  }
+  function sample() {
+    const a = +A.value, b = +B.value, c = +C.value;
+    document.getElementById('stat').textContent = 'sampling…';
+    setTimeout(() => { const r = Lozenge.cftp(a, b, c, rand); st = { h: r.h, T: r.T, a, b, c }; draw(); }, 20);
+  }
+  for (const [el, lab] of [[A, 'av'], [B, 'bv'], [C, 'cvv']]) {
+    el.oninput = () => { document.getElementById(lab).textContent = el.value; };
+    el.onchange = sample;
+  }
+  document.getElementById('go').onclick = sample;
+  document.getElementById('circle').onchange = draw;
+  document.getElementById('flat').onchange = draw;
+
+  sample();
+})();
+</script>
+</body>
+</html>

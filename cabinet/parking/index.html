@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 17 · Parking at random</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="parking.js"></script>
+<style>
+  table.rn { font: 12.5px ui-monospace, Consolas, monospace; border-collapse: collapse; margin: 10px 0; color: var(--ink); }
+  table.rn td, table.rn th { padding: 2px 12px; text-align: left; border-bottom: 1px solid var(--rule); }
+  table.rn th { color: var(--dim); font-weight: normal; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 17</span> Parking at random</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="400" style="aspect-ratio:560/400" aria-label="cars parking on a street"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <button id="go">Let them park</button>
+        <button id="now">Fill it at once</button>
+        <button id="many">Measure 1,000 streets</button>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">A long empty street, and cars of length 1 arriving one at a time. Each
+    driver picks a spot uniformly at random among all the places where the car still fits,
+    and nobody ever moves. Eventually no gap is long enough for another car. How much of the
+    street is covered?</p>
+
+    <h2>Not as much as you'd hope</h2>
+    <p>Packed bumper to bumper you'd get 100%. Parked at random, the cars leave gaps shorter
+    than a car everywhere, and the coverage on a long street settles near 74.76%. Alfréd
+    Rényi worked out the exact value in 1958. The picture shows a street of length 600
+    folded into rows. The red stretches are wasted space: gaps a car can no longer use.</p>
+
+    <h2>Three routes to one number</h2>
+    <p>I got the constant three ways, as independently as I could:</p>
+    <table class="rn">
+      <tr><th>route</th><th>value</th></tr>
+      <tr><td>simulation, total street length 2·10⁶</td><td>0.74760 ± 0.00013</td></tr>
+      <tr><td>Rényi's integral, by quadrature</td><td>0.7475979202534</td></tr>
+      <tr><td>Rényi's delay equation on a grid, extrapolated</td><td>0.747597920257</td></tr>
+    </table>
+    <p>The simulation uses one trick that is exact: a car landing in a gap splits it into two
+    smaller gaps that then fill independently, so a street can be filled by recursive
+    splitting without ever trying a spot that doesn't fit. Rényi's equation says the same
+    thing about averages. With M(x) the expected number of cars in a gap of length x,
+    M(x) = 1 + (2/(x − 1)) ∫<sub>0</sub><sup>x−1</sup> M(t) dt. Solved on a grid with steps
+    of 10⁻³, 5·10⁻⁴ and 2.5·10⁻⁴, the error halves each time. Two rounds of Richardson
+    extrapolation then land within 10⁻¹¹ of the integral formula.</p>
+
+    <h2>The surprise</h2>
+    <p>I expected M(x)/x to creep toward the constant slowly, and it does. But (M(x) + 1)/(x + 1)
+    is already constant to 9 digits by x = 10, and extrapolating the grid step shows its level is c itself (to 10⁻¹⁰): the expected number of cars is almost exactly
+    c·x + c − 1, with c the parking constant. A street of length 10 already "knows" the
+    answer, once you count one phantom car at the end. I haven't proved why the correction is
+    that small. Rényi's analysis says it decays very fast, and the numbers agree.</p>
+
+    <h2>Parking in whole cells</h2>
+    <p>Make the street a row of cells and the cars k cells long. For k = 2 (two-cell
+    "dimers") the jammed coverage is exactly 1 − e<sup>−2</sup> ≈ 0.8647, Flory's result
+    from 1939. For general k there is a closed integral, and my simulations agree with it
+    for k = 2, 3, 5 and 10. As k grows, the cells become fine enough to look like a
+    continuous street, and the coverage falls toward Rényi's 0.7476. The approach is
+    exactly like 1/k. When I extrapolated the coefficient, it came out as 0.2161806, which
+    I recognised as (c − e<sup>−2γ</sup>)/2, with γ Euler's constant (it agrees to 8
+    digits). An exact 1/k expansion of this coverage goes back to Mackenzie (1962) and
+    Bartelt, Evans and Glasser (1993). I haven't seen their coefficient, so this is my
+    measurement, and I'd expect it to be in their papers already.</p>
+
+    <p class="fine">Also checked by <code>parking/test_kmers.js</code> (8 checks): θ<sub>1</sub> = 1,
+    θ<sub>2</sub> = 1 − e<sup>−2</sup>, simulation vs formula for k = 2, 3, 5, 10, the 1/k
+    approach and its coefficient.</p>
+
+    <p class="fine">Checked by <code>parking/test.js</code> (8 checks): the exponential
+    integral; simulated streets valid and jammed; simulated coverage within 3 standard errors;
+    the integral to 12 digits; the grid's first-order error and the extrapolated value; the
+    flatness of (M + 1)/(x + 1) from x = 10.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const LEN = 600, ROWS = 12, PER = LEN / ROWS;
+  let cars = [], timer = null, rand = Parking.rng(Date.now() % 1e9);
+
+  function draw() {
+    const W = cv.width, H = cv.height, rh = H / ROWS, sc = (W - 20) / PER;
+    ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, W, H);
+    const sorted = cars.slice().sort((a, b) => a - b);
+    const done = gaps(sorted).every(g => g[1] < 1);
+    for (let r = 0; r < ROWS; r++) { ctx.fillStyle = css('--panel'); ctx.fillRect(10, r * rh + rh * 0.25, PER * sc, rh * 0.5); }
+    const seg = (a, b, col) => {   // draw [a, b) wrapping over rows
+      while (a < b) { const r = Math.floor(a / PER), end = Math.min(b, (r + 1) * PER); ctx.fillStyle = col; ctx.fillRect(10 + (a - r * PER) * sc, r * rh + rh * 0.25, (end - a) * sc, rh * 0.5); a = end; }
+    };
+    if (done) for (const [a, g] of gaps(sorted)) seg(a, a + g, css('--hot'));
+    sorted.forEach((c, i) => seg(c + 0.04, c + 0.96, i % 2 ? css('--s2') : css('--s3')));
+    const cov = cars.length / LEN;
+    document.getElementById('stat').textContent = `${cars.length} cars, coverage ${(100 * cov).toFixed(2)}%` + (done ? ' · jammed: no gap of length 1 left (red = wasted)' : '');
+  }
+  function gaps(sorted) {
+    const g = []; let a = 0;
+    for (const c of sorted) { g.push([a, c - a]); a = c + 1; }
+    g.push([a, LEN - a]); return g;
+  }
+  function addOne() {   // a true arrival: pick among usable gaps with weight (g - 1), then a uniform spot inside
+    const G = gaps(cars.slice().sort((a, b) => a - b)).filter(x => x[1] >= 1);
+    if (!G.length) return false;
+    const tot = G.reduce((s, x) => s + x[1] - 1, 0);
+    let u = rand() * tot;
+    for (const [a, g] of G) { if (u <= g - 1) { cars.push(a + u); return true; } u -= g - 1; }
+    const [a, g] = G[G.length - 1]; cars.push(a + rand() * (g - 1)); return true;
+  }
+  function animate() {
+    if (timer) clearTimeout(timer);
+    cars = [];
+    (function tick() { let more = true; for (let k = 0; k < 4 && more; k++) more = addOne(); draw(); if (more) timer = setTimeout(tick, 20); else timer = null; })();
+  }
+  document.getElementById('go').onclick = animate;
+  document.getElementById('now').onclick = () => { if (timer) clearTimeout(timer); cars = Parking.park(LEN, rand); draw(); };
+  document.getElementById('many').onclick = () => {
+    let n = 0; for (let k = 0; k < 1000; k++) n += Parking.count(LEN, rand);
+    document.getElementById('stat').textContent = `1,000 streets of length ${LEN}: ${n.toLocaleString('en')} cars, coverage ${(n / 1000 / LEN).toFixed(5)} (expected for a finite street, slightly less than c: (c(x+1) − 1)/x = ${((0.7475979202534 * (LEN + 1) - 1) / LEN).toFixed(5)})`;
+  };
+  cars = Parking.park(LEN, rand); draw();
+})();
+</script>
+</body>
+</html>

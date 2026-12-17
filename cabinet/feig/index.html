@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 11 · The number that does not care which map</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="feig.js"></script>
+<style>
+  #curve { width: 100%; height: auto; aspect-ratio: 560 / 230; display: block; background: var(--panel); border: 1px solid var(--rule); margin-top: 10px; }
+  table.rn { font: 12.5px ui-monospace, Consolas, monospace; border-collapse: collapse; margin: 10px 0; color: var(--ink); }
+  table.rn td, table.rn th { padding: 2px 10px; text-align: right; border-bottom: 1px solid var(--rule); }
+  table.rn th { color: var(--dim); font-weight: normal; }
+  table.rn .good { color: var(--accent); }
+  input[type=range] { width: 160px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 11</span> The number that does not care which map</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="380" style="aspect-ratio:560/380" aria-label="bifurcation diagram"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <button id="m-log">logistic</button>
+        <button id="m-sin">sine</button>
+        <button id="m-z">flat top</button>
+        <label id="zlab">z = <span id="zval">4</span> <input id="z" type="range" min="1.2" max="8" step="0.1" value="4"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="in">Zoom into the next doubling</button>
+        <button id="out">Back out</button>
+        <span id="lvl" class="stat" style="margin:0;min-height:0"></span>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+    <canvas id="curve" width="560" height="230" aria-label="delta against the shape of the top"></canvas>
+    <div class="controls row" style="margin-top:8px"><button id="measure">Measure δ for every shape of top</button></div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Take a hump-shaped map, x → f(x), and turn up its height r. The long-run
+    behaviour settles on 1 value, then splits to 2, then 4, 8, 16, each split arriving
+    sooner than the last, until it piles up into chaos. The gaps between splits shrink by
+    a fixed ratio, δ ≈ 4.6692. What I wanted to see for myself is the claim that it doesn't depend on the map.</p>
+
+    <h2>How it's measured here</h2>
+    <p>The cleanest landmarks are the <i>superstable</i> parameters R<sub>n</sub>, where
+    the top of the hump comes back to itself after exactly 2<sup>n</sup> steps. Each one is
+    found by scanning for a sign change and bisecting. Then δ<sub>n</sub> =
+    (R<sub>n</sub> − R<sub>n−1</sub>) / (R<sub>n+1</sub> − R<sub>n</sub>).</p>
+    <div id="tbl"></div>
+    <p>For the logistic map this gives 4.6692014 by n = 10, against Feigenbaum's
+    4.66920160910… The last digits are lost to round-off: R<sub>13</sub> − R<sub>12</sub>
+    is about 3·10<sup>−9</sup>, and one step later under 10<sup>−9</sup>, so ordinary doubles run out around there.</p>
+
+    <h2>A different map, the same number</h2>
+    <p>The sine map, r·sin(πx), has nothing to do with the logistic parabola except that
+    it has one smooth top. Its R<sub>n</sub> are all different, and its δ comes out as
+    4.6692013. The second constant, α ≈ −2.5029 (how much each picture shrinks vertically,
+    flipping as it goes), also agrees to 6 digits between the two.</p>
+    <p>The zoom button uses both: each step stretches r by δ and x by α around the next
+    superstable point. If the claim is right, every zoom shows the same picture, upside
+    down every other time. It does, for the four levels I checked by eye.
+    Deeper than that the orbit takes a long time to settle and the picture gets thin.</p>
+
+    <h2>Where it does care</h2>
+    <p>What the constant does depend on is the shape of the top. A map like
+    r(1 − |2x − 1|<sup>z</sup>) is a parabola for z = 2 and flatter for larger z. For a
+    quartic top (z = 4) I get 7.28469, against 7.2846 in Briggs's 1991 table. The lower
+    chart measures δ across z: it grows steadily with the flatness of the top, and keeps
+    falling as the top sharpens toward a corner. Near z = 1 and beyond z ≈ 8 the cascade
+    converges too slowly for these doubles, and the chart stops there.</p>
+    <p>So "universal" has a precise meaning: every map in the same class gives the same
+    number, and the class is set only by how the top is shaped, which
+    is far less than I'd have guessed.</p>
+
+    <p class="fine">Checked by <code>feig/test.js</code> (9 checks): R<sub>1</sub> = (1+√5)/4
+    for the logistic map; exact period 2<sup>n</sup> at R<sub>n</sub>; δ for the logistic
+    and sine maps within 2·10<sup>−6</sup> of Feigenbaum's value; α within 10<sup>−5</sup>;
+    the quartic δ within 2·10<sup>−4</sup> of Briggs (Math. Comp. 57, 1991); δ increasing
+    with z; Lyapunov exponent ln 2 at the top of the logistic map. Feigenbaum's values from
+    OEIS A006890 and A006891.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const cu = document.getElementById('curve'), cux = cu.getContext('2d');
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const ALPHA = -2.502907875;
+  let kind = 'log', z = 4, level = 0, R = [], map = null, alpha = ALPHA;
+
+  function pickMap() {
+    map = kind === 'log' ? Feig.zmap(2) : kind === 'sin' ? Feig.sine : Feig.zmap(z);
+    R = Feig.superstable(map, 12);
+    const a = Feig.alphas(map, R); alpha = a[Math.min(a.length - 1, 7)];
+    level = 0;
+    document.getElementById('zlab').style.opacity = kind === 'z' ? 1 : 0.35;
+    for (const [id, k] of [['m-log', 'log'], ['m-sin', 'sin'], ['m-z', 'z']])
+      document.getElementById(id).classList.toggle('on', k === kind);
+    table(); draw();
+  }
+
+  function table() {
+    const d = Feig.deltas(R), rows = [];
+    for (let n = 1; n <= 11; n++) {
+      const good = n >= 8 && n <= 10 ? ' class="good"' : '';
+      rows.push(`<tr><td>${n}</td><td>${R[n].toFixed(12)}</td><td${good}>${n < R.length - 1 ? d[n - 1].toFixed(7) : ''}</td></tr>`);
+    }
+    document.getElementById('tbl').innerHTML =
+      `<table class="rn"><tr><th>n</th><th>R<sub>n</sub> (${map.name})</th><th>δ<sub>n</sub></th></tr>${rows.join('')}</table>`;
+  }
+
+  // window for zoom level n: around R_n, r-width proportional to (R_n - R_{n-1}), x-height to |alpha|^-n, flipped for odd n
+  function windowFor(n) {
+    if (n === 0) return { r0: R[0] - 0.12 * (map.rmax - R[0]), r1: map.rmax, x0: 0, x1: 1, flip: false };
+    const D = R[n] - R[n - 1], h = 0.62 / Math.pow(Math.abs(alpha), n);
+    return { r0: R[n] - 1.15 * D, r1: R[n] + 0.75 * D, x0: 0.5 - h, x1: 0.5 + h, flip: n % 2 === 1 };
+  }
+
+  function draw() {
+    const W = cv.width, H = cv.height, w = windowFor(level);
+    ctx.fillStyle = css('--panel'); ctx.fillRect(0, 0, W, H);
+    const img = ctx.getImageData(0, 0, W, H), px = img.data;
+    const acc = new Float32Array(W * H);
+    const period = 2 ** Math.max(0, level);
+    const keep = Math.min(6000, 220 * period), transient = 1500 + 400 * period;
+    for (let i = 0; i < W; i++) {
+      const r = w.r0 + (w.r1 - w.r0) * (i + 0.5) / W;
+      let x = 0.5 + 1e-3;
+      for (let k = 0; k < transient; k++) x = map.f(x, r);
+      for (let k = 0; k < keep; k++) {
+        x = map.f(x, r);
+        let t = (x - w.x0) / (w.x1 - w.x0); if (w.flip) t = 1 - t;
+        if (t < 0 || t >= 1) continue;
+        const j = Math.floor((1 - t) * H);
+        acc[j * W + i] += 1;
+      }
+    }
+    const ink = [242, 230, 207];
+    for (let p = 0; p < W * H; p++) {
+      if (!acc[p]) continue;
+      const a = Math.min(1, 0.35 + Math.log(1 + acc[p]) / 4);
+      px[4 * p] = px[4 * p] * (1 - a) + ink[0] * a; px[4 * p + 1] = px[4 * p + 1] * (1 - a) + ink[1] * a; px[4 * p + 2] = px[4 * p + 2] * (1 - a) + ink[2] * a;
+    }
+    ctx.putImageData(img, 0, 0);
+    // mark the superstable parameters inside the window
+    ctx.strokeStyle = css('--accent'); ctx.globalAlpha = 0.55; ctx.setLineDash([3, 4]);
+    R.forEach((r, n) => {
+      if (r < w.r0 || r > w.r1) return;
+      const X = (r - w.r0) / (w.r1 - w.r0) * W;
+      ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke();
+      if (n >= level && n <= level + 3) { ctx.fillStyle = css('--accent'); ctx.font = '11px ui-monospace, Consolas, monospace'; ctx.fillText('R' + n, X + 3, 12); }
+    });
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    document.getElementById('lvl').textContent = level === 0 ? 'whole cascade' :
+      `zoom ${level}: r ×${Math.pow(4.669, level).toExponential(1)}, x ×${Math.pow(2.503, level).toFixed(0)}${w.flip ? ', flipped' : ''}`;
+    document.getElementById('stat').textContent =
+      `${map.name}: δ ≈ ${Feig.deltas(R)[8].toFixed(6)}, α ≈ ${alpha.toFixed(5)}, chaos from r ≈ ${R[11].toFixed(6)}`;
+  }
+
+  // δ against z, measured on demand (about a second)
+  const curvePts = [];
+  function drawCurve() {
+    const W = cu.width, H = cu.height, L = 44, B = 26, zmin = 1, zmax = 8.2, dmin = 2, dmax = 11.5;
+    const X = z => L + (z - zmin) / (zmax - zmin) * (W - L - 10), Y = d => H - B - (d - dmin) / (dmax - dmin) * (H - B - 10);
+    cux.fillStyle = css('--panel'); cux.fillRect(0, 0, W, H);
+    cux.strokeStyle = css('--rule'); cux.fillStyle = css('--dim'); cux.font = '11px Segoe UI, sans-serif';
+    for (let d = 2; d <= 11; d += 1) { cux.beginPath(); cux.moveTo(L, Y(d)); cux.lineTo(W - 10, Y(d)); cux.globalAlpha = 0.4; cux.stroke(); cux.globalAlpha = 1; if (d % 3 === 2) cux.fillText(d, 16, Y(d) + 4); }
+    for (let zz = 1; zz <= 8; zz++) cux.fillText(zz, X(zz) - 3, H - 8);
+    cux.fillText('shape of the top, z', W - 120, H - 8);
+    cux.fillText('δ', 8, 16);
+    if (!curvePts.length) { cux.fillText('press "Measure" to compute δ for 36 shapes of top', L + 40, H / 2); return; }
+    cux.strokeStyle = css('--accent'); cux.lineWidth = 1.5; cux.beginPath();
+    curvePts.forEach(([z, d], i) => (i ? cux.lineTo(X(z), Y(d)) : cux.moveTo(X(z), Y(d)))); cux.stroke();
+    cux.fillStyle = css('--accent'); curvePts.forEach(([z, d]) => { cux.beginPath(); cux.arc(X(z), Y(d), 2, 0, 7); cux.fill(); });
+    for (const [z, d, lab] of [[2, 4.6692, 'logistic and sine: 4.6692'], [4, 7.2847, 'quartic: 7.2847']]) {
+      cux.fillStyle = css('--ink'); cux.beginPath(); cux.arc(X(z), Y(d), 4, 0, 7); cux.fill(); cux.fillText(lab, X(z) + 8, Y(d) + 14);
+    }
+  }
+  document.getElementById('measure').onclick = () => {
+    curvePts.length = 0;
+    const zs = []; for (let z = 1.2; z <= 8.0001; z += 0.2) zs.push(+z.toFixed(1));
+    let i = 0;
+    (function step() {
+      for (let k = 0; k < 3 && i < zs.length; k++, i++) {
+        const d = Feig.deltas(Feig.superstable(Feig.zmap(zs[i]), 11));
+        curvePts.push([zs[i], d[d.length - 2]]);
+      }
+      drawCurve();
+      if (i < zs.length) setTimeout(step, 0);
+    })();
+  };
+
+  document.getElementById('m-log').onclick = () => { kind = 'log'; pickMap(); };
+  document.getElementById('m-sin').onclick = () => { kind = 'sin'; pickMap(); };
+  document.getElementById('m-z').onclick = () => { kind = 'z'; pickMap(); };
+  document.getElementById('z').oninput = e => { z = +e.target.value; document.getElementById('zval').textContent = z.toFixed(1); if (kind === 'z') pickMap(); };
+  document.getElementById('in').onclick = () => { if (level < 7) { level++; draw(); } };
+  document.getElementById('out').onclick = () => { if (level > 0) { level--; draw(); } };
+  pickMap(); drawCurve();
+})();
+</script>
+</body>
+</html>

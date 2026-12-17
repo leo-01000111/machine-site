@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 15 · A window of order in the chaos</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="three.js"></script>
+<style>
+  #trace { width: 100%; height: auto; aspect-ratio: 560 / 200; display: block; background: var(--panel); border: 1px solid var(--rule); margin-top: 10px; }
+  input[type=range] { width: 240px; accent-color: var(--accent); }
+  table.rn { font: 12.5px ui-monospace, Consolas, monospace; border-collapse: collapse; margin: 10px 0; color: var(--ink); }
+  table.rn td, table.rn th { padding: 2px 12px; text-align: right; border-bottom: 1px solid var(--rule); }
+  table.rn th { color: var(--dim); font-weight: normal; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 15</span> A window of order in the chaos</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="320" style="aspect-ratio:560/320" aria-label="bifurcation diagram around the period-3 window"></canvas>
+    <canvas id="trace" width="560" height="200" aria-label="time series"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label>R<sub>c</sub>distance below the window, R<sub>c</sub> − R = <span id="dv"></span>nbsp;−distance below the window, R<sub>c</sub> − R = <span id="dv"></span>nbsp;Rdistance below the window, R<sub>c</sub> − R = <span id="dv"></span>nbsp;=distance below the window, R<sub>c</sub> − R = <span id="dv"></span>nbsp;<span id="dv"></span>
+          <input id="d" type="range" min="-70" max="-20" value="-45"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="inside">Step inside the window</button>
+        <span class="stat" style="margin:0;min-height:0">click the diagram to pick any R</span>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">In exhibit 11 the logistic map x → Rx(1 − x) doubled its way into chaos.
+    Push R a little further and the chaos is interrupted: around R ≈ 3.83 the orbit
+    suddenly settles onto a cycle of three points, then doubles again (6, 12, …) and
+    dissolves back into chaos. The top picture is that window.</p>
+
+    <h2>Where it opens</h2>
+    <p>The 3-cycle doesn't grow out of anything. It appears from nowhere, as a stable and
+    an unstable cycle born together when the graph of f(f(f(x))) first touches the line
+    y = x. That happens at R<sub>c</sub> = 1 + √8. I found the moment by counting the
+    solutions of f³(x) = x as R increases: two fixed points below R<sub>c</sub>, six more
+    just above. Bisection puts it at 3.8284272, against 1 + √8 = 3.8284271. Inside the
+    window the Lyapunov exponent is −0.37 (orderly), just outside +0.44 (chaotic).</p>
+
+    <h2>The ghost of a cycle</h2>
+    <p>Just below R<sub>c</sub> the cycle doesn't exist yet, but the orbit behaves as if it
+    almost did. It passes slowly through the narrow gap where the graph nearly touches the
+    diagonal, so for long stretches it looks 3-periodic. Then it escapes in a chaotic
+    burst and gets thrown back in. The lower trace shows this: calm runs of the 3-cycle,
+    interrupted by noise. Move the slider toward the window and the calm runs get longer.</p>
+    <p>The standard argument (Pomeau and Manneville's "type I intermittency") predicts the
+    mean length of a calm run grows like (R<sub>c</sub> − R)<sup>−1/2</sup>: the time to
+    squeeze through a gap of width ε goes like 1/√ε. I measured it, counting a step as calm
+    when |f³(x) − x| &lt; 10<sup>−3</sup>, over 2·10<sup>7</sup> steps each:</p>
+    <table class="rn">
+      <tr><th>R<sub>c</sub> − R</th><th>mean calm run</th><th>local slope</th></tr>
+      <tr><td>3·10⁻⁵</td><td>23.2</td><td></td></tr>
+      <tr><td>1·10⁻⁵</td><td>43.6</td><td>−0.57</td></tr>
+      <tr><td>3·10⁻⁶</td><td>79.3</td><td>−0.50</td></tr>
+      <tr><td>1·10⁻⁶</td><td>143.4</td><td>−0.54</td></tr>
+      <tr><td>3·10⁻⁷</td><td>266.3</td><td>−0.51</td></tr>
+    </table>
+    <p>Close to the window the slope sits near −1/2. Further away it is steeper (about −1
+    between 10⁻³ and 3·10⁻⁴), which I think is my threshold's fault: 10⁻³ is only "small"
+    compared with the gap when R is very close to R<sub>c</sub>.</p>
+
+    <h2>Period three</h2>
+    <p>The 3 is special. Li and Yorke (1975) titled their paper "Period three implies chaos",
+    and Sharkovskii had shown in 1964 that a continuous map of an interval with a 3-cycle
+    has cycles of every period. So this window, which looks like a pause in the chaos, is
+    also its strongest certificate. I haven't checked either theorem here, only the
+    window's position and the intermittency.</p>
+
+    <p class="fine">Checked by <code>three/test.js</code> (6 checks): the tangent bifurcation
+    at 1 + √8 to 7 digits; root count of f³(x) = x across it; the 3-cycle at R = 3.835;
+    Lyapunov signs; the table above with local slopes within 0.06 of −1/2 (after the first);
+    the steeper slope further out.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const tr = document.getElementById('trace'), tx = tr.getContext('2d');
+  const R0 = 3.8205, R1 = 3.8605;
+  let R = Three.RC - Math.pow(10, -4.5);
+
+  function diagram() {
+    const W = cv.width, H = cv.height, img = ctx.createImageData(W, H), px = img.data;
+    const bg = [30, 27, 22];
+    for (let p = 0; p < W * H; p++) { px[4 * p] = bg[0]; px[4 * p + 1] = bg[1]; px[4 * p + 2] = bg[2]; px[4 * p + 3] = 255; }
+    for (let i = 0; i < W; i++) {
+      const r = R0 + (R1 - R0) * (i + 0.5) / W, pts = Three.attractor(r, 1500, 400);
+      for (const x of pts) { const j = Math.floor((1 - x) * H); if (j >= 0 && j < H) { const p = 4 * (j * W + i); px[p] = 242; px[p + 1] = 230; px[p + 2] = 207; } }
+    }
+    ctx.putImageData(img, 0, 0);
+    const X = r => (r - R0) / (R1 - R0) * W;
+    ctx.strokeStyle = css('--accent'); ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(X(Three.RC), 0); ctx.lineTo(X(Three.RC), H); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = css('--accent'); ctx.font = '11px ui-monospace, Consolas, monospace'; ctx.fillText('1 + √8', X(Three.RC) + 4, 14);
+    ctx.strokeStyle = css('--hot'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(R), 0); ctx.lineTo(X(R), H); ctx.stroke();
+  }
+  let base = null;
+  function drawAll() {
+    if (!base) { diagram(); base = ctx.getImageData(0, 0, cv.width, cv.height); }
+    else { ctx.putImageData(base, 0, 0); const X = r => (r - R0) / (R1 - R0) * cv.width; ctx.strokeStyle = css('--hot'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(R), 0); ctx.lineTo(X(R), cv.height); ctx.stroke(); ctx.strokeStyle = css('--accent'); ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(Three.RC), 0); ctx.lineTo(X(Three.RC), cv.height); ctx.stroke(); ctx.setLineDash([]); }
+    // time series: color steps that are "calm" (near-3-periodic)
+    const W = tr.width, H = tr.height, n = 1500, s = Three.series(R, n);
+    tx.fillStyle = css('--panel'); tx.fillRect(0, 0, W, H);
+    for (let k = 0; k < n; k++) {
+      const calm = Math.abs(Three.f3(R, s[k]) - s[k]) < 1e-3;
+      tx.fillStyle = calm ? css('--s1') : css('--hot');
+      tx.fillRect(k / n * W, (1 - s[k]) * (H - 8) + 2, 1.4, 2.2);
+    }
+    const d = Three.RC - R, lyap = Three.lyapunov(R, 1000, 20000);
+    let msg = `R = ${R.toFixed(9)} · Lyapunov ${lyap.toFixed(3)}`;
+    if (d > 0) msg += ` · mean calm run ${Three.laminar(R, 2e6).toFixed(1)} steps of f³ (teal = calm, red = burst)`;
+    else msg += ' · inside the window';
+    document.getElementById('stat').textContent = msg;
+  }
+  const dIn = document.getElementById('d');
+  function fromSlider() { const e = +dIn.value / 10; R = Three.RC - Math.pow(10, e); document.getElementById('dv').textContent = '10^' + e.toFixed(1); drawAll(); }
+  dIn.oninput = fromSlider;
+  document.getElementById('inside').onclick = () => { R = 3.835; document.getElementById('dv').textContent = '(inside)'; drawAll(); };
+  cv.onclick = e => { const b = cv.getBoundingClientRect(); R = R0 + (R1 - R0) * (e.clientX - b.left) / b.width; document.getElementById('dv').textContent = R < Three.RC ? '10^' + Math.log10(Three.RC - R).toFixed(1) : '(inside)'; drawAll(); };
+  fromSlider();
+})();
+</script>
+</body>
+</html>

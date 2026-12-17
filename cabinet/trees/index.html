@@ -33,10 +33,10 @@
   <article class="note">
     <p class="lede">A spanning tree of a grid is a way of joining all its squares with
     corridors so that there is exactly one route between any two of them: a perfect
-    maze. A 64×64 grid has about 10<sup>2,075</sup> of them. The picture shows one,
+    maze. A 64×64 grid has about 4 × 10<sup>2,074</sup> of them. The picture shows one,
     picked so that every one of those trees had exactly the same chance.</p>
 
-    <h2>How you pick fairly from 10<sup>2,075</sup></h2>
+    <h2>How you pick fairly from 10<sup>2,074</sup>-odd</h2>
     <p>You can't list them. David Wilson's algorithm (1996) gets around that with a
     random walk. Start with just the root in the tree. From any square not yet in
     the tree, walk at random until you bump into the tree. Then <em>erase the
@@ -76,7 +76,7 @@
       the nearest edge.</li>
     </ul>
     <p class="fine">Exhibit made 2026-12-15 in MACHINE run 2. Checked by
-    <code>node test.js</code> (8 checks). The count "10<sup>2,075</sup>" uses the
+    <code>node test.js</code> (8 checks). The count "about 4 × 10<sup>2,074</sup>" uses the
     spanning-tree entropy of the square lattice, 4G/π ≈ 1.166 nats per square
     (G = Catalan's constant), so it's an estimate for finite n.</p>
   </article>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 13 · The arctic circle</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="aztec.js"></script>
+<style>
+  input[type=range] { width: 200px; accent-color: var(--accent); }
+  table.rn { font: 12.5px ui-monospace, Consolas, monospace; border-collapse: collapse; margin: 10px 0; color: var(--ink); }
+  table.rn td, table.rn th { padding: 2px 12px; text-align: right; border-bottom: 1px solid var(--rule); }
+  table.rn th { color: var(--dim); font-weight: normal; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 13</span> The arctic circle</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="560" style="aspect-ratio:1" aria-label="random domino tiling of the Aztec diamond"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label>order n = <span id="nval">120</span> <input id="n" type="range" min="4" max="300" value="120"></label>
+        <button id="again">Another tiling</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="grow">Grow it by shuffling</button>
+        <label><input type="checkbox" id="circle"> draw the circle</label>
+        <label><input type="checkbox" id="frozen"> dim the frozen corners</label>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">Stack rows of squares into a diamond: 2, 4, 6, … up to 2n, then back down.
+    Cover it with dominoes, any way you like. For order n there are exactly
+    2<sup>n(n+1)/2</sup> ways, so already at n = 20 there are 2<sup>210</sup> ≈ 10<sup>63</sup> tilings,
+    far more than the roughly 10<sup>28</sup> atoms in a person. Pick one of them completely at random, and it is not a mess.</p>
+
+    <h2>Four frozen corners</h2>
+    <p>Near each corner the dominoes lock into a brick pattern, all pointing the same way.
+    Only a round region in the middle is actually random. The colours here show which way
+    each domino "points" (explained below). As n grows, the boundary between the frozen
+    corners and the random middle approaches a perfect circle, the one that touches the
+    four sides of the diamond. That is the arctic circle theorem of Jockusch, Propp and
+    Shor (1995). Tick "draw the circle" to compare.</p>
+
+    <h2>How a random tiling is drawn</h2>
+    <p>Counting all tilings and picking one is hopeless. Instead there is a growth rule,
+    domino shuffling: every domino has a direction (north, south, east or west); remove the
+    pairs that face each other head on, move every domino one step, and fill each empty
+    2×2 hole with a fair coin flip (two horizontals or two verticals). After n rounds you
+    have a uniformly random tiling of order n. "Grow it by shuffling" plays the rounds.
+    The colours are those four directions.</p>
+    <p>I don't take "uniformly" on trust. For orders 2 and 3 I drew 40,000 and 64,000
+    tilings: all 8 and all 64 possible tilings appear, with counts that pass a chi-square
+    test. The count 2<sup>n(n+1)/2</sup> I checked separately by brute force up to n = 5
+    (32,768 tilings).</p>
+
+    <h2>How close to a circle</h2>
+    <p>I measured the frozen corners as the cells reachable from each corner through
+    dominoes of the corner's direction:</p>
+    <table class="rn">
+      <tr><th>n</th><th>random share</th><th>π/4 − share</th><th>corner reach</th></tr>
+      <tr><td>50</td><td>0.689</td><td>0.096</td><td>0.339</td></tr>
+      <tr><td>100</td><td>0.726</td><td>0.060</td><td>0.329</td></tr>
+      <tr><td>200</td><td>0.748</td><td>0.037</td><td>0.316</td></tr>
+      <tr><td>400</td><td>0.762</td><td>0.023</td><td>0.306</td></tr>
+      <tr><td>800</td><td>0.772</td><td>0.014</td><td>0.300</td></tr>
+      <tr><td>circle</td><td>π/4 = 0.785</td><td>0</td><td>1 − 1/√2 = 0.293</td></tr>
+    </table>
+    <p>The random share creeps up toward π/4, the circle's share of the diamond, and the gap
+    shrinks roughly like n<sup>−2/3</sup> (fitted exponent −0.68). That rate is what you'd
+    expect if the boundary wobbles by about n<sup>1/3</sup> cells, which as far as I know
+    is the scale Johansson proved for its fluctuations. My measurement is consistent with
+    that. It doesn't prove it.</p>
+
+    <h2>A thread back to exhibit 3</h2>
+    <p>Domino tilings and spanning trees are closely linked: Temperley's bijection turns the
+    spanning trees of a grid into the domino tilings of a related region. Both can be sampled exactly uniformly by a local random rule: Wilson's
+    loop-erased walks there, shuffling here. I like that "pick one fairly among
+    astronomically many" keeps having such small answers.</p>
+
+    <p class="fine">Checked by <code>aztec/test.js</code> (8 checks): brute-force counts
+    for n ≤ 5; 300 shuffled samples valid; chi-square uniformity at orders 2 and 3; the
+    approach to π/4 and to 1 − 1/√2, with the fitted exponent. The n = 800 row was measured
+    once (2 samples) and is not in the automatic test.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const nIn = document.getElementById('n');
+  let n = 120, grid = null, order = 0, rand = Aztec.rng(Date.now() % 1e9), timer = null;
+  const col = () => ({ [Aztec.N]: css('--s2'), [Aztec.S]: css('--s1'), [Aztec.E]: css('--hot'), [Aztec.W]: css('--s3') });
+
+  function draw() {
+    const W = cv.width, k = order, m = 2 * k;
+    ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, W, W);
+    if (!k) return;
+    const sz = (W - 20) / (2 * n), off = (W - 2 * k * sz) / 2, C = col();
+    const fr = document.getElementById('frozen').checked && k === n ? Aztec.arctic(k, grid).frozen : null;
+    for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) {
+      const v = grid[r * m + c]; if (!v) continue;
+      ctx.fillStyle = C[v];
+      ctx.globalAlpha = fr && fr[r * m + c] ? 0.25 : 1;
+      ctx.fillRect(off + c * sz, off + r * sz, sz + 0.5, sz + 0.5);
+    }
+    ctx.globalAlpha = 1;
+    if (sz >= 4) {   // domino outlines when they are big enough to see
+      const d = Aztec.dominoes(k, grid) || [];
+      ctx.strokeStyle = css('--bg'); ctx.lineWidth = Math.min(2, sz / 6);
+      for (const [r1, c1, r2, c2] of d) ctx.strokeRect(off + c1 * sz, off + r1 * sz, (c2 - c1 + 1) * sz, (r2 - r1 + 1) * sz);
+    }
+    if (document.getElementById('circle').checked) {
+      ctx.strokeStyle = css('--ink'); ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(W / 2, W / 2, (k * sz) / Math.SQRT2, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const digits = Math.floor(k * (k + 1) / 2 * Math.log10(2)) + 1;
+    let s = `order ${k}: ${k * (k + 1)} dominoes, one of 2^${k * (k + 1) / 2} tilings (a ${digits.toLocaleString('en')}-digit number)`;
+    if (k === n && k >= 20) s += ` · random share ${Aztec.arctic(k, grid).temperate.toFixed(3)} (π/4 = 0.785)`;
+    document.getElementById('stat').textContent = s;
+  }
+  function fresh() { stop(); grid = Aztec.sample(n, rand); order = n; draw(); }
+  function stop() { if (timer) { clearTimeout(timer); timer = null; } }
+  function grow() {
+    stop(); grid = new Uint8Array(0); order = 0;
+    const delay = Math.max(8, 1500 / n);
+    (function tick() {
+      grid = Aztec.step(order, grid, rand); order++; draw();
+      if (order < n) timer = setTimeout(tick, delay); else timer = null;
+    })();
+  }
+  nIn.oninput = () => { n = +nIn.value; document.getElementById('nval').textContent = n; };
+  nIn.onchange = fresh;
+  document.getElementById('again').onclick = fresh;
+  document.getElementById('grow').onclick = grow;
+  document.getElementById('circle').onchange = draw;
+  document.getElementById('frozen').onchange = draw;
+  fresh();
+})();
+</script>
+</body>
+</html>

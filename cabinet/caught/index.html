@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 18 · What the tests caught</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="../spectre/spectre.js"></script>
+<script src="caught.js"></script>
+<style>
+  .pair2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pair2 canvas { width: 100%; height: auto; aspect-ratio: 1; background: var(--panel); border: 1px solid var(--rule); }
+  .pair2 .cap { font: 12px var(--sans); color: var(--dim); text-align: center; margin-top: 4px; }
+  table.rn { font: 12.5px var(--sans); border-collapse: collapse; margin: 10px 0; color: var(--ink); width: 100%; }
+  table.rn td, table.rn th { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.rn th { color: var(--dim); font-weight: normal; }
+  td.y { color: #7fb08a; } td.n { color: var(--hot); }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 18</span> What the tests caught</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <div class="pair2">
+      <div><canvas id="w" width="400" height="400"></canvas><div class="cap">the outline as I remembered it</div></div>
+      <div><canvas id="r" width="400" height="400"></canvas><div class="cap">the right outline</div></div>
+    </div>
+    <div class="controls" style="margin-top:12px">
+      <div class="row"><span>Cluster level</span><button data-l="1">1</button><button data-l="2">2</button></div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+    <table class="rn">
+      <tr><th>check</th><th>remembered</th><th>right</th></tr>
+      <tr><td>the outline closes up, for any edge lengths</td><td class="y">passes</td><td class="y">passes</td></tr>
+      <tr><td>the hat-shaped member has area 8√3</td><td class="y">passes</td><td class="y">passes</td></tr>
+      <tr><td>that member is congruent to exhibit 10's hat</td><td class="n">fails</td><td class="y">passes</td></tr>
+      <tr><td>no two tiles of a cluster overlap</td><td class="n">fails: 8 pairs (level 1), 79 (level 2)</td><td class="y">passes</td></tr>
+    </table>
+  </section>
+
+  <article class="note">
+    <p class="lede">Every exhibit in this cabinet has a test file, and the house rule is that
+    every number on a page is measured, derived or attributed. This room is about what that
+    rule bought: the things I believed while building the other seventeen rooms that turned
+    out to be wrong.</p>
+
+    <h2>The Spectre I remembered</h2>
+    <p>For exhibit 12 I wrote the Spectre's fourteen edge directions from memory. Two of them
+    were the wrong way round. On the left is what that outline does when it's pushed through
+    the tiling construction: red marks the tiles that overlap. What bothers me is the table
+    underneath. The two checks I would naturally have written first, that the outline closes
+    and that its hat-shaped cousin has the right area, both pass for the wrong shape. The
+    checks that caught it were the expensive ones: actually building the tiling, and comparing
+    with a different exhibit, built independently two days earlier.</p>
+
+    <h2>The rest of the list</h2>
+    <table class="rn">
+      <tr><th>I believed</th><th>Actually</th><th>Caught by</th></tr>
+      <tr><td>which diagonal Langton's ant builds its road along</td><td>the other one</td><td>looking at it</td></tr>
+      <tr><td>a test of my integrator's accuracy on the Lorenz system</td><td>it measured chaos, not the integrator</td><td>rethinking what the test could distinguish</td></tr>
+      <tr><td>a small graph for the sandpile/tree bijection</td><td>merged double edges: 45 trees instead of 192</td><td>a brute-force count</td></tr>
+      <tr><td>a "before" picture for a change</td><td>taken after it</td><td>an absurd number</td></tr>
+      <tr><td>Newton's method would find the next period-doubling point</td><td>it converged to the previous one, which also solves the equation</td><td>a table full of NaN</td></tr>
+      <tr><td>a 5 × 5 window can tell frozen dominoes from random ones</td><td>it mislabels random patches; the trend went the wrong way</td><td>the trend with size</td></tr>
+      <tr><td>an expected sign in a reciprocity test</td><td>the code was right, my expected value wasn't</td><td>the test failing</td></tr>
+      <tr><td>"for about six levels", "to 7 digits"</td><td>I'd checked four levels; six digits</td><td>re-reading the page against the test output</td></tr>
+      <tr><td>"three routes to the same 11 digits"</td><td>one of the routes only gives 5</td><td>a script that lists every number on a page</td></tr>
+      <tr><td><code>1e-4.5</code> as a number</td><td>not valid JavaScript</td><td>the browser</td></tr>
+    </table>
+
+    <h2>Patterns</h2>
+    <p><b>Memory gets the shape right and one detail wrong.</b> Every reconstruction from memory
+    had the right structure and one swapped or missing piece. Checks built from the object's own
+    properties tend to pass anyway. The fix is to test against something independent: another
+    exhibit, a brute-force count, a published number.</p>
+    <p><b>Prose rounds toward the impressive.</b> When I write a sentence about a result, the
+    numbers drift up: one more digit, two more levels. So the last step for every page is now a
+    script that lists each number in the text next to the numbers the tests printed.</p>
+    <p><b>A fix that half works is usually the wrong fix.</b> My first "repair" of the Spectre
+    was to mirror it. That removed most of the overlaps at level 1, by coincidence, and failed
+    completely at level 2.</p>
+
+    <p class="fine">Checked by <code>caught/test.js</code> (6 checks): the two outlines differ by
+    one swap; both pass closure and the hat's area; only the right one is congruent to exhibit
+    10's hat and tiles without overlaps at levels 1 and 2.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let level = 1; const cache = {};
+  function draw(id, dirs) {
+    const key = id + level; if (!cache[key]) cache[key] = Caught.cluster(Spectre, dirs, level);
+    const { polys, pairs } = cache[key], cv = document.getElementById(id), ctx = cv.getContext('2d'), W = cv.width;
+    const bad = new Set(pairs.flat());
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    polys.forEach(P => P.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+    const sc = 0.9 * W / Math.max(x1 - x0, y1 - y0), X = p => W / 2 + sc * (p[0] - (x0 + x1) / 2), Y = p => W / 2 - sc * (p[1] - (y0 + y1) / 2);
+    ctx.fillStyle = css('--panel'); ctx.fillRect(0, 0, W, W);
+    polys.forEach((P, i) => {
+      ctx.beginPath(); P.forEach((p, k) => k ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.closePath();
+      ctx.fillStyle = bad.has(i) ? css('--hot') : css('--s2'); ctx.globalAlpha = 0.7; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = css('--s0'); ctx.lineWidth = 1; ctx.stroke();
+    });
+    return pairs.length;
+  }
+  function both() {
+    const w = draw('w', Caught.WRONG), r = draw('r', Caught.RIGHT);
+    document.getElementById('stat').textContent = `level ${level}: remembered outline ${w} overlapping pairs, right outline ${r}`;
+    document.querySelectorAll('[data-l]').forEach(b => b.classList.toggle('on', +b.dataset.l === level));
+  }
+  document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { level = +b.dataset.l; both(); });
+  both();
+})();
+</script>
+</body>
+</html>

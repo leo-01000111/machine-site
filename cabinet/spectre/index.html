@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 12 · The tile that needs no mirror</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="spectre.js"></script>
+<style>
+  #fam { width: 100%; height: auto; aspect-ratio: 560 / 230; display: block; background: var(--panel); border: 1px solid var(--rule); margin-top: 10px; }
+  input[type=range] { width: 220px; accent-color: var(--accent); }
+  table.rn { font: 12.5px ui-monospace, Consolas, monospace; border-collapse: collapse; margin: 10px 0; color: var(--ink); }
+  table.rn td, table.rn th { padding: 2px 12px; text-align: right; border-bottom: 1px solid var(--rule); }
+  table.rn th { color: var(--dim); font-weight: normal; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 12</span> The tile that needs no mirror</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="560" height="420" style="aspect-ratio:560/420" aria-label="spectre tiling"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <span>Level</span>
+        <button data-l="1">1</button><button data-l="2">2</button><button data-l="3">3</button><button data-l="4">4</button>
+        <label><input type="checkbox" id="mys" checked> mark the turned tiles</label>
+        <label><input type="checkbox" id="curvy"> curved edges</label>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+    <canvas id="fam" width="560" height="230" aria-label="the Tile(a,b) family"></canvas>
+    <div class="controls row" style="margin-top:8px">
+      <label>a : b <input id="ab" type="range" min="0" max="1000" value="500"></label>
+      <button data-s="0">chevron</button><button data-s="333">hat</button><button data-s="500">spectre</button><button data-s="667">turtle</button><button data-s="1000">comet</button>
+    </div>
+    <p id="famstat" class="stat">&nbsp;</p>
+  </section>
+
+  <article class="note">
+    <p class="lede">Exhibit 10 was the hat, the first single tile that covers the plane only
+    without repeating. It has one catch: about one hat in eight has to be flipped over. This
+    is its sibling from a few months later, the Spectre, which needs no flipping at all.</p>
+
+    <h2>A family of fourteen-sided shapes</h2>
+    <p>Walk a turtle along 14 fixed directions, all multiples of 30°. Give the edges that
+    point along a multiple of 60° length a, and the others length b. For every a and b the
+    walk closes, because the a-edges and the b-edges each sum to zero on their own. The
+    slider below the tiling walks through this family, Tile(a,b). Tile(1,√3) is exactly the
+    hat of exhibit 10 (checked edge by edge against that exhibit's outline). Tile(1,1), all
+    fourteen edges equal, is the one this room is about. Its area is 3 + 3√3.</p>
+    <p>According to the paper that found it (Smith, Myers, Kaplan and Goodman-Strauss, 2023),
+    Tile(1,1) can tile periodically if you allow mirror copies, and only aperiodically if
+    you don't. Their Spectre bends every edge into the same S-curve, which keeps neighbours
+    fitting (the curve is symmetric about its midpoint, so it meets itself backwards) and, by
+    their proof, makes mirror copies impossible. The "curved edges" box draws that idea with
+    a curve of my own choosing.</p>
+
+    <h2>Built here, and checked</h2>
+    <p>The tiling is built by substitution: 9 kinds of cluster, each made of 8 smaller ones,
+    with one kind (the "mystic") holding two spectres, the second turned by 30°. I first
+    wrote the outline from memory with two edges swapped. Closure and the hat's area both
+    still came out right. The overlap test and the comparison with exhibit 10's hat did not,
+    and the outline here is the corrected one.</p>
+    <div id="tbl"></div>
+    <p>At level 4 the picture has 4,401 spectres. All of them have the same handedness: not
+    one mirror image. Rotations come in all 12 multiples of 30°. 5,000 random points in the
+    middle each land in exactly one tile.</p>
+
+    <h2>Two numbers from counting</h2>
+    <p>Each level multiplies the number of tiles by a factor that settles on 4 + √15 ≈ 7.873.
+    And the share of spectres that are the turned half of a mystic pair settles on
+    (5 − √15)/10 ≈ 0.1127, about one in nine. I found that second value by counting to 12
+    levels, where it matches to 12 digits. It follows from the substitution rules, but I
+    haven't seen it written down, so take it as my measurement rather than a quotation.</p>
+
+    <p class="fine">Checked by <code>spectre/test.js</code> (12 checks): closure for any a, b;
+    14 unit edges with one straight vertex; area 3 + 3√3; Tile(1,√3) congruent to exhibit 10's
+    hat, area 8√3; growth 4 + √15; turned share (5 − √15)/10; no overlaps among all pairs at
+    levels 1 and 2; exact single cover at level 4; one handedness; 12 rotations. A copy of the
+    old, wrong outline failed 5 of the 12 when I tried it (exhibit 18 keeps that comparison as a test). The substitution data follow Kaplan's published
+    construction.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  let level = 3, cache = {};
+
+  function tilesAt(L) {
+    if (!cache[L]) cache[L] = Spectre.leaves(Spectre.build(L).Delta).map(l => ({ P: Spectre.polyOf(l.T), ang: Spectre.angleOf(l.T), mystic: l.mystic }));
+    return cache[L];
+  }
+  // one edge as an S-curve: point-symmetric about its midpoint, so a neighbour walking it backwards sees the same curve
+  function edgePath(c, p, q, curvy, X, Y) {
+    if (!curvy) { c.lineTo(X(q), Y(q)); return; }
+    const dx = q[0] - p[0], dy = q[1] - p[1], nx = -dy * 0.28, ny = dx * 0.28;
+    c.bezierCurveTo(X([p[0] + dx / 3 + nx, p[1] + dy / 3 + ny]), Y([p[0] + dx / 3 + nx, p[1] + dy / 3 + ny]),
+                    X([p[0] + 2 * dx / 3 - nx, p[1] + 2 * dy / 3 - ny]), Y([p[0] + 2 * dx / 3 - nx, p[1] + 2 * dy / 3 - ny]), X(q), Y(q));
+  }
+  function draw() {
+    const T = tilesAt(level), W = cv.width, H = cv.height;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const t of T) for (const [x, y] of t.P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const sc = 0.94 * Math.min(W / (x1 - x0), H / (y1 - y0)), ox = W / 2 - sc * (x0 + x1) / 2, oy = H / 2 + sc * (y0 + y1) / 2;
+    const X = p => ox + sc * p[0], Y = p => oy - sc * p[1];
+    ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, W, H);
+    const pal = [css('--s1'), css('--s3'), css('--s2'), '#8a6f9e', '#5b8f62', '#6d8fb8'];
+    const curvy = document.getElementById('curvy').checked, mys = document.getElementById('mys').checked;
+    for (const t of T) {
+      ctx.beginPath(); ctx.moveTo(X(t.P[0]), Y(t.P[0]));
+      for (let i = 0; i < 14; i++) edgePath(ctx, t.P[i], t.P[(i + 1) % 14], curvy, X, Y);
+      ctx.closePath();
+      const k = (((t.ang % 360) + 360) % 360) / 30;
+      ctx.fillStyle = mys && t.mystic ? css('--hot') : pal[Math.floor(k / 2) % pal.length];
+      ctx.globalAlpha = k % 2 ? 0.8 : 1;
+      ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = css('--s0'); ctx.lineWidth = level >= 4 ? 0.4 : 0.9; ctx.stroke();
+    }
+    const turned = T.filter(t => t.mystic).length;
+    document.getElementById('stat').textContent =
+      `level ${level}: ${T.length} spectres, ${turned} turned (${(100 * turned / T.length).toFixed(2)}%), mirror images: 0`;
+    document.querySelectorAll('[data-l]').forEach(b => b.classList.toggle('on', +b.dataset.l === level));
+  }
+  document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { level = +b.dataset.l; draw(); });
+  document.getElementById('mys').onchange = draw;
+  document.getElementById('curvy').onchange = draw;
+
+  // counts table
+  const c = Spectre.counts(6);
+  document.getElementById('tbl').innerHTML = '<table class="rn"><tr><th>level</th><th>spectres</th><th>ratio</th></tr>' +
+    c.map((x, i) => `<tr><td>${i}</td><td>${x.Delta.toLocaleString('en')}</td><td>${i ? (x.Delta / c[i - 1].Delta).toFixed(6) : ''}</td></tr>`).join('') +
+    `<tr><td></td><td>4 + √15 =</td><td>${(4 + Math.sqrt(15)).toFixed(6)}</td></tr></table>`;
+
+  // the family
+  const fv = document.getElementById('fam'), fx = fv.getContext('2d');
+  const named = [[0, 'chevron, Tile(0,1)'], [333, 'hat, Tile(1,√3)'], [500, 'Tile(1,1)'], [667, 'turtle, Tile(√3,1)'], [1000, 'comet, Tile(1,0)']];
+  function drawFam(v) {
+    const th = (v / 1000) * Math.PI / 2, a = Math.sin(th), b = Math.cos(th);   // v = 500 -> a = b; 333 -> a:b = 1:√3
+    const P = Spectre.tile(a, b), W = fv.width, H = fv.height;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const sc = 0.8 * Math.min(W / Math.max(1e-6, x1 - x0), H / Math.max(1e-6, y1 - y0), 70 * 1.3);
+    const X = p => W / 2 + sc * (p[0] - (x0 + x1) / 2), Y = p => H / 2 - sc * (p[1] - (y0 + y1) / 2);
+    fx.fillStyle = css('--panel'); fx.fillRect(0, 0, W, H);
+    fx.beginPath(); P.forEach((p, i) => i ? fx.lineTo(X(p), Y(p)) : fx.moveTo(X(p), Y(p))); fx.closePath();
+    fx.fillStyle = css('--s1'); fx.globalAlpha = 0.5; fx.fill(); fx.globalAlpha = 1;
+    for (let i = 0; i < 14; i++) {
+      const d = Spectre.DIRS[i], isA = ((d % 60) + 60) % 60 === 0;
+      fx.strokeStyle = isA ? css('--accent') : css('--s3'); fx.lineWidth = 3;
+      fx.beginPath(); fx.moveTo(X(P[i]), Y(P[i])); fx.lineTo(X(P[(i + 1) % 14]), Y(P[(i + 1) % 14])); fx.stroke();
+    }
+    fx.font = '12px Segoe UI, sans-serif'; fx.fillStyle = css('--accent'); fx.fillText('a-edges', 12, 20);
+    fx.fillStyle = css('--s3'); fx.fillText('b-edges', 12, 36);
+    const near = named.find(([s]) => Math.abs(s - v) <= 3);
+    document.getElementById('famstat').textContent =
+      `Tile(${a.toFixed(3)}, ${b.toFixed(3)})${near ? ' = ' + near[1] : ''} · area ${Math.abs(Spectre.area(P)).toFixed(3)}`;
+  }
+  const ab = document.getElementById('ab');
+  ab.oninput = () => drawFam(+ab.value);
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { ab.value = b.dataset.s; drawFam(+ab.value); });
+  draw(); drawFam(500);
+})();
+</script>
+</body>
+</html>

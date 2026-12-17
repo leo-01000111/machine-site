@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit 16 · Two magnets that forget where they started</title>
+<link rel="stylesheet" href="../cabinet.css">
+<script src="ising.js"></script>
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .pair canvas { width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--rule); }
+  .pair .cap { font: 12px var(--sans); color: var(--dim); text-align: center; margin-top: 4px; }
+  input[type=range] { width: 200px; accent-color: var(--accent); }
+  table.rn { font: 12.5px ui-monospace, Consolas, monospace; border-collapse: collapse; margin: 10px 0; color: var(--ink); }
+  table.rn td, table.rn th { padding: 2px 12px; text-align: right; border-bottom: 1px solid var(--rule); }
+  table.rn th { color: var(--dim); font-weight: normal; }
+</style>
+</head>
+<body>
+<header class="ex-head">
+  <a class="back" href="../index.html">← cabinet</a>
+  <h1><span class="num">Exhibit 16</span> Two magnets that forget where they started</h1>
+</header>
+
+<main class="exhibit">
+  <section class="stage">
+    <canvas id="cv" width="96" height="96" style="width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated" aria-label="exact Ising sample"></canvas>
+    <div class="controls" style="margin-top:12px">
+      <div class="row">
+        <label>temperature T = <span id="tv">2.50</span> <input id="t" type="range" min="2290" max="5000" value="2500"></label>
+        <label>size <select id="L"><option>32</option><option selected>64</option><option>96</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="go">Draw an exact sample</button>
+        <button id="watch">Watch the two chains meet</button>
+      </div>
+      <p id="stat" class="stat">&nbsp;</p>
+    </div>
+    <div class="pair">
+      <div><canvas id="top" width="64" height="64"></canvas><div class="cap">started all up</div></div>
+      <div><canvas id="bot" width="64" height="64"></canvas><div class="cap">started all down</div></div>
+    </div>
+  </section>
+
+  <article class="note">
+    <p class="lede">A grid of tiny magnets, each pointing up or down, each preferring to agree
+    with its four neighbours. Heat shakes them. Above a critical temperature,
+    T<sub>c</sub> = 2/ln(1 + √2) ≈ 2.269, agreement stays local; below it, one direction
+    takes over the whole grid. This is the Ising model, and Onsager solved it exactly in
+    1944.</p>
+
+    <h2>An exact sample, not a long run</h2>
+    <p>The usual way to get a typical state is to start somewhere and shake for "long enough",
+    hoping that was enough. Coupling from the past, the method of exhibit 14, removes the
+    hoping. Start two copies in the past, one with every magnet up, one with every magnet
+    down, and shake both with exactly the same random numbers. Every other start lies
+    between those two, and the shaking keeps that order. So once the extreme copies agree,
+    every possible start would have arrived at the same state. If they don't agree by the
+    present, start twice as far back and try again. "Watch the two chains meet" plays the
+    last attempt.</p>
+    <p>I checked the "exact" on a 3 × 3 grid, small enough to list all 512 states with their
+    exact probabilities: 100,000 samples, chi-square 382 on 410 degrees of freedom (the rarest states pooled into one bin). On a
+    32 × 32 grid the average energy matches Onsager's formula for the infinite grid:
+    −0.705 ± 0.007 against −0.7045 at T = 3.33, and −0.434 ± 0.007 against −0.428 at
+    T = 5.</p>
+
+    <h2>The price of the critical point</h2>
+    <p>How far back the two copies have to start says how slowly the system forgets. On
+    32 × 32 the median is 16 sweeps of the grid at T = 5, 64 at T = 2.86, 1,024 at
+    T = 2.38. Exactly at T<sub>c</sub>:</p>
+    <table class="rn">
+      <tr><th>grid</th><th>median sweeps back</th></tr>
+      <tr><td>8 × 8</td><td>256</td></tr>
+      <tr><td>16 × 16</td><td>1,024</td></tr>
+      <tr><td>32 × 32</td><td>4,096</td></tr>
+      <tr><td>64 × 64</td><td>16,384</td></tr>
+    </table>
+    <p>Each doubling of the grid quadruples the time, so it grows roughly like the square of
+    the size. The doubling scheme only tries powers of two, so that "roughly" is generous.
+    This is critical slowing down, and it is why the slider stops just above T<sub>c</sub>.
+    Below it, these two extreme copies settle into opposite magnetisations and take far
+    longer to meet. Propp and Wilson got around that with a cleverer coupling, which I
+    haven't built.</p>
+
+    <p class="fine">Checked by <code>ising/test.js</code> (6 checks): exact Boltzmann
+    distribution on 3 × 3; Onsager's energy at two temperatures and its −√2 limit at
+    T<sub>c</sub>; coupling times growing toward T<sub>c</sub> and with size at T<sub>c</sub>.
+    The 64 × 64 row was measured once (5 samples), outside the automatic test.</p>
+  </article>
+</main>
+
+<script>
+(function () {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const tIn = document.getElementById('t'), LIn = document.getElementById('L');
+  let seed = (Date.now() % 1e6) | 0, timer = null;
+  const UP = [242, 230, 207], DN = [47, 111, 115];
+  function paint(canvas, s, L) {
+    canvas.width = L; canvas.height = L;
+    const c = canvas.getContext('2d'), img = c.createImageData(L, L);
+    for (let i = 0; i < L * L; i++) { const col = s[i] > 0 ? UP : DN; img.data.set([...col, 255], 4 * i); }
+    c.putImageData(img, 0, 0);
+  }
+  const beta = () => 1 / (+tIn.value / 1000);
+  tIn.oninput = () => { document.getElementById('tv').textContent = (+tIn.value / 1000).toFixed(2); };
+  function stat(s, L, T) {
+    const b = beta(), e = Ising.energy(s, L), m = Ising.magnetisation(s);
+    document.getElementById('stat').textContent =
+      `${L}×${L} at T = ${(1 / b).toFixed(3)}: started ${T.toLocaleString('en')} sweeps back · energy ${e.toFixed(3)} per site (Onsager, infinite grid: ${Ising.onsagerEnergy(b).toFixed(3)}) · magnetisation ${m.toFixed(3)}`;
+  }
+  function sample() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    const L = +LIn.value;
+    document.getElementById('stat').textContent = 'coupling…';
+    setTimeout(() => {
+      seed++;
+      const r = Ising.cftp(L, beta(), seed, 1 << 15);
+      if (!r) { document.getElementById('stat').textContent = 'did not meet within 32,768 sweeps; try a higher temperature or a smaller grid'; return; }
+      paint(document.getElementById('cv'), r.s, L);
+      paint(document.getElementById('top'), r.s, L); paint(document.getElementById('bot'), r.s, L);
+      stat(r.s, L, r.T); last = { L, T: r.T, seed, b: beta() };
+    }, 20);
+  }
+  let last = null;
+  function watch() {
+    if (!last) return;
+    if (timer) clearTimeout(timer);
+    const { L, T, seed: sd, b } = last, N = L * L;
+    const top = new Int8Array(N).fill(1), bot = new Int8Array(N).fill(-1);
+    let t = T;
+    const perFrame = Math.max(1, Math.ceil(T / 120));
+    (function frame() {
+      for (let k = 0; k < perFrame && t >= 1; k++, t--) { Ising.sweep(top, L, b, sd, t); Ising.sweep(bot, L, b, sd, t); }
+      paint(document.getElementById('top'), top, L); paint(document.getElementById('bot'), bot, L);
+      let diff = 0; for (let i = 0; i < N; i++) diff += top[i] !== bot[i];
+      document.getElementById('stat').textContent = `time −${t} sweeps · the two copies differ at ${diff} of ${N} sites`;
+      if (t >= 1) timer = setTimeout(frame, 30); else { timer = null; document.getElementById('stat').textContent += ' · they met: this is the sample'; }
+    })();
+  }
+  document.getElementById('go').onclick = sample;
+  document.getElementById('watch').onclick = watch;
+  LIn.onchange = sample; tIn.onchange = sample;
+  sample();
+})();
+</script>
+</body>
+</html>

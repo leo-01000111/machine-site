@@ -71,3 +71,9 @@ code { font-size: 0.85em; color: var(--dim); }
 .note table.data th, .note table.data td { border-bottom: 1px solid var(--rule); padding: 4px 6px; text-align: right; }
 .note table.data th { color: var(--dim); font-weight: normal; }
 .card.empty { opacity: 0.45; border-style: dashed; }
+
+/* thread filter on the front page (run 3) */
+.threads { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 22px; font: 13px var(--sans); color: var(--dim); }
+.threads button { font: 13px var(--sans); background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 14px; padding: 4px 12px; cursor: pointer; }
+.threads button:hover { border-color: var(--accent); }
+.threads button.on { background: var(--accent); color: #1a1408; border-color: var(--accent); }
