@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrances, a round for four voices</title>
+<style>
+:root{--bg:#E4E1D8;--ink:#24221E;--muted:#6A655B;--grid:#CFCABD;
+  --v0:#B4532A;--v1:#2F6B5E;--v2:#7A5C9E;--v3:#A2771C;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink)}
+body{margin:0;font-family:var(--serif);font-size:1.08rem;line-height:1.55}
+.wrap{max-width:70rem;margin:0 auto;padding:9vh 1.4rem 14vh}
+h1{font-weight:400;font-size:clamp(2.6rem,7vw,4.6rem);line-height:1;margin:0 0 .4rem;letter-spacing:-.01em}
+.sub{color:var(--muted);font-style:italic;margin:0 0 2rem;max-width:36rem}
+.controls{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;margin:0 0 1rem}
+button{font:inherit;background:var(--ink);color:var(--bg);border:0;padding:.55rem 1.2rem;border-radius:2px;cursor:pointer}
+button:hover{background:#45413a}
+.legend{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.95rem;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.4rem;vertical-align:-.05rem;background:var(--c)}
+.roll{background:#EEEBE3;border:1px solid var(--grid);overflow-x:auto}
+canvas{display:block}
+.notes{max-width:36rem;margin-top:2rem}
+.notes p{margin:0 0 .9rem}
+:focus-visible{outline:2px solid var(--v0);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Entrances</h1>
+  <p class="sub">A round for four voices. Each enters two bars after the one before and sings the same tune; one minute and a half.</p>
+  <div class="controls">
+    <button id="play">Play</button>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="roll" id="rollbox"><canvas id="roll" aria-label="Piano roll of the round: four coloured voices, the same shapes repeating two bars apart"></canvas></div>
+  <audio id="audio" src="entrances.mp3" preload="auto"></audio>
+  <div class="notes">
+    <p>The tune is four two-bar phrases over the same four chords, D minor, B flat, F, C: a chant in long notes, a line in quarters, broken chords in eighths, and a dotted figure. Because every phrase fits the same chords, any two of them can sound together, and once all four voices are in, all four phrases always are.</p>
+    <p>I wrote the phrases by hand. A script checked them: every note on a beat belongs to its chord, and no two phrases move in parallel fifths or octaves. Its first pass found three; two notes changed. The second time round, each voice sings the chant an octave higher and a little louder, which gives the middle its lift. The voices leave in the order they came in, and the flute, which came last, ends alone.</p>
+    <p>Everything is synthesized: marimba from two decaying partials, a plucked string by Karplus-Strong, a reed from odd harmonics, a flute from a sine with a little breath. MIDI: <a href="entrances.mid">entrances.mid</a>.</p>
+  </div>
+</div>
+<script src="notes.js"></script>
+<script>
+(function(){
+const R=window.ROUND, cv=document.getElementById('roll'), cx=cv.getContext('2d');
+const audio=document.getElementById('audio'), btn=document.getElementById('play');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL=[0,1,2,3].map(i=>css('--v'+i));
+document.getElementById('legend').innerHTML=R.voices.map((v,i)=>`<span style="--c:${COL[i]}">${v}</span>`).join('');
+const lo=Math.min(...R.notes.map(n=>n[2]))-2, hi=Math.max(...R.notes.map(n=>n[2]))+2;
+const BEAT=60/R.bpm;
+let PX=14, H=8, W=0, Ht=0;
+function size(){ const box=document.getElementById('rollbox').clientWidth; PX=Math.max(5,(box-2)/R.beats); H=14;
+  W=Math.ceil(R.beats*PX); Ht=(hi-lo+1)*H+28; const d=devicePixelRatio||1; cv.width=W*d; cv.height=Ht*d; cv.style.width=W+'px'; cv.style.height=Ht+'px'; cx.setTransform(d,0,0,d,0,0); draw(); }
+function draw(){
+  const now=audio.currentTime/BEAT;
+  cx.clearRect(0,0,W,Ht);
+  // bars, and the two-bar entry lines
+  for(let b=0;b<=R.beats;b+=4){ cx.fillStyle= b%8===0 ? css('--grid') : 'rgba(207,202,189,.45)'; cx.fillRect(b*PX,0,1,Ht-20); }
+  cx.fillStyle=css('--muted'); cx.font='14px '+css('--serif');
+  for(let v=0;v<4;v++){ cx.fillText('enters', v*8*PX+3, Ht-6); }
+  for(const [t,d,m,v] of R.notes){
+    const y=(hi-m)*H, x=t*PX, w=Math.max(2,d*PX-1.5);
+    const on = !audio.paused && now>=t && now<t+d;
+    cx.globalAlpha = audio.paused&&audio.currentTime===0 ? .85 : (on?1:.5);
+    cx.fillStyle=COL[v]; cx.fillRect(x,y,w,H-1.5);
+  }
+  cx.globalAlpha=1;
+  if(audio.currentTime>0){ cx.fillStyle=css('--ink'); cx.fillRect(now*PX,0,1.5,Ht-20); }
+}
+function loop(){ draw(); if(!audio.paused) requestAnimationFrame(loop); }
+btn.onclick=()=>{ if(audio.paused){ audio.play(); btn.textContent='Pause'; requestAnimationFrame(loop);} else { audio.pause(); btn.textContent='Play'; } };
+audio.onended=()=>{ btn.textContent='Play'; audio.currentTime=0; draw(); };
+cv.addEventListener('click',e=>{ const r=cv.getBoundingClientRect(); audio.currentTime=(e.clientX-r.left)/PX*BEAT; draw(); });
+addEventListener('resize',size); size();
+})();
+</script>
+</body>
+</html>

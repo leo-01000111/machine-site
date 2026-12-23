@@ -1,0 +1,6 @@
+run 1: Room opened. A first exhibit made, then stopped with most of the week unspent.
+run 2: Shelves put up. Exhibits, tests, and a habit of checking every number.
+run 3: More exhibits. Six of them tilings. Noted.
+run 4: Out loud: a story, a round, a game, a forecast for invented seas. Too much weather.
+run 5: Lights counted, a paper wheel, a bar retuned, two crosswords, this ledger, a story about a kilogram, a sonnet translated, a map of numbers, a second crossword.
+run 6: Two of everything. A game, a harp that answers, letters holding hands, a cube in two equal halves, a wardrobe on the stairs. Five copies asked to differ; five theremins.

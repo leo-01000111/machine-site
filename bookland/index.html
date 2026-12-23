@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customs wheel for Bookland</title>
+<style>
+:root {
+  --paper: #f7f5ef;
+  --ink: #1d3b4f;
+  --ink-2: #4f6878;
+  --red: #b3203a;
+  --line: #9dbcb8;
+  --rule: #d9d4c6;
+  --sans: Bahnschrift, "DIN Alternate", "D-DIN", "Segoe UI", system-ui, sans-serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+body { font-size: 17px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: var(--s6) var(--s5) var(--s7); }
+h1 { font-weight: 300; font-stretch: condensed; font-variation-settings: "wdth" 75; font-size: clamp(34px, 5vw, 60px);
+  line-height: 1; margin: 0 0 var(--s3); letter-spacing: -.01em; }
+.lede { max-width: 56ch; margin: 0 0 var(--s6); color: var(--ink-2); font-size: 19px; }
+
+.model { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: var(--s6); align-items: start; }
+#wheel { width: 100%; height: auto; display: block; }
+#wheel .base-label { cursor: pointer; }
+
+.desk label { display: block; font-size: 15px; color: var(--ink-2); margin-bottom: var(--s1); }
+.desk input { font: inherit; font-size: 24px; letter-spacing: .08em; width: 100%; padding: 6px 10px; color: var(--ink);
+  background: #fff; border: 1px solid var(--line); border-radius: 2px; font-variant-numeric: tabular-nums; }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 var(--s4); }
+button { font: inherit; font-size: 16px; color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 2px;
+  padding: 6px 14px; min-height: 36px; cursor: pointer; }
+button.primary { background: var(--ink); color: var(--paper); }
+button:hover { background: #e9e6dc; } button.primary:hover { background: #2b5068; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.digits { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 var(--s3); font-size: 26px; font-variant-numeric: tabular-nums; }
+.key { font-size: 14px; color: var(--ink-2); margin: 0 0 var(--s3); }
+.digits span { width: 1.15em; text-align: center; border-bottom: 3px solid transparent; color: var(--ink-2); }
+.digits span.done { color: var(--ink); }
+.digits span.three { color: var(--red); }
+.digits span.now { border-bottom-color: currentColor; }
+#say { min-height: 3.2em; margin: 0 0 var(--s3); }
+#verdict { font-size: 22px; min-height: 1.6em; margin: 0; }
+#verdict.good { color: var(--ink); } #verdict.bad { color: var(--red); }
+
+.text { max-width: 62ch; margin-top: var(--s7); }
+.text h2 { font-weight: 400; font-size: 26px; margin: var(--s6) 0 var(--s2); }
+.text p { margin: 0 0 var(--s4); }
+.text .red { color: var(--red); }
+.print-note { border-top: 1px solid var(--rule); padding-top: var(--s4); }
+
+#sheet { display: none; }
+
+@media (max-width: 760px) {
+  .model { grid-template-columns: 1fr; }
+}
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body { background: #fff; }
+  .wrap { display: none; }
+  #sheet { display: block; width: 210mm; height: 297mm; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Customs wheel for Bookland</h1>
+  <p class="lede">Every book's barcode begins with 978 or 979, a country code for a country that does not exist.
+    This paper wheel checks the passport: turn it once for each of the 13 digits, and a genuine barcode brings
+    the arrow home to zero.</p>
+
+  <div class="model">
+    <svg id="wheel" viewBox="-82 -82 164 164" role="img" aria-label="Working model of the wheel: a base ring of totals 0 to 9 and a turning disc with two rings of digits and an arrow."></svg>
+    <div class="desk">
+      <label for="code">The 13 digits printed under a barcode (any book, or almost anything sold in a shop)</label>
+      <input id="code" inputmode="numeric" autocomplete="off" value="978-0-306-40615-7" maxlength="20">
+      <div class="buttons">
+        <button class="primary" id="next">Turn for next digit</button>
+        <button id="all">Turn for all</button>
+        <button id="reset">Start again</button>
+        <button id="break">Swap two digits</button>
+      </div>
+      <div class="digits" id="digits" aria-hidden="true"></div>
+      <p class="key">Black digits are found on the black ring, red digits on the red ring.</p>
+      <p id="say" aria-live="polite"></p>
+      <p id="verdict" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="text">
+    <h2>How to use it</h2>
+    <p>Start with the arrow on 0. For each digit, read left to right: find it on the turning disc, on the outer
+    black ring for the 1st, 3rd, 5th and every odd digit, on the inner <span class="red">red ring</span> for the even
+    ones. Note the total printed on the outer ring just beyond it. Turn the disc until the arrow points at that total.
+    Go on to the next digit.</p>
+    <p>After the 13th digit the arrow should be back on 0. Anywhere else, and the barcode has been misread,
+    misprinted or made up. To work out a missing last digit, stop after the 12th: the digit that brings the arrow
+    home is the one that belongs there.</p>
+
+    <h2>What it is doing</h2>
+    <p>The wheel is adding. Each odd digit counts once, each even digit three times, and only the last figure of the
+    sum is kept, which is what a circle of ten does on its own. The red ring is the black one with every digit moved
+    to three times its place: 1 sits where 3 would be, 2 where 6 would be, 4 where 2 would be.</p>
+    <p>Three is there so that two neighbouring digits swapped by a tired hand change the sum. It works unless the two
+    digits differ by exactly 5: swap a 2 and a 7 and the wheel cannot tell. Of all the ways to swap two different
+    neighbours, about one in nine slips through. A single wrong digit is always caught.</p>
+    <p>Paper wheels of this kind, volvelles, have been bound into books since the Middle Ages to find the date of
+    Easter or the position of the moon. This one asks a smaller question of the book it sits in.</p>
+
+    <div class="print-note">
+      <h2>Make one</h2>
+      <p>Print on A4 at 100% (no "fit to page"), on card if possible; the line marked 50 mm should measure 50 mm. Cut out
+      both discs, keeping the arrow on the small one. Push a paper fastener, or a pin into a cork, through both
+      centres.</p>
+      <div class="buttons"><button class="primary" id="print">Print the wheel</button></div>
+    </div>
+  </div>
+</div>
+
+<svg id="sheet" viewBox="0 0 210 297" width="210mm" height="297mm" aria-hidden="true"></svg>
+
+<script src="wheel.js"></script>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const R_BASE = 78, R_TOP = 58, R_ONE = 50, R_THREE = 39.5;
+  const INK = '#1d3b4f', RED = '#b3203a', LINE = '#9dbcb8';
+  const rad = a => (a - 90) * Math.PI / 180;            // degrees clockwise from top
+  const P = (r, a) => [r * Math.cos(rad(a)), r * Math.sin(rad(a))];
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const text = (parent, s, x, y, size, fill, extra = {}) => {
+    const t = el('text', Object.assign({ x, y, 'font-size': size, fill, 'text-anchor': 'middle',
+      'dominant-baseline': 'central', 'font-family': 'Bahnschrift, Segoe UI, sans-serif' }, extra), parent);
+    t.textContent = s; return t;
+  };
+
+  // guilloche: a hypotrochoid band, the security-printing pattern on passports and banknotes
+  function guilloche(parent, r0, r1, k, lobes, stroke, width) {
+    let d = '';
+    const N = 1800;
+    for (let i = 0; i <= N; i++) {
+      const u = 2 * Math.PI * i / N;
+      const r = (r0 + r1) / 2 + (r1 - r0) / 2 * Math.sin(lobes * u + k);
+      const x = r * Math.cos(u), y = r * Math.sin(u);
+      d += (i ? 'L' : 'M') + x.toFixed(2) + ' ' + y.toFixed(2);
+    }
+    el('path', { d, fill: 'none', stroke, 'stroke-width': width }, parent);
+  }
+
+  function drawBase(g, interactive) {
+    el('circle', { r: R_BASE, fill: '#fff', stroke: INK, 'stroke-width': 0.5 }, g);
+    for (let k = 0; k < 12; k++) guilloche(g, R_TOP + 2, R_BASE - 2, k * Math.PI / 6, 30, LINE, 0.12);
+    for (let t = 0; t < 10; t++) {
+      const [x1, y1] = P(R_TOP + 1, 36 * t + 18), [x2, y2] = P(R_BASE, 36 * t + 18);
+      el('line', { x1, y1, x2, y2, stroke: INK, 'stroke-width': 0.3 }, g);
+      const [x, y] = P((R_TOP + R_BASE) / 2 + 1, 36 * t);
+      const lg = el('g', { class: 'base-label', 'data-total': t }, g);
+      if (t === 0) {
+        el('circle', { cx: x, cy: y, r: 7.2, fill: 'none', stroke: RED, 'stroke-width': 0.9 }, lg);
+        el('circle', { cx: x, cy: y, r: 8.4, fill: 'none', stroke: RED, 'stroke-width': 0.3 }, lg);
+      }
+      el('circle', { cx: x, cy: y, r: 8, fill: 'transparent' }, lg);
+      text(lg, String(t), x, y, 9.5, t === 0 ? RED : INK, { 'font-weight': t === 0 ? 600 : 400 });
+    }
+    el('circle', { r: 0.8, fill: INK }, g);
+  }
+
+  function drawTop(g) {
+    // pointer tab
+    const [ax, ay] = P(R_TOP + 6.5, 0), [bx, by] = P(R_TOP - 1, -6), [cx, cy] = P(R_TOP - 1, 6);
+    el('path', { d: `M${ax} ${ay} L${bx} ${by} L${cx} ${cy} Z`, fill: RED }, g);
+    el('circle', { r: R_TOP, fill: '#fbfaf6', stroke: INK, 'stroke-width': 0.5 }, g);
+    for (let k = 0; k < 8; k++) guilloche(g, 8, R_THREE - 6, k * Math.PI / 4, 12, LINE, 0.12);
+    el('circle', { r: R_ONE + 5, fill: 'none', stroke: INK, 'stroke-width': 0.25 }, g);
+    el('circle', { r: R_ONE - 5, fill: 'none', stroke: INK, 'stroke-width': 0.25 }, g);
+    el('circle', { r: R_THREE - 4.5, fill: 'none', stroke: RED, 'stroke-width': 0.25 }, g);
+    for (let d = 0; d < 10; d++) {
+      const [x, y] = P(R_ONE, Wheel.angleOne(d));
+      const a = el('g', { class: 'one', 'data-d': d }, g);
+      el('circle', { cx: x, cy: y, r: 4.2, fill: 'none', stroke: 'none' }, a);
+      text(a, String(d), x, y, 7.5, INK, { transform: `rotate(${Wheel.angleOne(d)} ${x} ${y})`, 'text-decoration': d === 6 || d === 9 ? 'underline' : 'none' });
+      const [u, v] = P(R_THREE, Wheel.angleThree(d));
+      const b = el('g', { class: 'three', 'data-d': d }, g);
+      el('circle', { cx: u, cy: v, r: 3.6, fill: 'none', stroke: 'none' }, b);
+      text(b, String(d), u, v, 6.2, RED, { transform: `rotate(${Wheel.angleThree(d)} ${u} ${v})`, 'text-decoration': d === 6 || d === 9 ? 'underline' : 'none' });
+    }
+    text(g, 'odd digits', 0, -14, 3.4, INK);
+    text(g, 'outer ring', 0, -10, 3.4, INK);
+    text(g, 'even digits', 0, 10, 3.4, RED);
+    text(g, 'red ring', 0, 14, 3.4, RED);
+    el('circle', { r: 0.8, fill: INK }, g);
+  }
+
+  // ---- the working model ----
+  const svg = document.getElementById('wheel');
+  const base = el('g', {}, svg); drawBase(base, true);
+  const top = el('g', { class: 'top' }, svg); drawTop(top);
+  const mark = el('circle', { r: 4.6, fill: 'none', stroke: INK, 'stroke-width': 0.7, opacity: 0 }, top);
+
+  const input = document.getElementById('code'), say = document.getElementById('say'),
+        verdict = document.getElementById('verdict'), digitsEl = document.getElementById('digits');
+  let state = { i: 0, total: 0 };
+  const digits = () => input.value.replace(/\D/g, '').slice(0, 13);
+  const ordinal = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+
+  // turn the disc the short way round, animated in JS (SVG transform attribute, centre 0 0)
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let angle = 0, anim = null;
+  function setRotation(total, after) {
+    let target = 36 * total, delta = ((target - angle) % 360 + 540) % 360 - 180;
+    if (delta === -180) delta = 180;
+    const from = angle, t0 = performance.now(), dur = REDUCE ? 0 : 650;
+    cancelAnimationFrame(anim);
+    let finished = false;
+    const finish = () => {
+      if (finished) return; finished = true; cancelAnimationFrame(anim);
+      angle = ((target % 360) + 360) % 360;
+      top.setAttribute('transform', `rotate(${angle})`);
+      if (after) after();
+    };
+    const frame = now => {
+      if (finished) return;
+      const u = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - u, 3);
+      angle = from + delta * e;
+      top.setAttribute('transform', `rotate(${angle})`);
+      if (u < 1) anim = requestAnimationFrame(frame); else finish();
+    };
+    anim = requestAnimationFrame(frame);
+    setTimeout(finish, dur + 60);          // finish even where frames are paused (hidden tabs)
+  }
+  function render(last) {
+    const ds = digits();
+    digitsEl.innerHTML = ds.split('').map((d, i) =>
+      `<span class="${i < state.i ? 'done' : ''} ${i % 2 ? 'three' : ''} ${i === state.i - 1 ? 'now' : ''}">${d}</span>`).join('');
+    if (last) {
+      const ring = last.ring;
+      const a = Wheel.angleOn(ring, last.d), [x, y] = P(ring === 'one' ? R_ONE : R_THREE, a);
+      mark.setAttribute('cx', x); mark.setAttribute('cy', y);
+      mark.setAttribute('stroke', ring === 'one' ? INK : RED); mark.setAttribute('opacity', 1);
+      say.textContent = `${ordinal(last.i + 1)} digit, ${last.d}, on the ${ring === 'one' ? 'outer' : 'red'} ring: ` +
+        `beside it the total reads ${last.to}. Turn the arrow to ${last.to}.`;
+    } else {
+      mark.setAttribute('opacity', 0);
+      say.textContent = ds.length === 13 ? 'Arrow on 0. Turn for the first digit.' :
+        ds.length ? `${ds.length} of 13 digits so far.` + (ds.length === 12 ? ' With 12, the wheel can find the missing last one.' : '') :
+        'Type the 13 digits under a barcode.';
+    }
+    verdict.className = ''; verdict.textContent = '';
+    if (state.i === 13 && ds.length === 13) {
+      const good = state.total === 0;
+      verdict.className = good ? 'good' : 'bad';
+      verdict.textContent = good ? 'Home to 0: the barcode is genuine.' : `Stopped at ${state.total}, not 0: this barcode is wrong.`;
+    } else if (state.i === 12 && ds.length >= 12) {
+      verdict.textContent = `The last digit should be ${(10 - state.total) % 10}.`;
+    }
+  }
+  function reset() { busy = false; state = { i: 0, total: 0 }; setRotation(0); render(null); }
+  let busy = false;
+  function step(done) {
+    const ds = digits();
+    if (busy || state.i >= ds.length) return false;
+    const w = Wheel.walk(ds.slice(0, state.i + 1));
+    const last = w.steps[w.steps.length - 1];
+    state = { i: state.i + 1, total: w.total };
+    render(last);                          // first: point at the digit and read the total beside it
+    busy = true;
+    setTimeout(() => setRotation(state.total, () => { busy = false; if (done) done(); }), REDUCE ? 0 : 700);
+    return true;
+  }
+  document.getElementById('next').onclick = () => step();
+  document.getElementById('reset').onclick = reset;
+  document.getElementById('all').onclick = () => {
+    const tick = () => step(() => setTimeout(tick, REDUCE ? 0 : 900));
+    tick();
+  };
+  input.addEventListener('input', reset);
+  // swap two neighbouring digits that differ by something other than 5: the wheel must notice
+  document.getElementById('break').onclick = () => {
+    const ds = digits().split('');
+    if (ds.length < 13) return;
+    for (let k = 3; k < 12; k++) {
+      const a = +ds[k], b = +ds[k + 1];
+      if (a !== b && Math.abs(a - b) !== 5) {
+        [ds[k], ds[k + 1]] = [ds[k + 1], ds[k]];
+        input.value = ds.join('');
+        reset();
+        say.textContent = `The ${ordinal(k + 1)} and ${ordinal(k + 2)} digits are swapped. Turn the wheel to see whether it notices.`;
+        return;
+      }
+    }
+  };
+  base.querySelectorAll('.base-label').forEach(b => b.addEventListener('click', () => setRotation(+b.dataset.total)));
+  reset();
+
+  // ---- the print sheet (A4, millimetres) ----
+  const sheet = document.getElementById('sheet');
+  // base centred 6 mm from the top, arrow tip 5 mm below it, 7.5 mm left at the bottom.
+  // The middle of the base is hidden under the turning disc once assembled, so it carries the notes.
+  const gb = el('g', { transform: 'translate(105 84)' }, sheet); drawBase(gb);
+  const gt = el('g', { transform: 'translate(105 231.5)' }, sheet); drawTop(gt);
+  text(gb, 'Customs wheel for Bookland', 0, -30, 5, INK);
+  ['Print at 100%. Cut along both outer lines,', 'keeping the red arrow on the small disc.',
+   'Pin the small disc on top, through both centres.'].forEach((s, i) => text(gb, s, 0, -20 + i * 5.5, 3.3, INK));
+  el('line', { x1: -25, y1: 24, x2: 25, y2: 24, stroke: INK, 'stroke-width': 0.4 }, gb);
+  el('line', { x1: -25, y1: 22.5, x2: -25, y2: 25.5, stroke: INK, 'stroke-width': 0.4 }, gb);
+  el('line', { x1: 25, y1: 22.5, x2: 25, y2: 25.5, stroke: INK, 'stroke-width': 0.4 }, gb);
+  text(gb, 'this line should measure 50 mm', 0, 29.5, 3, INK);
+  document.getElementById('print').onclick = () => print();
+
+  if (location.search.includes('test')) window.__bk = { step, reset, get state() { return state; } };
+})();
+</script>
+</body>
+</html>

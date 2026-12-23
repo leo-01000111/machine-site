@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A harp for two</title>
+<style>
+:root { --you: #1f3fd1; --me: #e2571e; --wood: #20242b; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #fff; color: var(--wood); font: 18px/1.45 Corbel, "Gill Sans", "Segoe UI", sans-serif; display: grid; grid-template-rows: auto minmax(110px, 26vh) auto minmax(230px, 1fr) auto; overflow: hidden; }
+header { padding: 20px 28px 0; display: flex; gap: 8px 34px; align-items: baseline; flex-wrap: wrap; }
+h1 { font-size: 34px; font-weight: 400; margin: 0; } header p { margin: 0; max-width: 60ch; }
+#score, #harp { display: block; width: 100%; height: 100%; } #harp { touch-action: none; cursor: pointer; }
+#say { padding: 2px 28px 10px; font-size: 23px; min-height: 48px; margin: 0; }
+.you { color: var(--you); } .me { color: var(--me); }
+footer { padding: 10px 28px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+button { font: inherit; background: #fff; color: var(--wood); border: 2px solid var(--wood); border-radius: 4px; min-height: 42px; padding: 6px 18px; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--wood); color: #fff; } button:disabled { opacity: .3; cursor: default; }
+:focus-visible { outline: 3px solid var(--me); outline-offset: 3px; } footer span { color: #59616d; font-size: 16px; }
+@media (max-width: 560px) { header, #say, footer { padding-left: 16px; padding-right: 16px; } h1 { font-size: 28px; } header p { font-size: 16px; } #say { font-size: 19px; min-height: 62px; } footer span { display: none; } }
+</style>
+</head>
+<body>
+<header><h1>A harp for two</h1><p>Play a few notes and stop. It answers with your own phrase, changed. Then it's your turn. If you interrupt, it stops and listens.</p></header>
+<canvas id="score" role="img" aria-label="The duet so far"></canvas>
+<p id="say" role="status">Run a finger or the mouse across the strings.</p>
+<canvas id="harp" tabindex="0" role="application" aria-label="Harp with twelve strings. Keys 1 to 9, 0, minus and equals pluck them."></canvas>
+<footer><button id="all" disabled>Play the whole duet</button><button id="new" disabled>Start over</button><span>The dark strings are home. The keys 1 to = work too.</span></footer>
+<script src="duet.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim(), COL = { you: css('--you'), me: css('--me') };
+  const MIDI = [48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72, 74], KEYS = '1234567890-=';
+  let ac, out, buf = [], turns = [], cur = null, last, timers = [], mode = 'listen', wait = null;
+  const vib = MIDI.map(() => ({ a: 0, t: 0, y: .5, who: 'you' }));
+
+  // plucked strings: noise going round a short loop and getting duller each time (Karplus and Strong)
+  function string(f) {
+    const sr = ac.sampleRate, n = Math.floor(sr * 2.6), P = sr / f, L = Math.floor(P - .5), frac = P - .5 - L, b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), loop = new Float32Array(L + 1);
+    let lp = 0; for (let i = 0; i <= L; i++) { lp += .45 * ((Math.random() * 2 - 1) - lp); loop[i] = lp; }
+    let m = 0; for (const v of loop) m += v; m /= loop.length; let w = 0, prev = 0; const g = Math.pow(.001, 1 / (f * 3.2));
+    for (let i = 0; i < n; i++) { const a = loop[w], c = loop[(w + 1) % (L + 1)], x = a * frac + c * (1 - frac); const y = g * .5 * (x + prev); prev = x; d[i] = a - m; loop[w] = y; w = (w + 1) % (L + 1); }
+    let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); for (let i = 0; i < n; i++) d[i] *= .5 / pk * Math.min(1, (n - i) / 4000);
+    return b;
+  }
+  function wake() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { ac = new AudioContext(); } catch (e) { return; }
+    const comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = .8; out.connect(comp); comp.connect(ac.destination); buf = MIDI.map(m => string(440 * 2 ** ((m - 69) / 12)));
+  }
+  function pluck(s, who, y) {
+    if (ac) { const n = ac.createBufferSource(), p = ac.createStereoPanner(), f = ac.createBiquadFilter(); n.buffer = buf[s]; p.pan.value = who === 'you' ? -.25 : .25; f.type = 'lowpass'; f.frequency.value = who === 'you' ? 6500 : 3200; n.connect(f); f.connect(p); p.connect(out); n.start(); }
+    vib[s] = { a: 1, t: performance.now(), y: y === undefined ? .5 : y, who }; run();
+  }
+  const say = h => { $('say').innerHTML = h; };
+  const clear = () => { timers.forEach(clearTimeout); timers = []; clearTimeout(wait); };
+
+  function you(s, y) {
+    wake(); const now = performance.now() / 1000;
+    if (mode === 'answer' || mode === 'replay') {               // interrupted: keep what was said so far, and listen
+      const cut = mode === 'answer'; clear(); if (cut) { const a = turns[turns.length - 1]; a.notes = a.notes.filter(n => n.done); if (!a.notes.length) turns.pop(); }
+      mode = 'listen'; cur = null; say(cut ? '<span class="you">Go on.</span>' : '');
+    }
+    if (!cur) { cur = { who: 'you', t0: now, notes: [] }; turns.push(cur); }
+    const p = cur.notes[cur.notes.length - 1]; cur.notes.push({ s, t: now - cur.t0 }); pluck(s, 'you', y);
+    if (p || turns.length > 1) say(''); buttons(); score();
+    clearTimeout(wait); const gap = p ? now - cur.t0 - p.t : .5; wait = setTimeout(reply, 1000 * Math.min(1.7, Math.max(.95, gap * 1.9)));
+  }
+  function reply() {
+    if (!cur || !cur.notes.length) return;
+    const a = Duet.answer(cur.notes, last, Math.random); last = a.way; cur = null; mode = 'answer';
+    const turn = { who: 'me', notes: a.notes, say: a.say }; turns.push(turn);
+    const end = a.home ? 'and home' : 'left open for you'; say(`<span class="me">${a.say[0].toUpperCase() + a.say.slice(1)}, ${end}.</span>`);
+    a.notes.forEach(n => timers.push(setTimeout(() => { n.done = true; pluck(n.s, 'me'); score(); }, n.t * 1000)));
+    timers.push(setTimeout(() => { mode = 'listen'; buttons(); }, (a.notes[a.notes.length - 1].t + .5) * 1000)); buttons();
+  }
+  function replay() {
+    clear(); wake(); cur = null; mode = 'replay'; let t = .1; say('');
+    turns.forEach(q => { q.notes.forEach(n => timers.push(setTimeout(() => { pluck(n.s, q.who); score(n); }, (t + n.t) * 1000))); t += q.notes[q.notes.length - 1].t + .75; });
+    timers.push(setTimeout(() => { mode = 'listen'; score(); buttons(); }, (t + .4) * 1000)); buttons();
+  }
+  function buttons() { const some = turns.length > 1; $('all').disabled = !some || mode !== 'listen'; $('new').disabled = !turns.length; }
+  $('all').onclick = replay; $('new').onclick = () => { clear(); turns = []; cur = null; last = undefined; mode = 'listen'; say('Run a finger or the mouse across the strings.'); buttons(); score(); };
+
+  // ---- the harp ----
+  const H = $('harp'), h = H.getContext('2d'), S = $('score'), c = S.getContext('2d'); let W, T, SW, SH;
+  function size() { const d = devicePixelRatio || 1; for (const [e, g] of [[H, h], [S, c]]) { const r = e.getBoundingClientRect(); e.width = r.width * d; e.height = r.height * d; g.setTransform(d, 0, 0, d, 0, 0); } ({ width: W, height: T } = H.getBoundingClientRect()); ({ width: SW, height: SH } = S.getBoundingClientRect()); harp(); score(); }
+  const X = i => 28 + (i + .5) * (W - 56) / 12, topY = i => 10 + (11 - i) * T * .028 * -1 + T * .31, botY = () => T - 14;
+  let raf = 0; const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  function tick() { raf = 0; if (harp()) run(); }
+  function harp() {
+    const now = performance.now(); let live = false; h.clearRect(0, 0, W, T);
+    h.strokeStyle = css('--wood'); h.lineCap = 'round'; h.lineWidth = 11; h.beginPath(); h.moveTo(14, topY(0) - 8); h.quadraticCurveTo(W / 2, topY(6) - 20, W - 14, topY(11) - 8); h.stroke(); h.beginPath(); h.moveTo(14, botY() + 6); h.lineTo(W - 14, botY() + 6); h.stroke();
+    MIDI.forEach((m, i) => {
+      const v = vib[i], dt = (now - v.t) / 1000, a = v.a * Math.exp(-dt * 2.4), x = X(i), y0 = topY(i) - 4, y1 = botY(); if (a > .015 && v.a) live = true;
+      const amp = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 13 * a * Math.cos(dt * (46 + i * 5)), y = y0 + (y1 - y0) * v.y;
+      h.strokeStyle = a > .05 ? COL[v.who] : (Duet.isHome(i) ? '#20242b' : '#9aa1ab'); h.lineWidth = (a > .05 ? 2 : 0) + 4.4 - i * .2; h.beginPath(); h.moveTo(x, y0); h.quadraticCurveTo(x + amp * 2, y, x, y1); h.stroke();
+    });
+    return live;
+  }
+  // ---- the score: your phrases in blue, its phrases in orange, in time ----
+  function score(nowNote) {
+    c.clearRect(0, 0, SW, SH); let len = 0; const at = [];
+    for (const q of turns) { at.push(len); const n = q.notes.filter(n => q.who === 'you' || n.done || mode === 'replay'); len += (n.length ? q.notes[q.notes.length - 1].t : 0) + .8; }
+    const k = Math.min(110, (SW - 56) / Math.max(len, 1)), x0 = 34, Y = s => SH - 26 - s * (SH - 42) / 11, view = mode === 'replay' ? k : Math.max(k, 34), off = Math.max(0, len * view - (SW - 56));
+    c.strokeStyle = '#e4e7eb'; c.lineWidth = 1; for (const s of [0, 5, 10]) { c.beginPath(); c.moveTo(0, Y(s)); c.lineTo(SW, Y(s)); c.stroke(); }
+    turns.forEach((q, i) => { const ns = q.notes.filter(n => q.who === 'you' || n.done); if (!ns.length) return; const px = n => x0 + (at[i] + n.t) * view - off;
+      if (q.who === 'me' && i && turns[i - 1].who === 'you') { const y = turns[i - 1].notes; c.globalAlpha = .22; c.strokeStyle = COL.you; c.lineWidth = 3; c.beginPath(); y.forEach((n, j) => { const x = x0 + (at[i] + n.t - y[0].t) * view - off; j ? c.lineTo(x, Y(n.s)) : c.moveTo(x, Y(n.s)); }); c.stroke(); c.globalAlpha = 1; }   // your phrase, under its answer
+      if (i < 2) { c.fillStyle = COL[q.who]; c.font = '15px Corbel, "Segoe UI", sans-serif'; c.fillText(q.who === 'you' ? 'you' : 'the harp', px(ns[0]) - 6, SH - 2); }
+      c.strokeStyle = c.fillStyle = COL[q.who]; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); ns.forEach((n, j) => j ? c.lineTo(px(n), Y(n.s)) : c.moveTo(px(n), Y(n.s))); c.stroke();
+      ns.forEach(n => { c.beginPath(); c.arc(px(n), Y(n.s), n === nowNote ? 10 : 6, 0, 7); c.fill(); }); });
+  }
+  let down = false, lastX = 0;
+  const pos = e => { const r = H.getBoundingClientRect(); return [e.clientX - r.left, Math.min(.92, Math.max(.08, (e.clientY - r.top - topY(5)) / (botY() - topY(5))))]; };
+  H.addEventListener('pointerdown', e => { H.setPointerCapture(e.pointerId); down = true; const [x, y] = pos(e); lastX = x; let b = 0; MIDI.forEach((_, i) => { if (Math.abs(X(i) - x) < Math.abs(X(b) - x)) b = i; }); you(b, y); });
+  H.addEventListener('pointermove', e => { const [x, y] = pos(e); if (down) { const hit = MIDI.map((_, i) => i).filter(i => (X(i) - lastX) * (X(i) - x) < 0); if (x < lastX) hit.reverse(); hit.forEach(i => you(i, y)); } lastX = x; });
+  for (const n of ['pointerup', 'pointercancel']) H.addEventListener(n, () => down = false);
+  addEventListener('keydown', e => { const i = KEYS.indexOf(e.key); if (i >= 0 && !e.repeat && !e.ctrlKey && !e.metaKey) you(i); });
+  addEventListener('resize', size); size();
+  window.HARP = { you, state: () => ({ mode, turns, say: $('say').textContent }), string: f => { wake(); return string(f).getChannelData(0); } };
+})();
+</script>
+</body>
+</html>

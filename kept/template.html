@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>As kept</title>
+<style>
+:root {
+  --desk: #c9c3b6;
+  --paper: #f7f4ec;
+  --ink: #23262b;
+  --ink-2: #5f5f5a;
+  --blue: #2c3f73;
+  --red: #9e2a2a;
+  --type: "Courier New", Courier, monospace;
+  --serif: "Book Antiqua", Palatino, Georgia, serif;
+  --hand: "Ink Free", "Segoe Print", "Bradley Hand", cursive;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--serif); }
+main { max-width: 760px; margin: 0 auto; padding: 56px 20px 96px; }
+header h1 { font-weight: 400; font-size: clamp(40px, 7vw, 64px); margin: 0; letter-spacing: .01em; }
+header p { color: #3d3d39; max-width: 52ch; line-height: 1.55; font-size: 18px; }
+h2 { font-weight: 400; font-size: 26px; margin: 72px 0 24px; color: #2e2e2a; }
+.doc { background: var(--paper); margin: 22px 0; padding: 22px 26px; box-shadow: 0 1px 0 #a9a394, 0 10px 18px -14px #4d4a40;
+  font-size: 16px; line-height: 1.5; }
+.doc p { margin: 0 0 10px; }
+.kind { font-variant: small-caps; letter-spacing: .06em; font-size: 15px; color: var(--ink-2); }
+.sub { font-size: 14px; color: var(--ink-2); font-style: italic; margin-bottom: 10px; }
+.doc table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 6px 0; }
+.doc th { text-align: left; font-weight: 400; font-variant: small-caps; color: var(--ink-2); border-bottom: 1px solid #b8b2a2; padding: 4px 6px; }
+.doc td { border-bottom: 1px solid #ddd6c4; padding: 4px 6px; vertical-align: top; }
+
+/* receipts, declarations and inventories are typed */
+.receipt, .customs, .inventory, .memorandum { font-family: var(--type); font-size: 14.5px; }
+.receipt .kind, .customs .kind, .inventory .kind, .memorandum .kind { font-family: var(--type); font-variant: normal; text-transform: uppercase; }
+.customs { border: 1.5px solid #6b675c; max-width: 520px; }
+/* certificates: centred, ruled */
+.certificate { text-align: center; border: 3px double #8a8170; padding: 28px; }
+.certificate .kind { font-size: 18px; color: var(--ink); }
+/* the logbook: ledger paper, a hand */
+.logbook { background: #eef1e6; }
+.logbook td:last-child { font-family: var(--hand); color: var(--blue); font-size: 16.5px; }
+.logbook td:first-child { white-space: nowrap; }
+/* letters */
+.letter { padding: 30px 36px; }
+/* the telegram: tape on a form */
+.telegram { background: #f1e6c8; font-family: var(--type); text-transform: uppercase; font-size: 14px; }
+.telegram p { background: #fbf7ea; display: inline; line-height: 2.1; padding: 2px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* the visitors' book, the slip: hands */
+.visitors p, .slip p { font-family: var(--hand); color: var(--blue); font-size: 18px; }
+.slip { max-width: 300px; transform: rotate(-2deg); background: #fffdf6; }
+/* a newspaper column */
+.notice { columns: 1; font-size: 15px; max-width: 440px; background: #ecebe4; font-family: Georgia, serif; }
+footer { margin-top: 72px; color: #3d3d39; font-size: 14px; max-width: 60ch; line-height: 1.5; }
+@media (max-width: 560px) { .doc { padding: 18px 16px; } .letter { padding: 22px 18px; } .doc table { font-size: 13.5px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>As kept</h1>
+    <p>The papers of an Institute of Weights, about the one thing in its cellar, from the day it arrived in 1889 to the
+      day in 2019 when it stopped being the kilogram.</p>
+  </header>
+<!--BODY-->
+  <footer>The Republic, its Institute and everyone in these papers are invented. The kilogram's history around them is
+    real: the prototypes allotted in 1889, the verifications at Sèvres in 1899-1911, 1939-1946 and 1988-1992, the
+    cleaning before the third, and the redefinition that took effect on 20 May 2019.</footer>
+</main>
+</body>
+</html>

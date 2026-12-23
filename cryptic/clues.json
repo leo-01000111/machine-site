@@ -1,0 +1,264 @@
+{
+ "title": "Cryptic No. 1",
+ "clues": [
+  {
+   "n": 1,
+   "dir": "A",
+   "answer": "FIRST",
+   "clue": "Leading saint follows tree",
+   "enum": "5",
+   "how": "FIR (tree) + ST (saint) following it. Definition: leading.",
+   "check": {
+    "charade": [
+     "FIR",
+     "ST"
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "dir": "A",
+   "answer": "YAHOO",
+   "clue": "Swift's brute, and a cry of joy",
+   "enum": "5",
+   "how": "Double definition: the brutes in Gulliver's Travels, and a cry of joy.",
+   "check": {}
+  },
+  {
+   "n": 7,
+   "dir": "A",
+   "answer": "UNFORTUNATE",
+   "clue": "A Parisian's lucky to be hard done by",
+   "enum": "11",
+   "how": "UN (a, to a Parisian) + FORTUNATE (lucky). Definition: hard done by.",
+   "check": {
+    "charade": [
+     "UN",
+     "FORTUNATE"
+    ]
+   }
+  },
+  {
+   "n": 8,
+   "dir": "A",
+   "answer": "THEREIN",
+   "clue": "Article on a horse's strap: in that respect",
+   "enum": "7",
+   "how": "THE (an article) + REIN (a horse's strap). Definition: in that respect.",
+   "check": {
+    "charade": [
+     "THE",
+     "REIN"
+    ]
+   }
+  },
+  {
+   "n": 10,
+   "dir": "A",
+   "answer": "YET",
+   "clue": "Still, part of grey etching",
+   "enum": "3",
+   "how": "Hidden in greY ETching. Definition: still.",
+   "check": {
+    "hidden": "grey etching"
+   }
+  },
+  {
+   "n": 11,
+   "dir": "A",
+   "answer": "MAT",
+   "clue": "Cap returned as a rug",
+   "enum": "3",
+   "how": "TAM (a cap) reversed. Definition: rug.",
+   "check": {
+    "reversal": "TAM"
+   }
+  },
+  {
+   "n": 12,
+   "dir": "A",
+   "answer": "ONENESS",
+   "clue": "A single Scottish loch? That's unity",
+   "enum": "7",
+   "how": "ONE (a single) + NESS (a Scottish loch). Definition: unity.",
+   "check": {
+    "charade": [
+     "ONE",
+     "NESS"
+    ]
+   }
+  },
+  {
+   "n": 14,
+   "dir": "A",
+   "answer": "CENTRIFUGAL",
+   "clue": "Coin, religious instruction, fugue-like: flying outward",
+   "enum": "11",
+   "how": "CENT (coin) + RI (religious instruction) + FUGAL (like a fugue). Definition: flying outward.",
+   "check": {
+    "charade": [
+     "CENT",
+     "RI",
+     "FUGAL"
+    ]
+   }
+  },
+  {
+   "n": 16,
+   "dir": "A",
+   "answer": "SWEEP",
+   "clue": "Brush with small cry",
+   "enum": "5",
+   "how": "S (small) + WEEP (cry). Definition: brush.",
+   "check": {
+    "charade": [
+     "S",
+     "WEEP"
+    ]
+   }
+  },
+  {
+   "n": 17,
+   "dir": "A",
+   "answer": "LITHE",
+   "clue": "Drunk man is supple",
+   "enum": "5",
+   "how": "LIT (drunk) + HE (man). Definition: supple.",
+   "check": {
+    "charade": [
+     "LIT",
+     "HE"
+    ]
+   }
+  },
+  {
+   "n": 1,
+   "dir": "D",
+   "answer": "FAULT",
+   "clue": "Note last month: that's a mistake",
+   "enum": "5",
+   "how": "FA (a note of the scale) + ULT (last month, short for ultimo). Definition: a mistake.",
+   "check": {
+    "charade": [
+     "FA",
+     "ULT"
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "dir": "D",
+   "answer": "REFLECTANCE",
+   "clue": "Mirror dance without daughter, measure of light returned",
+   "enum": "11",
+   "how": "REFLECT (mirror) + DANCE without D (daughter). Definition: measure of light returned.",
+   "check": {
+    "charade": [
+     "REFLECT",
+     "ANCE"
+    ],
+    "minus": [
+     "DANCE",
+     "D"
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "dir": "D",
+   "answer": "TORPEDO",
+   "clue": "Sink rot, dope ruined",
+   "enum": "7",
+   "how": "Anagram (ruined) of ROT DOPE. Definition: sink.",
+   "check": {
+    "anagram": "ROTDOPE"
+   }
+  },
+  {
+   "n": 4,
+   "dir": "D",
+   "answer": "YOU",
+   "clue": "The reader found in sorry outfit",
+   "enum": "3",
+   "how": "Hidden in sorrY OUtfit. Definition: the reader.",
+   "check": {
+    "hidden": "sorry outfit"
+   }
+  },
+  {
+   "n": 5,
+   "dir": "D",
+   "answer": "HEAVYWEIGHT",
+   "clue": "Serious burden for a big name",
+   "enum": "11",
+   "how": "HEAVY (serious) + WEIGHT (burden). Definition: a big name.",
+   "check": {
+    "charade": [
+     "HEAVY",
+     "WEIGHT"
+    ]
+   }
+  },
+  {
+   "n": 6,
+   "dir": "D",
+   "answer": "OVERT",
+   "clue": "Secret, losing its head, is open",
+   "enum": "5",
+   "how": "COVERT (secret) without its first letter. Definition: open.",
+   "check": {
+    "minus": [
+     "COVERT",
+     "C"
+    ]
+   }
+  },
+  {
+   "n": 9,
+   "dir": "D",
+   "answer": "NEEDFUL",
+   "clue": "Necessary want, nearly complete",
+   "enum": "7",
+   "how": "NEED (want) + FULL (complete) nearly, without its last letter. Definition: necessary.",
+   "check": {
+    "charade": [
+     "NEED",
+     "FUL"
+    ],
+    "minus": [
+     "FULL",
+     "L"
+    ]
+   }
+  },
+  {
+   "n": 11,
+   "dir": "D",
+   "answer": "MOCKS",
+   "clue": "Jeers at practice exams",
+   "enum": "5",
+   "how": "Double definition: jeers, and practice exams.",
+   "check": {}
+  },
+  {
+   "n": 13,
+   "dir": "D",
+   "answer": "SOLVE",
+   "clue": "Loves wildly to work out",
+   "enum": "5",
+   "how": "Anagram (wildly) of LOVES. Definition: work out.",
+   "check": {
+    "anagram": "LOVES"
+   }
+  },
+  {
+   "n": 15,
+   "dir": "D",
+   "answer": "RIP",
+   "clue": "Tear on a gravestone",
+   "enum": "3",
+   "how": "Double definition: a tear, and the letters on a gravestone.",
+   "check": {}
+  }
+ ]
+}

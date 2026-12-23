@@ -1,0 +1,262 @@
+{
+ "title": "Cryptic No. 2",
+ "sub": "Eleven by eleven, twenty clues. Each clue gives its answer twice: once plainly, at one end, and once in wordplay.",
+ "key": "2",
+ "clues": [
+  {
+   "n": 1,
+   "dir": "A",
+   "answer": "CHOKE",
+   "clue": "Church approved English fail under pressure",
+   "enum": "5",
+   "how": "CH (church) + OK (approved) + E (English). Definition: collapse under pressure.",
+   "check": {
+    "charade": [
+     "CH",
+     "OK",
+     "E"
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "dir": "A",
+   "answer": "SCREW",
+   "clue": "Small team to fasten",
+   "enum": "5",
+   "how": "S (small) + CREW (team). Definition: fastener.",
+   "check": {
+    "charade": [
+     "S",
+     "CREW"
+    ]
+   }
+  },
+  {
+   "n": 7,
+   "dir": "A",
+   "answer": "MAINTENANCE",
+   "clue": "Upkeep of ancient mane, styled",
+   "enum": "11",
+   "how": "Anagram (styled) of ANCIENT MANE. Definition: upkeep.",
+   "check": {
+    "anagram": "ANCIENTMANE"
+   }
+  },
+  {
+   "n": 8,
+   "dir": "A",
+   "answer": "CLIMATE",
+   "clue": "Lime cat, upset, gives the weather over years",
+   "enum": "7",
+   "how": "Anagram (upset) of LIME CAT. Definition: the weather over years.",
+   "check": {
+    "anagram": "LIMECAT"
+   }
+  },
+  {
+   "n": 10,
+   "dir": "A",
+   "answer": "ITS",
+   "clue": "Of that thing, found in bits",
+   "enum": "3",
+   "how": "Hidden in bITS. Definition: that thing's.",
+   "check": {
+    "hidden": "bits"
+   }
+  },
+  {
+   "n": 11,
+   "dir": "A",
+   "answer": "TIN",
+   "clue": "Louse egg sent back for a can",
+   "enum": "3",
+   "how": "NIT (louse egg) reversed. Definition: a can.",
+   "check": {
+    "reversal": "NIT"
+   }
+  },
+  {
+   "n": 12,
+   "dir": "A",
+   "answer": "TRANSIT",
+   "clue": "Trains jumbled with time for passage",
+   "enum": "7",
+   "how": "Anagram (jumbled up) of TRAINS + T (time). Definition: passage.",
+   "check": {
+    "anagram": "TRAINST"
+   }
+  },
+  {
+   "n": 14,
+   "dir": "A",
+   "answer": "INTENTIONAL",
+   "clue": "Purpose given to little Albert? Deliberate",
+   "enum": "11",
+   "how": "INTENTION (purpose) + AL (little Albert). Definition: deliberate.",
+   "check": {
+    "charade": [
+     "INTENTION",
+     "AL"
+    ]
+   }
+  },
+  {
+   "n": 16,
+   "dir": "A",
+   "answer": "DIDST",
+   "clue": "Acted by street, in the old 'thou' form",
+   "enum": "5",
+   "how": "DID (acted) + ST (street): the old form, as in 'thou didst'.",
+   "check": {
+    "charade": [
+     "DID",
+     "ST"
+    ]
+   }
+  },
+  {
+   "n": 17,
+   "dir": "A",
+   "answer": "GEESE",
+   "clue": "Horse's command to the south-east for birds",
+   "enum": "5",
+   "how": "GEE (a command to a horse) + SE (south-east). Definition: birds.",
+   "check": {
+    "charade": [
+     "GEE",
+     "SE"
+    ]
+   }
+  },
+  {
+   "n": 1,
+   "dir": "D",
+   "answer": "COMIC",
+   "clue": "Company microphone is funny",
+   "enum": "5",
+   "how": "CO (company) + MIC (microphone). Definition: funny.",
+   "check": {
+    "charade": [
+     "CO",
+     "MIC"
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "dir": "D",
+   "answer": "OPINIONATED",
+   "clue": "View a talk with ideas worth spreading? Dogmatic",
+   "enum": "11",
+   "how": "OPINION (view) + A + TED (a talk with ideas worth spreading). Definition: dogmatic.",
+   "check": {
+    "charade": [
+     "OPINION",
+     "A",
+     "TED"
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "dir": "D",
+   "answer": "EXTRACT",
+   "clue": "Former leaflet to pull out",
+   "enum": "7",
+   "how": "EX (former) + TRACT (leaflet). Definition: pull out.",
+   "check": {
+    "charade": [
+     "EX",
+     "TRACT"
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "dir": "D",
+   "answer": "SIN",
+   "clue": "Wrong, shown in basin",
+   "enum": "3",
+   "how": "Hidden in baSIN. Definition: wrong.",
+   "check": {
+    "hidden": "basin"
+   }
+  },
+  {
+   "n": 5,
+   "dir": "D",
+   "answer": "RENAISSANCE",
+   "clue": "Rebirth of sane arsenic, reformed",
+   "enum": "11",
+   "how": "Anagram (reformed) of SANE ARSENIC. Definition: rebirth.",
+   "check": {
+    "anagram": "SANEARSENIC"
+   }
+  },
+  {
+   "n": 6,
+   "dir": "D",
+   "answer": "WEEKS",
+   "clue": "Small state produces periods",
+   "enum": "5",
+   "how": "WEE (small) + KS (Kansas, a state). Definition: periods.",
+   "check": {
+    "charade": [
+     "WEE",
+     "KS"
+    ]
+   }
+  },
+  {
+   "n": 9,
+   "dir": "D",
+   "answer": "EVADING",
+   "clue": "Eva's ring? Dodging",
+   "enum": "7",
+   "how": "EVA + DING (ring). Definition: dodging.",
+   "check": {
+    "charade": [
+     "EVA",
+     "DING"
+    ]
+   }
+  },
+  {
+   "n": 11,
+   "dir": "D",
+   "answer": "TRIED",
+   "clue": "Tired, oddly, attempted",
+   "enum": "5",
+   "how": "Anagram (oddly) of TIRED. Definition: attempted.",
+   "check": {
+    "anagram": "TIRED"
+   }
+  },
+  {
+   "n": 13,
+   "dir": "D",
+   "answer": "TULLE",
+   "clue": "Seed-drill inventor and English produce a fine net",
+   "enum": "5",
+   "how": "TULL (Jethro Tull, who invented the seed drill) + E (English). Definition: a fine net.",
+   "check": {
+    "charade": [
+     "TULL",
+     "E"
+    ]
+   }
+  },
+  {
+   "n": 15,
+   "dir": "D",
+   "answer": "NUT",
+   "clue": "Cask raised for a fanatic",
+   "enum": "3",
+   "how": "TUN (a cask) reversed, upward in a down clue. Definition: a fanatic.",
+   "check": {
+    "reversal": "TUN"
+   }
+  }
+ ]
+}

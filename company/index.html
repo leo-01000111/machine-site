@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company</title>
+<link rel="stylesheet" href="font.css">
+<style>
+:root { --paper: #ffd9d2; --ink: #7a1230; --soft: #ad5266; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 19px/1.5 "Trebuchet MS", "Gill Sans", sans-serif; }
+main { padding: 26px 5vw 70px; }
+.co { font-family: Company, sans-serif; font-feature-settings: "calt" 1; font-weight: 400; letter-spacing: 0; }
+#type { display: block; width: 100%; min-height: 34vh; font-size: clamp(64px, 13.5vw, 220px); line-height: 1.12; outline: none; caret-color: var(--soft); overflow-wrap: break-word; white-space: pre-wrap; padding: 2vh 0; }
+#type:empty::before { content: "type"; opacity: .25; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-top: 18px; border-top: 3px solid var(--ink); }
+.bar span { margin-right: 8px; }
+button, .get { font: inherit; color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 30px; padding: 6px 18px; cursor: pointer; min-height: 42px; text-decoration: none; display: inline-block; }
+button:hover, .get:hover { background: var(--ink); color: var(--paper); }
+:focus-visible { outline: 3px solid var(--soft); outline-offset: 3px; }
+section { max-width: 1100px; margin-top: 74px; }
+p { max-width: 58ch; margin: 0 0 16px; }
+h2 { font-weight: 400; font-size: 32px; line-height: 1.2; margin: 0 0 12px; }
+.pair { font-size: clamp(90px, 17vw, 240px); line-height: 1.15; margin: 0 0 6px; }
+.four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 24px 0; max-width: 900px; }
+.four div { text-align: center; } .four b { display: block; font-size: clamp(70px, 12vw, 150px); line-height: 1.2; } .four span { color: var(--soft); }
+.set { font-size: clamp(38px, 5.6vw, 78px); line-height: 1.3; margin: 0 0 22px; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .four { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="type" class="co" contenteditable="plaintext-only" role="textbox" aria-label="Type here" spellcheck="false">stay a while</div>
+  <div class="bar"><span>Click the words and type. Then put a space inside one.</span>
+    <button data-t="come in">come in</button><button data-t="you and i">you and i</button><button data-t="mind the gap">mind the gap</button><button data-t="s p a c e">s p a c e</button></div>
+
+  <section>
+    <h2>Company is a typeface whose letters hold hands</h2>
+    <p>A letter with a neighbour reaches out. A letter without one lets its arms hang. The font does this itself, while you type: every letter exists in four versions, and a rule inside the file picks one by looking at who is standing next to it.</p>
+    <div class="four">
+      <div><b class="co">n</b><span>alone</span></div>
+      <div><b class="co" style="font-feature-settings:'calt' 0">&#xE001;</b><span>first</span></div>
+      <div><b class="co" style="font-feature-settings:'calt' 0">&#xE002;</b><span>in the middle</span></div>
+      <div><b class="co" style="font-feature-settings:'calt' 0">&#xE003;</b><span>last</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>In English, only two letters make a word on their own</h2>
+    <p class="co pair" style="max-width:none">i, a</p>
+    <p>The others need someone. French has y as well. Czech has eight.</p>
+  </section>
+
+  <section>
+    <h2>Everyone</h2>
+    <p class="co set" style="max-width:none">a b c d e f g h i j k l m n o p q r s t u v w x y z</p>
+    <p class="co set" style="max-width:none">abcdefghijklmnopqrstuvwxyz 0123456789</p>
+    <p class="co set" style="max-width:none">nobody knew the quiz was fixed, except jack and me.</p>
+    <p>There are no capitals, and numbers keep their hands to themselves. I drew each letter as a few strokes in a program, which adds the arms and makes the hands meet at one shared height. It works in anything that supports contextual alternates, which includes browsers. In Word you have to switch them on, under the advanced font settings.</p>
+    <a class="get" href="company.ttf" download>Download the font</a>
+  </section>
+</main>
+<script>
+const t = document.getElementById('type');
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { t.textContent = b.dataset.t; t.focus(); getSelection().selectAllChildren(t); getSelection().collapseToEnd(); });
+t.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); } });
+</script>
+</body>
+</html>

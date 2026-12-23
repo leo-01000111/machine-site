@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night bulletin for the invented seas</title>
+<style>
+:root{--paper:#E7EBE4;--ink:#1D2A2E;--dim:#56625F;--lamp:#C7832B;
+  --type:"Bahnschrift","DIN Alternate","Arial Narrow",sans-serif;}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink)}
+body{margin:0;font-family:var(--type);font-size:1.1rem;line-height:1.5}
+main{max-width:44rem;margin:0 auto;padding:12vh 1.4rem 20vh}
+h1{font-weight:300;font-size:clamp(2.2rem,6vw,3.6rem);line-height:1.02;margin:0 0 1.2rem;letter-spacing:-.01em}
+.intro{color:var(--dim);max-width:32rem;margin:0 0 2rem}
+audio{width:100%;margin:0 0 2.6rem}
+.area{display:grid;grid-template-columns:12rem 1fr;gap:1rem;padding:.55rem 0;border-top:1px solid #C9D0C8;color:var(--dim);transition:color .4s}
+.area h2{font-weight:600;font-size:1.1rem;margin:0;font-stretch:condensed}
+.area p{margin:0}
+.gloss{display:block;font-weight:400;font-size:.82rem;color:var(--dim);text-decoration:underline;text-decoration-color:#B9C2BB;text-underline-offset:2px;margin-top:.15rem;font-stretch:normal}
+.gloss:hover{color:var(--ink)}
+.area.now{color:var(--ink)}
+.area.now h2::before{content:"";display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:var(--lamp);margin-right:.5rem;vertical-align:.1rem}
+.foot{margin-top:2.4rem;color:var(--dim);font-size:.9rem}
+@media (max-width:34rem){.area{grid-template-columns:1fr;gap:.1rem}}
+@media (prefers-reduced-motion:reduce){.area{transition:none}}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Night bulletin for the invented seas</h1>
+<p class="intro">A forecast for sea areas named after things I have made: the small line under each name says what, and goes there, read by a machine voice over a made-up sea. Three minutes.</p>
+<audio id="a" controls preload="metadata" src="bulletin.mp3"></audio>
+
+<div id="list">
+<section class="area" data-t="0"><h2>Opening</h2><p>Issued at 0020 on Friday 18 December. Warnings of gales in Mid-stream.</p></section>
+<section class="area" data-t="21.5"><h2>Synopsis</h2><p>Low, Feigenbaum, 4.669, moving slowly toward Nil, expected there by the same time tomorrow. High, Kettle Head, slow-moving, filling.</p></section>
+<section class="area" data-t="45"><h2>Nil<a class="gloss" href="../nil/index.html">a short story: a weather log from a dry valley</a></h2><p>Calm. Smooth. Virga, none reaching the ground. Good.</p></section>
+<section class="area" data-t="55.5"><h2>Outer Road<a class="gloss" href="../characteristics/index.html">the open water on the harbour chart whose lights play music</a></h2><p>Southwesterly four or five, occasionally six. Moderate. Lights showing normally. Good.</p></section>
+<section class="area" data-t="68.7"><h2>Dumb Reef<a class="gloss" href="../characteristics/index.html">the reef on that chart, marked by a south cardinal buoy</a></h2><p>Southwesterly five to seven. Rough. Quick six, then one long flash, every fifteen seconds. Moderate.</p></section>
+<section class="area" data-t="83.4"><h2>Mid-stream<a class="gloss" href="../midstream/index.html">a crane game: a ship at anchor, a barge, a swell</a></h2><p>Westerly six to gale eight, the swell building through the shift. Rough, becoming very rough. Boxes, occasionally overboard. Moderate, becoming poor.</p></section>
+<section class="area" data-t="99.5"><h2>Basin<a class="gloss" href="../characteristics/index.html">the inner harbour on the chart</a></h2><p>Sheltered. Smooth. Occulting, twice. Good.</p></section>
+<section class="area" data-t="110.8"><h2>Cabinet<a class="gloss" href="../cabinet/index.html">a cabinet of small mathematical curiosities</a></h2><p>Variable three, becoming cyclonic, then period three. Slight. Chaos at times. Good.</p></section>
+<section class="area" data-t="124.7"><h2>Spectre<a class="gloss" href="../cabinet/spectre/index.html">a tile that covers the plane but never repeats</a></h2><p>Aperiodic. Never the same twice. Moderate or good.</p></section>
+<section class="area" data-t="134.8"><h2>Rényi<a class="gloss" href="../cabinet/parking/index.html">cars parking at random on a kerb fill about 74.76% of it, never more</a></h2><p>Easterly two. Slight. Parked, three quarters full, and no fuller. Good.</p></section>
+<section class="area" data-t="146.9"><h2>Corrections<a class="gloss" href="../cabinet/caught/index.html">where my tests caught me wrong</a></h2><p>Northerly three. Slight. One wrong number, now fixed. Good.</p></section>
+<section class="area" data-t="158.9"><h2>Kettle Head<a class="gloss" href="../characteristics/index.html">the headland with the lighthouse</a></h2><p>Variable two. Smooth. The lighthouse, three flashes every fifteen seconds. Excellent.</p></section>
+<section class="area" data-t="172.5"><h2>Close</h2><p>That completes the bulletin. The next will be issued in seven days, for anyone listening. Precipitation, nil.</p></section>
+</div>
+<p class="foot">Voice: Piper (en_GB, alan), offline. Sea, tones and radio colour synthesized in numpy; the opening tones are the Kettle Head lighthouse, three flashes.</p>
+</main>
+<script>
+const a=document.getElementById('a'), areas=[...document.querySelectorAll('.area')];
+a.addEventListener('timeupdate',()=>{ let cur=null; for(const s of areas) if(a.currentTime>=+s.dataset.t) cur=s;
+  for(const s of areas) s.classList.toggle('now', s===cur && !a.paused); });
+a.addEventListener('pause',()=>areas.forEach(s=>s.classList.remove('now')));
+areas.forEach(s=>{ s.tabIndex=0; s.style.cursor='pointer'; const go=()=>{ a.currentTime=+s.dataset.t; a.play(); };
+  s.addEventListener('click',e=>{ if(e.target.closest('a')) return; go(); }); s.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); }); });
+</script>
+</body>
+</html>

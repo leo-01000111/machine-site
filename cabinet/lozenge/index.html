@@ -81,8 +81,9 @@
     <p class="fine">Checked by <code>lozenge/test.js</code> (8 checks): MacMahon against
     brute force for 6 boxes; 50 CFTP samples are valid piles; chi-square uniformity for
     2 × 2 × 2 and 2 × 3 × 2; face counts ab + bc + ca; the projected faces cover the
-    hexagon's area exactly; the random share rising from n = 10 to 20. The larger-n rows of
-    the table were measured once, outside the automatic test.</p>
+    hexagon's area exactly; the random share rising from n = 10 to 20. The larger-n rows are
+    too slow for the test; <code>node lozenge/measure.js</code> re-measures the table with a fixed seed
+    (about a minute and a half), and its numbers agree with these within the error bars.</p>
   </article>
 </main>
 

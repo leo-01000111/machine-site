@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Characteristics</title>
+<style>
+:root{
+  --deep:#FAFBF8;       /* deep water on a paper chart is left white */
+  --shoal:#CFE6F1;      /* shallow water tint */
+  --land:#F0DDA6;       /* land buff */
+  --dry:#BCD3A4;        /* drying ground */
+  --ink:#1E1E1A;
+  --magenta:#B0247A;    /* light flares and light labels */
+  --R:#E23A2E; --G:#22A35A; --W:#FFD45C; --Y:#FFD45C; --Bu:#4F8FE6;
+  --chart:"Cambria","Georgia","Times New Roman",serif;
+  --night:0;            /* 0 = paper in daylight, 1 = dusk */
+}
+*{box-sizing:border-box}
+html{background:#E9E4D6;color:var(--ink)}
+body{margin:0;font-family:var(--chart);font-size:1.05rem;line-height:1.5}
+.wrap{max-width:76rem;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+.chart{position:relative;border:1px solid #9C9480;background:var(--deep);box-shadow:0 1px 0 #fff inset}
+svg{display:block;width:100%;height:auto}
+.dusk{position:absolute;inset:0;pointer-events:none;background:#0C1A2E;mix-blend-mode:multiply;
+  opacity:calc(var(--night) * .82);transition:opacity 6s ease}
+.glows{position:absolute;inset:0;pointer-events:none}
+.place .chart{cursor:crosshair}
+
+/* chart lettering: water features in italic, land upright */
+.water{font-style:italic;fill:#2F5C7A}
+.landname{fill:#5A4A2A;letter-spacing:.12em;font-size:15px}
+.sound{font-style:italic;font-size:10px;fill:#3E6A88}
+.lab{font-style:italic;font-size:13px;fill:var(--magenta)}
+.lab.off{text-decoration:line-through;opacity:.5}
+.flare{fill:var(--magenta);stroke:none}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover{fill:rgba(176,36,122,.12)}
+.lab.solo{font-weight:700}
+.hit:focus-visible{outline:none;stroke:var(--magenta);stroke-width:2;stroke-dasharray:3 3}
+
+.cartouche{z-index:2;position:absolute;left:1.2rem;bottom:1.2rem;max-width:22rem;background:rgba(240,221,166,.0);
+  color:#5A4A2A;transition:color 6s}
+.cartouche h1{font-weight:400;font-size:clamp(1.8rem,4vw,3rem);line-height:1;margin:0 0 .4rem;letter-spacing:.01em}
+.cartouche .go{margin:.9rem 0 .5rem}
+.cartouche .hint{font-size:.85rem;opacity:.85}
+.cartouche p{margin:0;font-style:italic;font-size:.95rem;line-height:1.35}
+
+.bar{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;margin:1rem 0 1.6rem}
+button,input{font:inherit}
+.go{background:var(--ink);color:#F4EFE2;border:0;padding:.65rem 1.3rem;border-radius:2px;cursor:pointer;font-size:1.05rem}
+.go:hover{background:#3a3a33}
+.go[aria-pressed=true]{background:var(--magenta)}
+.bar label{font-style:italic}
+input[type=range]{accent-color:var(--magenta)}
+:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2.5rem}
+h2{font-weight:400;font-size:1.35rem;margin:0 0 .6rem}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid #B9B09A}
+.list li{display:grid;grid-template-columns:1.4rem 1fr auto auto;gap:.7rem;align-items:center;padding:.35rem 0;border-bottom:1px solid #D3CBB5}
+.dot{width:.8rem;height:.8rem;border-radius:50%;border:1px solid rgba(0,0,0,.35)}
+.list .c{font-style:italic;color:var(--magenta)}
+.list .note{font-size:.85rem;color:#6D6553}
+.list button{background:none;border:1px solid #B9B09A;border-radius:2px;padding:.1rem .55rem;cursor:pointer;font-size:.85rem;color:var(--ink)}
+.list li.off .c{text-decoration:line-through;opacity:.55}
+.add{display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
+.add input{flex:1 1 11rem;padding:.45rem .6rem;border:1px solid #9C9480;background:#FBF8EF;font-style:italic}
+.add button{background:#FBF8EF;border:1px solid #9C9480;padding:.45rem .9rem;cursor:pointer}
+.msg{min-height:1.4em;font-size:.9rem;color:#8A2D1C;margin:.35rem 0 0}
+.msg.ok{color:#3E6A88}
+dl{display:grid;grid-template-columns:5.2rem 1fr;gap:.25rem .9rem;margin:0}
+dt{font-style:italic;color:var(--magenta)}
+dd{margin:0}
+.key p{margin:.9rem 0 0;font-size:.95rem}
+@media (max-width:50rem){ .cols{grid-template-columns:1fr} .cartouche{position:static;padding:1rem 0 0;color:var(--ink)!important} }
+@media (prefers-reduced-motion:reduce){ .dusk,.cartouche{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="chart" id="chart">
+  <svg id="map" viewBox="0 0 1000 640" role="img" aria-label="A chart of an invented harbour with its navigation lights"></svg>
+  <div class="dusk" aria-hidden="true"></div>
+  <canvas class="glows" id="glows" aria-hidden="true"></canvas>
+  <div class="cartouche"><h1>Characteristics</h1><p>Every light at sea blinks in its own pattern, written on the chart beside it. Read as a score, a harbour is a piece of music.</p>
+    <button class="go" id="go" aria-pressed="false">Light the harbour</button>
+    <p class="hint">Four lights play to begin with. Hover a light to hear it alone; click it to add it or take it out.</p></div>
+</div>
+
+<div class="bar">
+  <label>Sea volume <input type="range" id="sea" min="0" max="1" step="0.01" value="0.35"></label>
+  <label>Lights volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"></label>
+</div>
+
+<div class="cols">
+  <section>
+    <h2>Light list</h2>
+    <ul class="list" id="list"></ul>
+    <form class="add" id="add">
+      <input id="code" value="Fl(4) Y 12s" aria-label="Characteristic of a new light" spellcheck="false" autocomplete="off">
+      <button>Place on the chart</button>
+    </form>
+    <p class="msg" id="msg" role="status">Type a characteristic, then click the water where it should stand. Further east sounds higher.</p>
+  </section>
+  <section class="key">
+    <h2>Reading a characteristic</h2>
+    <dl>
+      <dt>Fl</dt><dd>a flash, shorter than the dark around it</dd>
+      <dt>LFl</dt><dd>a long flash, 2 seconds or more</dd>
+      <dt>Q, VQ</dt><dd>quick and very quick: 60 and 120 flashes a minute</dd>
+      <dt>Oc</dt><dd>occulting: lit most of the time, briefly dark</dd>
+      <dt>Iso</dt><dd>as long lit as dark</dd>
+      <dt>Mo(A)</dt><dd>the letter A in Morse</dd>
+      <dt>(3), (2+1)</dt><dd>flashes in a group of three, or two then one</dd>
+      <dt>Al.WR</dt><dd>alternating white and red</dd>
+      <dt>F</dt><dd>fixed: always on, so it never sounds here</dd>
+      <dt>R G W Y</dt><dd>red, green, white, yellow</dd>
+      <dt>15s</dt><dd>the whole pattern repeats every 15 seconds</dd>
+    </dl>
+    <p>The patterns exist so that a sailor can tell one light from another in the dark. The cardinal buoys use a clock face: the north mark flashes without pause, east in threes, south in sixes then a long one, west in nines. The harbour here is invented; the characteristics are the real ones.</p>
+  </section>
+</div>
+</div>
+
+<script src="lights.js"></script>
+<script>
+(function(){
+const SVGNS='http://www.w3.org/2000/svg';
+const map=document.getElementById('map'), chart=document.getElementById('chart');
+const glowCv=document.getElementById('glows'), gx=glowCv.getContext('2d');
+const listEl=document.getElementById('list'), msg=document.getElementById('msg');
+const go=document.getElementById('go');
+const VW=1000, VH=640;
+
+// ---------- the invented harbour ----------
+function el(tag, attrs, parent){ const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); (parent||map).appendChild(e); return e; }
+// shallow water band, then land along the south and a headland in the west
+el('path',{d:'M0 300 C120 290 200 240 260 260 C330 280 360 360 440 380 L620 380 C700 360 760 330 860 340 C930 345 970 320 1000 310 L1000 640 L0 640 Z',fill:'var(--shoal)'});
+const landPath=el('path',{d:'M0 360 C60 350 120 300 170 250 C200 215 230 205 250 230 C275 265 300 330 360 420 C400 470 430 500 470 505 L470 520 L640 520 L640 505 C700 495 760 470 840 470 C900 470 950 450 1000 440 L1000 640 L0 640 Z',fill:'var(--land)',stroke:'#8A7A50','stroke-width':1.2});
+el('path',{d:'M300 395 C330 420 360 450 400 470 C380 480 340 470 315 440 Z',fill:'var(--dry)',stroke:'#8A7A50','stroke-width':.6});
+// breakwaters
+el('path',{d:'M470 505 L470 420 L500 398',fill:'none',stroke:'#5D5137','stroke-width':7,'stroke-linecap':'round'});
+el('path',{d:'M640 505 L640 440 L590 398',fill:'none',stroke:'#5D5137','stroke-width':7,'stroke-linecap':'round'});
+// depth contours
+for(const [d,dash] of [['M0 215 C140 200 210 160 270 180 C340 205 380 300 470 330 L640 330 C730 300 820 260 1000 250','4 4'],['M0 120 C200 110 300 90 420 120 C520 150 600 150 720 130 C820 115 900 100 1000 95','10 5 2 5']])
+  el('path',{d,fill:'none',stroke:'#7FA8C2','stroke-width':.8,'stroke-dasharray':dash});
+// soundings (invented, deterministic)
+let seed=7; const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
+for(let i=0;i<70;i++){
+  const x=20+rnd()*960, y=20+rnd()*330;
+  const depth = y<110 ? 18+rnd()*22 : y<210 ? 9+rnd()*9 : 3+rnd()*6;
+  const P=map.createSVGPoint(); P.x=x; P.y=y+12;
+  if (landPath.isPointInFill(P) || (x<170 && y>230)) continue;
+  const t=el('text',{x:x.toFixed(0),y:y.toFixed(0),class:'sound'}); const d=Math.floor(depth), sub=Math.floor((depth-d)*10);
+  t.textContent=d; if(depth<10&&sub){ const s=el('tspan',{dy:3,'font-size':8},t); s.textContent=sub; }
+}
+// names
+const nm=(x,y,s,c,extra)=>{const t=el('text',Object.assign({x,y,class:c},extra||{})); t.textContent=s; return t;};
+nm(500,600,'Port Ausgang','landname',{'text-anchor':'middle'});
+nm(95,345,'Kettle Head','landname');
+nm(520,250,'Outer Road','water',{'font-size':22,'text-anchor':'middle'});
+nm(555,470,'Basin','water',{'font-size':14,'text-anchor':'middle'});
+nm(825,395,'Grey Sands','water',{'font-size':13});
+nm(745,205,'Dumb Reef','water',{'font-size':12});
+el('path',{d:'M735 222 q12 -8 24 0 q12 8 24 0',fill:'none',stroke:'#3E6A88','stroke-width':.8});
+nm(870,60,'Fathoms','water',{'font-size':11});
+
+// ---------- lights ----------
+const preset=[
+  ['Fl(3) W 15s',205,210,'the lighthouse on the head',true],
+  ['Fl(2) 5s',330,150,'isolated danger',false],
+  ['Mo(A) W 8s',560,70,'safe water, landfall',false],
+  ['Fl R 4s',500,398,'port hand, entrance',true],
+  ['Fl G 4s',590,398,'starboard hand, entrance',true],
+  ['Oc(2) G 8s',640,440,'pier head',false],
+  ['Iso W 4s',555,512,'leading light',false],
+  ['Fl(2+1) R 10s',690,320,'preferred channel',false],
+  ['Q(6)+LFl 15s',765,250,'south cardinal, off the reef',true],
+  ['VQ(3) 5s',900,165,'east cardinal',false],
+];
+let lights=[], nextId=1;
+const flareG=el('g',{}), labelG=el('g',{});
+
+function addLight(code,x,y,note,on){
+  const L=Lights.parse(code);
+  const o={id:nextId++,code:L.text,L,x,y,note:note||'',muted:on===false,phase:Math.random()*L.period,nextCycle:null,voice:(nextId*7)%5};
+  o.flare=el('path',{d:`M${x} ${y} l-7 -26 a8 8 0 1 1 14 0 Z`,class:'flare'},flareG);
+  el('circle',{cx:x,cy:y,r:2.2,fill:'var(--ink)'},flareG);
+  o.label=el('text',{x:x+12,y:y-8,class:'lab'+(o.muted?' off':'')},labelG); o.label.textContent=L.text;
+  o.hit=el('circle',{cx:x,cy:y-14,r:18,class:'hit',tabindex:0,role:'button','aria-label':L.text+(note?', '+note:'')+'. Toggle sound.'},labelG);
+  o.hit.addEventListener('click',e=>{e.stopPropagation();toggle(o)});
+  for(const ev of ['mouseenter','focus']) o.hit.addEventListener(ev,()=>solo(o));
+  for(const ev of ['mouseleave','blur']) o.hit.addEventListener(ev,()=>solo(null));
+  o.hit.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(o);} });
+  lights.push(o); renderList(); return o;
+}
+let soloed=null;
+function solo(o){ soloed=o; for(const x of lights) x.label.classList.toggle('solo',x===o); }
+function toggle(o){ o.muted=!o.muted; o.label.classList.toggle('off',o.muted); renderList(); }
+function remove(o){ o.flare.remove(); o.label.remove(); o.hit.remove(); lights=lights.filter(x=>x!==o); redrawFlares(); renderList(); }
+function redrawFlares(){ flareG.innerHTML=''; for(const o of lights){ o.flare=el('path',{d:`M${o.x} ${o.y} l-7 -26 a8 8 0 1 1 14 0 Z`,class:'flare'},flareG); el('circle',{cx:o.x,cy:o.y,r:2.2,fill:'var(--ink)'},flareG);} }
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
+function renderList(){
+  listEl.innerHTML='';
+  for(const o of lights){
+    const li=document.createElement('li'); if(o.muted) li.className='off';
+    const c=o.L.colours; const bg=c.length>1?`linear-gradient(90deg,${c.map(k=>css(k)).join(',')})`:css(c[0]);
+    li.innerHTML=`<span class="dot" style="background:${bg}"></span><span><span class="c">${o.code}</span> <span class="note">${o.note}</span></span>`;
+    const m=document.createElement('button'); m.textContent=o.muted?'Unmute':'Mute'; m.onclick=()=>toggle(o);
+    const r=document.createElement('button'); r.textContent='Remove'; r.onclick=()=>remove(o);
+    li.append(m,r); listEl.appendChild(li);
+  }
+}
+for(const p of preset) addLight(...p);
+solo(null);
+
+// placing a new light
+let pending=null;
+document.getElementById('add').addEventListener('submit',e=>{
+  e.preventDefault();
+  const code=document.getElementById('code').value;
+  try{ Lights.parse(code); pending=code; document.body.classList.add('place'); msg.className='msg ok'; msg.textContent='Now click the water where it should stand.'; }
+  catch(err){ pending=null; document.body.classList.remove('place'); msg.className='msg'; msg.textContent='Can’t read that: '+err.message+'.'; }
+});
+map.addEventListener('click',e=>{
+  if(!pending) return;
+  const pt=map.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const p=pt.matrixTransform(map.getScreenCTM().inverse());
+  const o=addLight(pending,Math.round(p.x),Math.round(p.y),'yours'); pending=null; document.body.classList.remove('place');
+  msg.className='msg ok'; msg.textContent=o.code+' placed.';
+});
+
+// ---------- sound ----------
+const SCALE=[0,2,4,7,9]; // a major pentatonic
+const REG={R:38,G:50,W:62,Y:57,Bu:45}; // MIDI base per colour: red low, white high
+function pitch(o,colour){
+  const steps=Math.floor(o.x/VW*10); // ten steps across the chart
+  const m=REG[colour]+12*Math.floor(steps/5)+SCALE[steps%5];
+  return 440*Math.pow(2,(m-69)/12);
+}
+let ac=null, master, lightBus, seaGain, verb, startT=0, timer=null, playing=false;
+function impulse(sec){
+  const n=ac.sampleRate*sec, b=ac.createBuffer(2,n,ac.sampleRate);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2); }
+  return b;
+}
+function initAudio(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain(); master.gain.value=0.9; master.connect(ac.destination);
+  verb=ac.createConvolver(); verb.buffer=impulse(2.2);
+  const wet=ac.createGain(); wet.gain.value=0.32; verb.connect(wet).connect(master);
+  lightBus=ac.createGain(); lightBus.gain.value=+document.getElementById('vol').value;
+  lightBus.connect(master); lightBus.connect(verb);
+  // the sea: brown noise, low-passed, breathing slowly
+  const n=ac.sampleRate*4, buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0); let last=0;
+  for(let i=0;i<n;i++){ last=(last+0.02*(Math.random()*2-1))/1.02; d[i]=last*3.2; }
+  const src=ac.createBufferSource(); src.buffer=buf; src.loop=true;
+  const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420;
+  const swell=ac.createGain(); swell.gain.value=0.6;
+  const lfo=ac.createOscillator(); lfo.frequency.value=0.09; const lfoG=ac.createGain(); lfoG.gain.value=0.35; lfo.connect(lfoG).connect(swell.gain); lfo.start();
+  seaGain=ac.createGain(); seaGain.gain.value=+document.getElementById('sea').value;
+  src.connect(lp).connect(swell).connect(seaGain).connect(master); seaGain.connect(verb); src.start();
+}
+// one note: timbre by colour, length by the flash
+const VOICES=[[1,1],[1,.7],[2,.5],[.5,1.4],[1,1.6]]; // [octave shift, decay stretch] per light
+const PARTIALS={R:[[1,1],[2,.35],[3,.12]], G:[[1,1],[3.98,.25],[9.1,.06]], W:[[1,1],[2.756,.45],[5.404,.22],[8.93,.08]], Y:[[1,1],[2,.5],[3,.25],[4,.12]], Bu:[[1,1],[1.5,.3]]};
+function note(o,colour,t,dur){
+  const vv=VOICES[o.voice]; const duck = soloed && soloed!==o ? 0.1 : 1;
+  const f=pitch(o,colour)*vv[0], pan=ac.createStereoPanner(); pan.pan.value=(o.x/VW)*1.6-0.8;
+  const g=ac.createGain(); g.connect(pan).connect(lightBus);
+  const long = dur>=1.5;
+  const peak = (long ? 0.07 : 0.12)*duck, atk = long ? 0.25 : 0.004, tail = (long ? 1.2 : 0.6+dur*2.2)*vv[1];
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+atk);
+  if(long){ g.gain.setValueAtTime(peak,t+dur); g.gain.exponentialRampToValueAtTime(0.0005,t+dur+tail); }
+  else g.gain.exponentialRampToValueAtTime(0.0005,t+atk+tail);
+  const end=t+(long?dur:atk)+tail+0.05;
+  for(const [r,a] of PARTIALS[colour]||PARTIALS.W){
+    const os=ac.createOscillator(); os.type= colour==='Y'&&r===1 ? 'triangle' : 'sine'; os.frequency.value=f*r;
+    const pg=ac.createGain(); pg.gain.value=a/(r>2? 1+ (long?2:0) : 1);
+    os.connect(pg).connect(g); os.start(t); os.stop(end);
+  }
+}
+// look-ahead scheduler: each light's cycles are queued a little before they play
+function schedule(){
+  const now=ac.currentTime, ahead=now+0.25;
+  for(const o of lights){
+    if(o.L.fixed) continue;
+    if(o.nextCycle===null){ const local=(now-startT+o.phase)%o.L.period; o.nextCycle=now-local+o.L.period; }
+    while(o.nextCycle<ahead){
+      for(const p of o.L.phases){ const t=o.nextCycle+p.t; if(t>=now-0.01 && (!o.muted || soloed===o)) note(o,p.colour,Math.max(t,now),p.d); }
+      o.nextCycle+=o.L.period;
+    }
+  }
+}
+function start(){
+  if(!ac) initAudio(); ac.resume();
+  startT=ac.currentTime; for(const o of lights) o.nextCycle=null;
+  // light that is already on when the harbour is lit should not be lost: queue the current cycle
+  for(const o of lights){ if(o.L.fixed) continue; const local=o.phase%o.L.period; o.nextCycle=startT-local; }
+  timer=setInterval(schedule,40); playing=true;
+  document.documentElement.style.setProperty('--night',1); document.querySelector('.cartouche').style.color='#F4EFE2';
+  go.textContent='Daylight'; go.setAttribute('aria-pressed','true');
+}
+function stop(){
+  clearInterval(timer); playing=false; ac.suspend();
+  document.documentElement.style.setProperty('--night',0); document.querySelector('.cartouche').style.color='';
+  go.textContent='Light the harbour'; go.setAttribute('aria-pressed','false');
+}
+go.addEventListener('click',()=>playing?stop():start());
+document.getElementById('sea').addEventListener('input',e=>{ if(seaGain) seaGain.gain.value=+e.target.value; });
+document.getElementById('vol').addEventListener('input',e=>{ if(lightBus) lightBus.gain.value=+e.target.value; });
+
+// ---------- the glow: drawn from the audio clock so eye and ear agree ----------
+function sizeGlow(){ const r=chart.getBoundingClientRect(), d=devicePixelRatio||1; glowCv.width=r.width*d; glowCv.height=r.height*d; glowCv.style.width=r.width+'px'; glowCv.style.height=r.height+'px'; gx.setTransform(d*r.width/VW,0,0,d*r.height/VH,0,0); }
+sizeGlow(); addEventListener('resize',sizeGlow);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(){
+  gx.clearRect(0,0,VW,VH);
+  const night=playing?1:0;
+  const t = ac ? ac.currentTime - startT : performance.now()/1000;
+  for(const o of lights){
+    const c = Lights.lit(o.L, t + o.phase);
+    o.flare.style.fill = c ? css(c) : '';
+    if(!c || !night) continue;
+    const R = (reduce ? 18 : 34) * (o.muted && soloed!==o ? .45 : 1);
+    const g=gx.createRadialGradient(o.x,o.y-16,0,o.x,o.y-16,R);
+    const col=css(c); g.addColorStop(0,col); g.addColorStop(.25,col+'AA'); g.addColorStop(1,col+'00');
+    gx.fillStyle=g; gx.beginPath(); gx.arc(o.x,o.y-16,R,0,7); gx.fill();
+    if(!reduce){ // a streak of reflection on the water below
+      const s=gx.createLinearGradient(0,o.y,0,o.y+60); s.addColorStop(0,col+'88'); s.addColorStop(1,col+'00');
+      gx.fillStyle=s; for(let k=0;k<6;k++){ const w=6-k*.7, yy=o.y+4+k*9+Math.sin(t*3+k+o.x)*1.5; gx.fillRect(o.x-w/2+Math.sin(t*2.2+k*1.7)*2,yy,w,3); }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptic No. 1</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --ink: #161a24;
+  --ink-2: #596070;
+  --hi: #fff0a6;
+  --cur: #ffd23d;
+  --wrong: #c22d2d;
+  --rule: #d6d9df;
+  --serif: Cambria, "Hoefler Text", Georgia, serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--serif); }
+body { font-size: 17px; line-height: 1.45; }
+main { max-width: 1060px; margin: 0 auto; padding: var(--s6) var(--s5) var(--s7); }
+h1 { font-weight: 400; font-size: 40px; margin: 0; }
+.sub { color: var(--ink-2); margin: var(--s1) 0 var(--s5); }
+.layout { display: grid; grid-template-columns: minmax(300px, 500px) 1fr; gap: var(--s6); align-items: start; }
+
+.board { position: relative; }
+#grid { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); grid-template-rows: repeat(11, minmax(0, 1fr)); border: 2px solid var(--ink); background: var(--ink); gap: 1px;
+  aspect-ratio: 1; user-select: none; }
+.cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; line-height: 1; background: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: clamp(16px, 3.3vw, 26px); text-transform: uppercase; cursor: pointer; }
+.cell.black { background: var(--ink); cursor: default; }
+.cell.word { background: var(--hi); }
+.cell.cur { background: var(--cur); }
+.cell.wrong { color: var(--wrong); }
+.cell.wrong::after { content: ""; position: absolute; left: 10%; right: 10%; top: 50%; height: 1.5px; background: var(--wrong); transform: rotate(-35deg); }
+.cell .num { position: absolute; top: 1px; left: 2px; font-size: clamp(8px, 1.4vw, 11px); line-height: 1; color: var(--ink); }
+#key { position: absolute; opacity: 0; width: 1px; height: 1px; left: 0; top: 0; }
+.current { min-height: 3.4em; margin: var(--s3) 0; padding: var(--s2) var(--s3); background: #fff; border-left: 4px solid var(--cur); }
+.current b { font-weight: 600; margin-right: 6px; }
+.tools { display: flex; flex-wrap: wrap; gap: var(--s2); }
+button { font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid #aab0bb; border-radius: 3px;
+  padding: 5px 12px; min-height: 34px; cursor: pointer; }
+button:hover { border-color: var(--ink); }
+button:focus-visible, .clue:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#how { margin: var(--s3) 0 0; color: var(--ink-2); min-height: 1.5em; }
+#done { font-size: 20px; margin: var(--s3) 0 0; min-height: 1.5em; }
+
+.lists { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
+.lists h2 { font-size: 18px; font-weight: 600; margin: 0 0 var(--s2); padding-bottom: var(--s1); border-bottom: 1px solid var(--rule); }
+.lists ol { list-style: none; margin: 0; padding: 0; }
+.clue { display: grid; grid-template-columns: 2em 1fr; padding: 4px 6px; border-radius: 2px; cursor: pointer; }
+.clue.on { background: var(--hi); }
+.clue.solved { color: var(--ink-2); }
+.clue .n { font-weight: 600; }
+.note { color: var(--ink-2); font-size: 15px; max-width: 62ch; margin-top: var(--s6); }
+
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; }
+  .lists { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Cryptic No. 1</h1>
+  <p class="sub" id="sub">Eleven by eleven, twenty clues. Each clue gives its answer twice: once plainly, at one end, and once in wordplay.</p>
+
+  <div class="layout">
+    <div class="board">
+      <div id="grid" role="grid" aria-label="Crossword grid"></div>
+      <input id="key" aria-label="Type answers here" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="current" id="current" aria-live="polite"></div>
+      <div class="tools">
+        <button id="check">Check letters</button>
+        <button id="letter">Reveal letter</button>
+        <button id="reveal">Reveal word</button>
+        <button id="explain">Explain clue</button>
+        <button id="clear">Clear all</button>
+      </div>
+      <p id="how" aria-live="polite"></p>
+      <p id="done" aria-live="polite"></p>
+    </div>
+    <div class="lists">
+      <section><h2>Across</h2><ol id="A"></ol></section>
+      <section><h2>Down</h2><ol id="D"></ol></section>
+    </div>
+  </div>
+
+  <p class="note">Type to fill; arrows move; click a cell twice, or press space, to switch between across and down;
+    Tab jumps to the next clue. "Explain clue" works once a word is right or revealed. Progress is kept in this browser.</p>
+</main>
+
+<script src="puzzle.js"></script>
+<script>
+(() => {
+  const P = window.PUZZLE, N = P.size;
+  const black = new Set(P.blacks.map(([r, c]) => r * N + c));
+  const dec = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+  const clues = P.clues.map(c => Object.assign({}, c, { answer: dec(c.a).split('').reverse().join(''), how: dec(c.how) }));
+  const cellsOf = c => Array.from({ length: c.len }, (_, k) => c.dir === 'A' ? c.row * N + c.col + k : (c.row + k) * N + c.col);
+  clues.forEach(c => c.cells = cellsOf(c));
+  const solution = {};
+  clues.forEach(c => c.cells.forEach((i, k) => solution[i] = c.answer[k]));
+  const KEY = 'machine-cryptic-' + (P.key || '1');
+  let fill = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const revealed = new Set(JSON.parse(localStorage.getItem(KEY + '-rev') || '[]'));
+  let cur = null, dir = 'A', wrong = new Set(), lastClue = null;
+  if (P.title) { document.getElementById('title').textContent = P.title; document.title = P.title; }
+  if (P.sub) document.getElementById('sub').textContent = P.sub;
+
+  // ---- build grid ----
+  const gridEl = document.getElementById('grid'), key = document.getElementById('key');
+  const nums = {};
+  clues.forEach(c => nums[c.cells[0]] = c.n);
+  const cellEls = [];
+  for (let i = 0; i < N * N; i++) {
+    const d = document.createElement('div');
+    d.className = 'cell' + (black.has(i) ? ' black' : '');
+    if (!black.has(i)) {
+      d.setAttribute('role', 'gridcell');
+      if (nums[i]) d.innerHTML = `<span class="num">${nums[i]}</span>`;
+      d.appendChild(document.createElement('span')).className = 'ch';
+      d.addEventListener('mousedown', e => { e.preventDefault(); clickCell(i); });
+    }
+    gridEl.appendChild(d); cellEls.push(d);
+  }
+  // ---- clue lists ----
+  clues.forEach(c => {
+    const li = document.createElement('li');
+    li.className = 'clue'; li.tabIndex = 0;
+    li.innerHTML = `<span class="n">${c.n}</span><span>${c.clue} (${c.enum})</span>`;
+    li.onclick = () => { dir = c.dir; cur = c.cells.find(i => !fill[i]) ?? c.cells[0]; render(); key.focus(); };
+    li.onkeydown = e => { if (e.key === 'Enter') li.onclick(); };
+    c.li = li;
+    document.getElementById(c.dir).appendChild(li);
+  });
+
+  const clueAt = (i, d) => clues.find(c => c.dir === d && c.cells.includes(i));
+  const curClue = () => cur === null ? null : (clueAt(cur, dir) || clueAt(cur, dir === 'A' ? 'D' : 'A'));
+  function clickCell(i) {
+    if (cur === i) { const other = dir === 'A' ? 'D' : 'A'; if (clueAt(i, other)) dir = other; }
+    else { cur = i; if (!clueAt(i, dir)) dir = dir === 'A' ? 'D' : 'A'; }
+    document.getElementById('how').textContent = '';
+    render(); key.focus();
+  }
+  const solved = c => c.cells.every(i => fill[i] === solution[i]);
+
+  function render() {
+    const c = curClue();
+    if (c) dir = c.dir;
+    cellEls.forEach((el, i) => {
+      if (black.has(i)) return;
+      el.querySelector('.ch').textContent = fill[i] || '';
+      el.classList.toggle('word', !!c && c.cells.includes(i));
+      el.classList.toggle('cur', i === cur);
+      el.classList.toggle('wrong', wrong.has(i));
+    });
+    clues.forEach(k => { k.li.classList.toggle('on', k === c); k.li.classList.toggle('solved', solved(k)); });
+    document.getElementById('current').innerHTML = c
+      ? `<b>${c.n} ${c.dir === 'A' ? 'across' : 'down'}</b>${c.clue} (${c.enum})` : 'Click a square or a clue to start.';
+    // keep the clue in view on wide screens only (on phones it would scroll the grid away)
+    if (c && c !== lastClue && matchMedia('(min-width: 821px)').matches) c.li.scrollIntoView({ block: 'nearest' });
+    lastClue = c;
+    const all = clues.every(solved);
+    document.getElementById('done').textContent = all ? (revealed.size ? 'Complete, with ' + revealed.size + ' revealed.' : 'Complete. Well solved.') : '';
+    localStorage.setItem(KEY, JSON.stringify(fill));
+  }
+
+  function move(step) {
+    const c = curClue(); if (!c) return;
+    const k = c.cells.indexOf(cur) + step;
+    if (k >= 0 && k < c.cells.length) cur = c.cells[k];
+  }
+  function nextClue(back) {
+    const c = curClue(); if (!c) { cur = clues[0].cells[0]; dir = clues[0].dir; return; }
+    const idx = clues.indexOf(c), nx = clues[(idx + (back ? -1 : 1) + clues.length) % clues.length];
+    dir = nx.dir; cur = nx.cells.find(i => !fill[i]) ?? nx.cells[0];
+  }
+  key.addEventListener('keydown', e => {
+    if (cur === null) { if (e.key === 'Tab') { e.preventDefault(); nextClue(); render(); } return; }
+    const arrows = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] };
+    if (/^[a-zA-Z]$/.test(e.key)) {
+      fill[cur] = e.key.toUpperCase(); wrong.delete(cur); move(1); e.preventDefault();
+    } else if (e.key === 'Backspace') {
+      if (fill[cur]) delete fill[cur]; else { move(-1); delete fill[cur]; }
+      wrong.delete(cur); e.preventDefault();
+    } else if (e.key === 'Delete') { delete fill[cur]; e.preventDefault(); }
+    else if (e.key === ' ') { const o = dir === 'A' ? 'D' : 'A'; if (clueAt(cur, o)) dir = o; e.preventDefault(); }
+    else if (e.key === 'Tab') { nextClue(e.shiftKey); e.preventDefault(); }
+    else if (arrows[e.key]) {
+      const [dr, dc] = arrows[e.key];
+      let r = Math.floor(cur / N) + dr, cc = cur % N + dc;
+      while (r >= 0 && r < N && cc >= 0 && cc < N && black.has(r * N + cc)) { r += dr; cc += dc; }
+      if (r >= 0 && r < N && cc >= 0 && cc < N) { cur = r * N + cc; if (!clueAt(cur, dir)) dir = dr ? 'D' : 'A'; }
+      e.preventDefault();
+    } else return;
+    document.getElementById('how').textContent = '';
+    render();
+  });
+  // phones: letters arrive through the hidden input's value
+  key.addEventListener('input', () => {
+    const v = key.value.replace(/[^a-z]/gi, ''); key.value = '';
+    for (const ch of v) { if (cur === null) break; fill[cur] = ch.toUpperCase(); wrong.delete(cur); move(1); }
+    render();
+  });
+
+  document.getElementById('check').onclick = () => {
+    wrong = new Set(Object.keys(fill).map(Number).filter(i => fill[i] !== solution[i]));
+    document.getElementById('how').textContent = wrong.size ? wrong.size + ' wrong, crossed out.' : 'No wrong letters so far.';
+    render(); key.focus();
+  };
+  document.getElementById('reveal').onclick = () => {
+    const c = curClue(); if (!c) return;
+    c.cells.forEach(i => { fill[i] = solution[i]; wrong.delete(i); });
+    revealed.add(c.n + c.dir); localStorage.setItem(KEY + '-rev', JSON.stringify([...revealed]));
+    render(); key.focus();
+  };
+  document.getElementById('letter').onclick = () => {
+    if (cur === null) return;
+    fill[cur] = solution[cur]; wrong.delete(cur);
+    const c = curClue(); revealed.add(c.n + c.dir); localStorage.setItem(KEY + '-rev', JSON.stringify([...revealed]));
+    move(1); render(); key.focus();
+  };
+  document.getElementById('explain').onclick = () => {
+    const c = curClue(), how = document.getElementById('how');
+    if (!c) return;
+    how.textContent = solved(c) ? c.how : 'Solve or reveal this one first.';
+    key.focus();
+  };
+  document.getElementById('clear').onclick = () => {
+    if (!confirm('Clear every letter?')) return;
+    fill = {}; wrong.clear(); revealed.clear(); localStorage.removeItem(KEY + '-rev'); render();
+  };
+
+  render();
+  if (location.search.includes('test')) window.__cw = { clues, solution, get fill() { return fill; }, render, setFill: f => { fill = f; render(); } };
+})();
+</script>
+</body>
+</html>

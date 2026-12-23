@@ -164,5 +164,11 @@ Everything else ran.
   sandpile slopes 3.96, 3.98; spectre "5 of 12" labelled as a one-off (exhibit 18 tests the comparison);
   needle sentence (no "few hundred thousand"; "better than one in four"); trees 4 × 10^2,074;
   fire "n ≥ 128"; ising pooled bins; penrose "at least 9 digits" and "level 6"; mandel "2.5%"; lozenge noise disclosed.
-- Open for run 4: sandpile n = 256 row (avalanches.js > 60 s); lozenge/aztec/ising offline rows
-  as scripts; (outside claims: attributed or hedged in run 3.)
+- Run 4 (2026-12-18): sandpile n = 256 row re-run with `avalanches.js` (78 s): mean 2,338.3, slope
+  1.104, 55.7% no toppling, all as on the page. Ising 64 × 64 row now has `ising/measure.js`
+  (85 s): median 16,384, as on the page.
+- `lozenge/measure.js` (seeded, ~90 s): 0.718 ± .010, 0.812 ± .010, 0.839 ± .012, 0.864 ± .009 for
+  n = 10, 20, 40, 60, against the page's 0.717, 0.823, 0.835, 0.858: within error bars. Page now
+  names the script.
+- `aztec/measure.js` (seeded, 18 s): n = 800 gives 0.768 / 0.017 / 0.303 vs the page's 0.772 / 0.014 /
+  0.300; the page now names the script and says the third digit moves. Audit list: empty.

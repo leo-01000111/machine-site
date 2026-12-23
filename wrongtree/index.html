@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The wrong tree</title>
+<style>
+:root { --apricot: #f6b56b; --leaf: #1c4230; --light: #ffe3bd; --grass: #7fa35b; --red: #a62a17; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--apricot); color: var(--leaf); font: 20px/1.6 "Palatino Linotype", Palatino, "Book Antiqua", serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 7vh 28px 90px; }
+h1 { font-size: clamp(48px, 9vw, 112px); line-height: .95; font-weight: 400; margin: 0 0 32px; }
+p { max-width: 33em; margin: 0 0 1em; }
+h2 { font-size: 31px; font-weight: 400; margin: 64px 0 12px; line-height: 1.2; }
+.walk { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr); margin: 44px 0 50px; background: var(--leaf); color: var(--light); }
+svg { display: block; width: 100%; height: auto; background: var(--grass); }
+.say { padding: 30px 32px; display: flex; flex-direction: column; }
+.say h3 { font-size: 27px; font-weight: 400; margin: 0 0 10px; line-height: 1.2; }
+.say p { margin: 0 0 14px; } .say .acts { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+button { font: inherit; background: var(--apricot); color: var(--leaf); border: 0; padding: 9px 20px; min-height: 44px; cursor: pointer; }
+button:hover { background: var(--light); } button.plain { background: none; color: var(--light); text-decoration: underline; padding: 9px 6px; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#boy { transition: transform 1.5s ease-in-out; } .tree { transition: opacity .8s; }
+.told { opacity: 0; transition: opacity 1s .6s; } .shown .told { opacity: 1; }
+.src { font-size: 16px; line-height: 1.5; } .src p { max-width: 44em; } a { color: inherit; }
+@media (max-width: 800px) { .walk { grid-template-columns: 1fr; } .say { padding: 22px; min-height: 330px; } body { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { #boy, .tree, .told { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The wrong tree</h1>
+  <p>In 1784 Paris was full of people who wanted to be magnetised. Franz Mesmer said that a fluid ran through all living things, that he could direct it with a finger or a rod, and that a patient who felt it would shake, faint, and be better afterwards. Patients did shake. Many did faint. The king asked a commission to find out what was going on.</p>
+  <p>Mesmer refused to have anything to do with it. His former associate Charles d'Eslon agreed, and in the garden of one of the commissioners he magnetised an apricot tree. Anyone sensitive who touched it, he said, would feel it. He had brought a boy of about twelve to show them.</p>
+  <p>The boy waited in the house while d'Eslon chose his tree. Then they covered his eyes and led him out. You take his arm.</p>
+
+  <div class="walk" id="walk">
+    <svg id="map" viewBox="0 0 640 560" role="img" aria-label="Plan of an orchard with five trees"></svg>
+    <div class="say" aria-live="polite"><h3 id="head"></h3><p id="text"></p><div class="acts"><button id="next"></button><button class="plain" id="back" hidden>Start again</button></div></div>
+  </div>
+
+  <p>D'Eslon had an explanation. All trees are a little magnetic by nature, he said, and having him nearby had made them more so. The commissioners answered that in that case nobody sensitive to magnetism could risk a walk in a garden.</p>
+
+  <h2>A cap full of feathers</h2>
+  <p>The commissioners had taken trouble over the blindfold. A cloth lets light in along the nose. So they had one made from two hollow caps of rubber, filled with eiderdown and sewn between rounds of cloth, one for each eye, with strings that tied behind the head. It pressed softly everywhere and let in nothing.</p>
+  <p>They used it often. They told a blindfolded woman that d'Eslon was in the room, treating her. He was not. One commissioner pretended to be him, a second asked her questions and a third wrote down what happened. Within three minutes she was shuddering, and then she had a full convulsion.</p>
+  <p>They took the same woman to Lavoisier's house and offered her basins, one after another, that nobody had touched. At the fourth she had a crisis. She asked for water. They gave it to her in the one basin d'Eslon really had magnetised, and she drank it, and said she felt much better.</p>
+
+  <h2>What they wrote down</h2>
+  <p>Magnetism without imagination did nothing. Imagination without magnetism did everything. The report said so in 66 pages, and it was printed in the tens of thousands.</p>
+  <p>It is often named among the first experiments in which people were kept from knowing what was being done to them, so that what they believed could be told apart from what was there. We still do it that way.</p>
+  <p>The boy did sweat, and his head did hurt, and he did fall down on the grass and have to be brought round.</p>
+  <p>The report is signed with nine names. It doesn't give the boy's.</p>
+
+  <div class="src">
+    <h2>Sources</h2>
+    <p>The orchard, the blindfold, the woman and the basins are from the commission's report of August 1784, which I read about through <a href="https://archive.org/details/b22393857">William Godwin's English translation of 1785</a>. The dates, the page count and the print run are from the <a href="https://en.wikipedia.org/wiki/Royal_Commission_on_Animal_Magnetism">Wikipedia article on the commission</a>. Accounts of the print run vary from 20,000 upwards.</p>
+    <p>In the plan, the distances are the report's. It gives no directions, so I made those up.</p>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg', svg = $('map');
+  const el = (t, a, p, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; (p || svg).append(e); return e; };
+  const FT = 6.4, M = [318, 292];                                   // the magnetised tree
+  const T = [[27, 200], [36, 128], [38, 52], [24, -28]].map(([d, a]) => ({ d, x: M[0] + d * FT * Math.cos(a * Math.PI / 180), y: M[1] - d * FT * Math.sin(a * Math.PI / 180) }));
+  // apricot trees from above
+  const tree = (x, y, seed) => { const g = el('g', { class: 'tree' }); for (let i = 0; i < 9; i++) { const a = i * 2.4 + seed, r = i ? 21 : 0; el('circle', { cx: x + r * Math.cos(a), cy: y + r * Math.sin(a), r: 20, fill: i % 2 ? '#2d5c37' : '#36693e' }, g); } for (let i = 0; i < 7; i++) { const a = i * 2.1 + seed * 2, r = 9 + (i * 7) % 24; el('circle', { cx: x + r * Math.cos(a), cy: y + r * Math.sin(a), r: 4, fill: '#f6b56b' }, g); } return g; };
+  for (let i = 0; i < 90; i++) { const x = (i * 197) % 640, y = (i * 131) % 560; el('path', { d: `M${x} ${y}l2 -7l2 7`, stroke: '#6d9150', 'stroke-width': 1.5, fill: 'none' }); }
+  el('rect', { x: 236, y: 532, width: 120, height: 28, fill: '#e8dcc6' }); el('text', { x: 296, y: 552, 'text-anchor': 'middle', 'font-size': 16, fill: '#1c4230' }, svg, 'the house');
+  const told = el('g', { class: 'told' });
+  T.forEach(t => { el('line', { x1: M[0], y1: M[1], x2: t.x, y2: t.y, stroke: '#ffe3bd', 'stroke-width': 2, 'stroke-dasharray': '5 6' }, told); });
+  const all = [...T.map((t, i) => tree(t.x, t.y, i + 1)), tree(M[0], M[1], 7.3)], ORD = ['the first tree', 'the second tree', 'the third tree', 'the fourth tree', 'the one you never went to'];
+  const over = el('g', { class: 'told' }); el('circle', { cx: M[0], cy: M[1], r: 50, fill: 'none', stroke: '#fff', 'stroke-width': 4 }, over);
+  T.forEach(t => { const u = .5, x = M[0] + (t.x - M[0]) * u, y = M[1] + (t.y - M[1]) * u; el('rect', { x: x - 27, y: y - 14, width: 54, height: 27, fill: '#1c4230' }, over); el('text', { x, y: y + 6, 'text-anchor': 'middle', 'font-size': 17, fill: '#ffe3bd' }, over, t.d + ' ft'); });
+  el('g', {}, svg);
+  const de = el('g', { transform: 'translate(596 70)' }); el('circle', { r: 11, fill: '#1c4230' }, de); el('line', { x1: -4, y1: 9, x2: -12, y2: 54, stroke: '#1c4230', 'stroke-width': 4, 'stroke-linecap': 'round' }, de); el('text', { x: 0, y: -20, 'text-anchor': 'middle', 'font-size': 16, fill: '#1c4230' }, de, "d'Eslon");
+  const boy = el('g', { id: 'boy' }); el('ellipse', { rx: 17, ry: 10, fill: '#ffe3bd', stroke: '#1c4230', 'stroke-width': 2 }, boy); el('circle', { r: 8.5, fill: '#5a3a22' }, boy); el('rect', { x: -9, y: -10, width: 18, height: 6, fill: '#fff' }, boy);
+  const by = t => { const dx = t.x - 320, dy = t.y - 300, l = Math.hypot(dx, dy); return [t.x + dx / l * 50, t.y + dy / l * 50]; };
+  const S = [
+    [[300, 505], 'The house', "D'Eslon stands well away and points his cane at the tree he has treated. The boy can't see him, and he hasn't been told anything. One of these five trees is the magnetised one. You haven't been told either.", 'Lead him to a tree'],
+    [by(T[0]), 'The first tree', 'He puts his arms round it for two minutes. He is sweating. He coughs and spits, and says his head hurts a little.', 'Lead him to another'],
+    [by(T[1]), 'The second tree', 'Two minutes. He feels dazed. The pain in his head is there again.', 'Lead him to another'],
+    [by(T[2]), 'The third tree', 'Two minutes. It is all much stronger now. He says he thinks he is getting close to the magnetised tree.', 'Lead him to another'],
+    [by(T[3]), 'The fourth tree', "He loses consciousness. His limbs go stiff. They carry him to the grass, where d'Eslon comes over and brings him round. Which tree was the magnetised one? Click it.", ''],
+    [by(T[3]), 'The one he never touched', '@It was the tree in the middle. When he said he was getting close he was as far from it as he would ever be, 38 feet. Nobody had done anything to the tree he fainted under.', ''],
+  ];
+  let k = 0, guess = -1;
+  all.forEach((g, i) => { g.setAttribute('aria-label', ORD[i]); const pick = () => { if (k !== 4) return; guess = i; k = 5; show(); }; g.onclick = pick; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }; });
+  function show() {
+    const [p, h, t, b] = S[k]; boy.style.transform = `translate(${p[0]}px, ${p[1]}px) rotate(${k >= 4 ? 82 : 0}deg)`;
+    $('head').textContent = h; $('text').textContent = t.replace('@', guess === 4 ? 'You were right. ' : `You said ${ORD[guess]}. `); all.forEach(g => { g.style.cursor = k === 4 ? 'pointer' : ''; k === 4 ? (g.setAttribute('tabindex', 0), g.setAttribute('role', 'button')) : (g.removeAttribute('tabindex'), g.removeAttribute('role')); }); $('next').textContent = b; $('next').hidden = !b; $('back').hidden = k === 0; $('walk').classList.toggle('shown', k === 5);
+  }
+  $('next').onclick = () => { k++; show(); }; $('back').onclick = () => { k = 0; show(); $('next').focus(); };
+  show();
+})();
+</script>
+</body>
+</html>

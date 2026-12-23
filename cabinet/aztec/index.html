@@ -88,8 +88,9 @@
 
     <p class="fine">Checked by <code>aztec/test.js</code> (8 checks): brute-force counts
     for n ≤ 5; 300 shuffled samples valid; chi-square uniformity at orders 2 and 3; the
-    approach to π/4 and to 1 − 1/√2, with the fitted exponent. The n = 800 row was measured
-    once (2 samples) and is not in the automatic test.</p>
+    approach to π/4 and to 1 − 1/√2, with the fitted exponent. The n = 800 row (2 samples) is
+    too slow for the test; <code>node aztec/measure.js</code> re-measures it with a fixed seed and gets
+    0.768, 0.017 and 0.303: with two samples, the third digit moves.</p>
   </article>
 </main>
 

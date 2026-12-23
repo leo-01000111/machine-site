@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fin</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #22233f; color: #c6d4de; font: 17px/1.5 "Trebuchet MS", "Gill Sans", sans-serif; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+#go { position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%); font: inherit; font-size: 21px; color: #fff; background: #22233f; border: 0; border-radius: 40px; padding: 12px 32px; cursor: pointer; }
+#go:hover { background: #3b3d66; }
+:focus-visible { outline: 3px solid #ffd45e; outline-offset: 4px; }
+#note { position: fixed; left: 0; right: 0; bottom: 3vh; text-align: center; font-size: 15px; color: #22233f; margin: 0; }
+.end #note { color: #c6d4de; } .playing #go, .playing #note { display: none; } .end #go { background: #ffd45e; color: #22233f; }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A short film. A letter i stands alone. Other letters walk in and take its hand, one at a time, spelling in, fin, find, fiend, friend and friends."></canvas>
+<button id="go">Play</button>
+<p id="note">38 seconds, with sound</p>
+<script src="letters.js"></script>
+<script src="film.js"></script>
+<script>
+(function () {
+  'use strict';
+  const c = document.getElementById('c'), g = c.getContext('2d'), go = document.getElementById('go'), note = document.getElementById('note'), B = document.body;
+  let t = 0, on = false, t0 = 0, ac = null, next = 0; const EV = Film.sounds();
+  function size() { const d = window.devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d; paint(); }
+  function paint() { Film.draw(g, c.width, c.height, t); }
+  function sound(e) {
+    const at = ac.currentTime + .01, out = ac.createStereoPanner(); out.pan.value = Math.max(-1, Math.min(1, e.pan)); out.connect(ac.destination);
+    const v = ac.createGain(); v.connect(out);
+    if (e.kind === 'note') {
+      v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(.17, at + .008); v.gain.exponentialRampToValueAtTime(.0008, at + 1.7);
+      [[1, 1], [2, .35], [3, .16], [4, .07]].forEach(([k, a]) => { const o = ac.createOscillator(), w = ac.createGain(); w.gain.value = a; o.frequency.value = 440 * 2 ** ((e.note - 69) / 12) * k; o.connect(w); w.connect(v); o.start(at); o.stop(at + 1.8); });
+    } else {
+      const thud = e.kind === 'thud', o = ac.createOscillator(); o.type = thud ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(thud ? 130 : 210 + (e.note - 60) * 7, at); o.frequency.exponentialRampToValueAtTime(thud ? 32 : 110, at + (thud ? .5 : .06));
+      v.gain.setValueAtTime(thud ? .7 : .1, at); v.gain.exponentialRampToValueAtTime(.0008, at + (thud ? .8 : .09)); o.connect(v); o.start(at); o.stop(at + 1);
+    }
+  }
+  function frame() {
+    if (!on) return;
+    t = (performance.now() - t0) / 1000;
+    while (next < EV.length && EV[next].t <= t) { if (ac && t - EV[next].t < .25) sound(EV[next]); next++; }
+    if (t >= Film.END) { t = Film.END; stop(true); }
+    paint(); if (on) requestAnimationFrame(frame);
+  }
+  function stop(end) { on = false; B.classList.remove('playing'); B.classList.toggle('end', !!end); go.textContent = end ? 'Again' : 'Go on'; note.textContent = end ? 'The letters are from Company, a typeface that holds hands' : 'Paused'; }
+  function play() {
+    if (t >= Film.END) { t = 0; next = 0; }
+    try { ac = ac || new AudioContext(); ac.resume(); } catch (e) { ac = null; }
+    t0 = performance.now() - t * 1000; on = true; B.classList.add('playing'); B.classList.remove('end'); requestAnimationFrame(frame);
+  }
+  go.onclick = play; c.onclick = () => on ? stop(false) : play();
+  addEventListener('keydown', e => { if (e.key === ' ' && document.activeElement !== go) { e.preventDefault(); on ? stop(false) : play(); } });
+  addEventListener('resize', size); size();
+  window.show = s => { on = false; t = s; B.classList.add('playing'); paint(); };           // look at one moment
+  window.sheet = (times, cols = 3) => {                                                    // a contact sheet, for checking
+    const w = 420, h = 236, k = document.createElement('canvas'); k.width = w; k.height = h; const d = document.createElement('div');
+    d.style.cssText = `position:fixed;inset:0;background:#fff;display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;overflow:auto`;
+    for (const s of times) { Film.draw(k.getContext('2d'), w, h, s); const i = new Image(); i.src = k.toDataURL(); i.style.width = '100%'; d.append(i); } B.append(d);
+  };
+})();
+</script>
+</body>
+</html>

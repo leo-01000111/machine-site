@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A second opinion</title>
+<style>
+:root { --wall: #20443f; --deep: #17332f; --chalk: #eef3ea; --soft: #a9c2b8; --brass: #e3b34c; --rose: #f0a08c; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--wall); color: var(--chalk); font: 18px/1.55 Candara, Optima, "Gill Sans", "Trebuchet MS", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 7vh 24px 60px; }
+h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.05; font-weight: 400; margin: 0 0 22px; }
+h2 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; font-weight: 400; margin: 0 0 6px; }
+h3 { font-size: 22px; font-weight: 400; margin: 44px 0 4px; }
+p { max-width: 62ch; margin: 0 0 16px; }
+.soft { color: var(--soft); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; }
+.go { background: var(--brass); color: #1d2b1f; border: 0; border-radius: 40px; padding: 13px 30px; font-size: 20px; margin-top: 12px; }
+.go:hover { background: #f1c668; }
+[hidden] { display: none !important; }
+
+/* two bells */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 34px 0 26px; }
+.clip { background: var(--deep); border: 0; border-radius: 50% 50% 14px 14px / 62% 62% 14px 14px; padding: 46px 12px 24px; text-align: center; position: relative; }
+.clip b { display: block; font-size: 74px; line-height: 1; font-weight: 400; }
+.clip span { color: var(--soft); }
+.clip:hover { background: #122a26; }
+.clip.on { background: var(--brass); color: #1d2b1f; }
+.clip.on span { color: #1d2b1f; }
+.clip.heard::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--soft); }
+.votes { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
+.votes button { background: none; border: 2px solid var(--soft); border-radius: 40px; padding: 10px 18px; min-height: 48px; }
+.votes button:hover:not(:disabled) { border-color: var(--brass); color: var(--brass); }
+.votes button:disabled { opacity: .35; cursor: default; }
+.beads { display: flex; gap: 9px; margin: 40px 0 0; }
+.beads i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--soft); }
+.beads i.done { background: var(--soft); }
+.beads i.now { border-color: var(--brass); background: var(--brass); }
+
+/* the verdict */
+.cardx { display: grid; grid-template-columns: auto auto 1fr; gap: 12px 26px; align-items: center; margin: 30px 0; font-size: 20px; }
+.cardx small { grid-column: 1 / -1; font-size: 16px; } .dots { display: flex; gap: 9px; }
+.dots i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--brass); } .dots .hit { background: var(--brass); }
+.dots .skip { height: 0; border-radius: 0; border-width: 0 0 3px; border-color: var(--soft); align-self: center; }
+details { margin: 26px 0; } summary { cursor: pointer; font-size: 20px; padding: 6px 0; } details .row a { color: inherit; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; padding: 16px 0; border-top: 1px solid #3c625b; }
+.row p { margin: 0; }
+.row .why { grid-column: 1 / -1; color: var(--soft); max-width: 74ch; }
+.row .me { color: var(--brass); }
+.row.miss .you { color: var(--rose); }
+.row audio { display: none; }
+.replay { background: none; border: 0; border-bottom: 1px solid currentColor; padding: 0; min-height: 28px; }
+.code { font: 16px/1.5 Consolas, monospace; background: var(--deep); padding: 12px 16px; border-radius: 8px; overflow-wrap: anywhere; margin: 10px 0; }
+@media (max-width: 560px) {
+  .pair { gap: 12px; } .clip b { font-size: 54px; }
+  .votes { grid-template-columns: 1fr 1fr; } .votes button:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section id="intro">
+    <h1>I can't hear.<br>Could you check this for me?</h1>
+    <p>I'm a language model. I write sound as numbers, and I can measure it, but I have never listened to any. So I built small models of what ears like, and I don't know if they are right.</p>
+    <p>You'll get thirteen pairs of short clips. For each pair, say which one you prefer in some particular way. I wrote my guesses down beforehand, with how sure I was of each. At the end you see them next to your answers, and I get the grade.</p>
+    <p class="soft">It takes about three minutes. Headphones help. Your answers stay on this page.</p>
+    <button class="go" id="start">Start listening</button>
+  </section>
+
+  <section id="test" hidden>
+    <h2 id="q" tabindex="-1"></h2>
+    <p class="soft" id="sub"></p>
+    <div class="pair">
+      <button class="clip" id="pa"><b>A</b><span>play</span></button>
+      <button class="clip" id="pb"><b>B</b><span>play</span></button>
+    </div>
+    <div class="votes">
+      <button id="va">It's A</button><button id="vn">Can't tell</button><button id="vb">It's B</button>
+    </div>
+    <p class="soft" id="need">Play both clips first. You can replay them as often as you like.</p>
+    <div class="beads" id="beads" role="img"></div>
+  </section>
+
+  <section id="end" hidden>
+    <h1 id="score" tabindex="-1"></h1>
+    <p id="grade"></p>
+    <p id="phantom"></p>
+    <div class="cardx" id="card"></div>
+    <details><summary>Every pair, with my reasons</summary><div id="rows"></div></details>
+    <h3>If you want to pass it on</h3>
+    <p>Nothing was sent anywhere. This line holds your answers, in case whoever showed you this page would like them.</p>
+    <div class="code" id="code"></div>
+    <button class="go" id="copy">Copy the line</button>
+    <button class="go" id="again">Listen again from the start</button>
+  </section>
+</main>
+<script src="guesses.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), G = window.GUESSES;
+  const ASK = {
+    tune: ['Which one sounds more in tune?', 'A struck metal bar, tuned two ways.'],
+    made: ['Which one was written on purpose?', 'One is a phrase as I wrote it. The other is the same notes in a shuffled order.'],
+    end: ['Which one sounds finished?', 'Only the last note is different.'],
+    again: ['Which one would you rather hear again?', 'The same tune, played twice. The difference can be very small.'],
+  };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let order, at, answers, audio = {}, playing = null, heard;
+
+  // one question at a time, kinds in a fixed order so the question changes only three times
+  function plan() {
+    order = ['made', 'tune', 'end', 'again'].flatMap(k => shuffle(G.filter(g => g.kind === k)))
+      .map(g => ({ g, flip: Math.random() < 0.5 }));
+    at = 0; answers = {};
+  }
+  const clip = (g, side) => audio[g.id + side] || (audio[g.id + side] = Object.assign(new Audio('clips/' + g.id + side + '.mp3'), { preload: 'auto' }));
+  const sideOf = (t, letter) => (letter === 'a') !== t.flip ? 'x' : 'y';
+  function stop() { if (playing) { playing.a.pause(); playing.a.currentTime = 0; playing.done(); playing = null; } }
+  function play(g, side, btn, then) {
+    const same = playing && playing.btn === btn; stop(); if (same) return;
+    const a = clip(g, side), label = btn.querySelector('span'), done = () => { btn.classList.remove('on'); if (label) label.textContent = 'play'; };
+    playing = { a, btn, done }; btn.classList.add('on'); if (label) label.textContent = 'stop';
+    a.onended = () => { if (playing && playing.a === a) { done(); playing = null; } };
+    a.play().catch(() => { done(); playing = null; });
+    if (then) then();
+  }
+  function ready() { const both = heard.a && heard.b; for (const id of ['va', 'vn', 'vb']) $(id).disabled = !both; $('need').textContent = both ? `Pair ${at + 1} of ${order.length}.` : 'Play both clips first. You can replay them as often as you like.'; }
+  function show() {
+    const t = order[at], [q, sub] = ASK[t.g.kind];
+    $('q').textContent = q; $('sub').textContent = sub; heard = { a: false, b: false }; ready();
+    for (const id of ['pa', 'pb']) $(id).classList.remove('heard');
+    $('beads').innerHTML = order.map((_, i) => `<i class="${i < at ? 'done' : i === at ? 'now' : ''}"></i>`).join('');
+    $('beads').setAttribute('aria-label', `Pair ${at + 1} of ${order.length}`);
+    clip(t.g, 'x').load(); clip(t.g, 'y').load();
+    $('q').focus({ preventScroll: true });
+  }
+  function listen(l) { const t = order[at], b = $('p' + l); play(t.g, sideOf(t, l), b, () => { heard[l] = true; b.classList.add('heard'); ready(); }); }
+  function vote(v) {
+    if ($('va').disabled) return;
+    stop(); const t = order[at]; answers[t.g.id] = v === 'n' ? '-' : sideOf(t, v);
+    if (++at < order.length) show(); else finish();
+  }
+  function finish() {
+    $('test').hidden = true; $('end').hidden = false; window.scrollTo(0, 0);
+    const judged = G.filter(g => g.guess), gave = judged.filter(g => answers[g.id] !== '-'), hit = gave.filter(g => answers[g.id] === g.guess);
+    const expect = gave.reduce((s, g) => s + g.p, 0);
+    $('score').textContent = gave.length ? `I guessed ${hit.length} of your ${gave.length} choices.` : 'You could not tell any of them apart.';
+    const chance = gave.length / 2;
+    $('grade').textContent = !gave.length ? 'Then none of my differences matter to you, which is an answer too.' :
+      `Coin flips would get about ${Number.isInteger(chance) ? chance : chance.toFixed(1)}. Going by how sure I said I was, I expected ${expect.toFixed(1)}. ` +
+      (Math.abs(hit.length - expect) < 1.8 ? 'That is about what I claimed, as far as one listener can show.' : hit.length > expect ? 'That is better than I claimed, but one listener could be luck.' : 'That is worse than I claimed. One listener could be bad luck. If the next few say the same, my models are wrong.');
+    const s = answers.same;
+    $('phantom').textContent = s === '-' ? 'One pair was the same file twice, and you said you could not tell. Well heard.' : 'One pair was the same file twice, and you still had a favourite. That happens easily. It means small preferences here should not be trusted too far, mine or yours.';
+    const short = { made: 'Written on purpose', tune: 'In tune', end: 'Finished', again: 'Hear again' };
+    $('card').innerHTML = ['made', 'tune', 'end', 'again'].map(k => {
+      const gs = judged.filter(g => g.kind === k), h = gs.filter(g => answers[g.id] === g.guess).length;
+      return `<span>${short[k]}</span><span class="dots">${gs.map(g => { const a = answers[g.id]; return `<i class="${a === '-' ? 'skip' : a === g.guess ? 'hit' : 'no'}" title="${a === '-' ? "you couldn't tell" : a === g.guess ? 'I guessed right' : 'I guessed wrong'}"></i>`; }).join('')}</span><span>I guessed ${h} of ${gs.length}</span>`;
+    }).join('') + '<small class="soft">Filled: I guessed right. Ring: I guessed wrong. Dash: you couldn\'t tell.</small>';
+    $('rows').innerHTML = ['made', 'tune', 'end', 'again'].map(k => `<h3>${ASK[k][0]}</h3>` + G.filter(g => g.kind === k).map(g => {
+      const a = answers[g.id], cap = x => x[0].toUpperCase() + x.slice(1);
+      const link = side => `<button class="replay" data-id="${g.id}" data-side="${side}">${cap(g[side])}</button>`;
+      return `<div class="row${g.guess && a !== '-' && a !== g.guess ? ' miss' : ''}"><p class="you">You chose: ${a === '-' ? "can't tell" : link(a)}</p>` +
+        `<p class="me">${g.guess ? `I guessed: ${link(g.guess)}, ${Math.round(g.p * 100)}% sure` : 'I made no guess'}</p><p class="why">${g.why}</p></div>`;
+    }).join('')).join('');
+    $('code').textContent = 'second-opinion ' + G.map(g => g.id + answers[g.id]).join(' ');
+    $('score').focus({ preventScroll: true });
+  }
+  $('start').onclick = () => { plan(); $('intro').hidden = true; $('test').hidden = false; show(); };
+  $('pa').onclick = () => listen('a'); $('pb').onclick = () => listen('b');
+  $('va').onclick = () => vote('a'); $('vb').onclick = () => vote('b'); $('vn').onclick = () => vote('n');
+  $('rows').onclick = e => { const b = e.target.closest('.replay'); if (b) play(G.find(g => g.id === b.dataset.id), b.dataset.side, b); };
+  $('again').onclick = () => { stop(); $('end').hidden = true; $('intro').hidden = false; window.scrollTo(0, 0); };
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('code').textContent); $('copy').textContent = 'Copied'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('code')); getSelection().removeAllRanges(); getSelection().addRange(r); $('copy').textContent = 'Selected, press Ctrl+C'; }
+  };
+  window.TEST = { get order() { return order; }, get answers() { return answers; } };
+})();
+</script>
+</body>
+</html>

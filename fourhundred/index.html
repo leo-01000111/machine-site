@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In four hundred metres</title>
+<style>
+:root { --sign: #0a57a4; --edge: #ffffff; --night: #0c2036; --lamp: #ffd34d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #c3cfd6; color: #fff; font: 19px/1.45 Calibri, Carlito, "Gill Sans", "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 28px auto; padding: 0 20px; }
+.sign { background: var(--sign); border: 5px solid var(--edge); border-radius: 22px; padding: 34px 40px 38px; box-shadow: 0 0 0 5px var(--sign); }
+h1 { font-size: clamp(38px, 7vw, 76px); line-height: 1; margin: 0 0 16px; font-weight: 700; letter-spacing: -.01em; }
+.sign p { margin: 0 0 22px; max-width: 56ch; }
+.sign.stuck { padding-bottom: 0; }
+.bar { position: sticky; top: 14px; z-index: 2; background: var(--sign); border: 4px solid #fff; border-radius: 16px; padding: 12px 18px; margin-top: 18px; box-shadow: 0 0 0 4px var(--sign); display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; }
+#go { font: inherit; font-size: 22px; font-weight: 700; color: var(--sign); background: #fff; border: 0; border-radius: 10px; padding: 11px 26px; cursor: pointer; min-width: 122px; }
+#go:hover { background: var(--lamp); color: #12233a; }
+:focus-visible { outline: 4px solid var(--lamp); outline-offset: 3px; }
+input[type=range] { width: 100%; accent-color: #fff; height: 32px; margin: 0; }
+time { font-variant-numeric: tabular-nums; }
+.script { margin: 26px 0 0; border-radius: 22px; overflow: hidden; }
+.leg { padding: 26px 40px; background: var(--sign); display: flex; flex-direction: column; gap: 4px; }
+.leg.private { background: var(--night); }
+.line { font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 8px; cursor: pointer; padding: 6px 14px; max-width: 74%; align-self: flex-start; opacity: .78; }
+.line.P { align-self: flex-end; text-align: right; }
+.line:hover { opacity: 1; background: #ffffff1c; }
+.line.now { opacity: 1; background: #fff; color: var(--sign); }
+.private .line.now { color: var(--night); }
+.names { display: flex; justify-content: space-between; padding: 0 14px 12px; font-weight: 700; }
+.cue { align-self: center; opacity: .7; font-style: italic; padding: 8px 0; }
+footer { color: #22384a; padding: 24px 6px 40px; max-width: 64ch; }
+@media (max-width: 620px) { .sign, .leg { padding: 22px 18px; } .line { max-width: 88%; padding: 5px 8px; } .bar { grid-template-columns: 1fr auto; } #go { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="sign">
+    <h1>In four hundred metres</h1>
+    <p>A radio play, just under four minutes long. The car's built-in satnav is from 2011. The driver has put a phone on the dashboard as well. They have not been introduced.</p>
+  </div>
+  <div class="bar">
+    <button id="go">Play</button>
+    <input type="range" id="seek" min="0" step="0.1" value="0" aria-label="Position">
+    <time id="clock">0:00</time>
+  </div>
+  <div class="script" id="script"></div>
+  <footer>Both voices are synthetic, and so is the car: the engine, the road and the indicator are computed. Click a line to hear it.</footer>
+  <audio id="a" src="play.mp3" preload="metadata"></audio>
+</main>
+<script src="timings.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), P = window.PLAY, a = $('a'), mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const CUE = { start: 'The engine starts.', ticks: 'The indicator ticks.', faster: 'The car speeds up.', slower: 'The car slows down.', round: 'They go round the roundabout.', away: 'They drive on.' };
+  const all = [...P.lines.map((l, i) => ({ ...l, i })), ...P.cues.map(c => ({ ...c, cue: 1 }))].sort((x, y) => x.t - y.t);
+  let leg = document.createElement('div'), hidden = false; leg.className = 'leg'; $('script').append(leg);
+  leg.innerHTML = '<div class="names"><span>The car</span><span>The phone</span></div>';
+  const btn = [];
+  for (const x of all) {
+    if (x.cue && x.name === 'mute') {
+      hidden = !hidden; leg = document.createElement('div'); leg.className = 'leg' + (hidden ? ' private' : ''); $('script').append(leg);
+      leg.insertAdjacentHTML('beforeend', `<div class="cue">${hidden ? 'The driver presses mute.' : 'The driver turns the sound back on.'}</div>`);
+    } else if (x.cue) leg.insertAdjacentHTML('beforeend', `<div class="cue">${CUE[x.name]}</div>`);
+    else { const b = document.createElement('button'); b.className = 'line ' + x.who; b.textContent = x.text; b.setAttribute('aria-label', (x.who === 'D' ? 'Car: ' : 'Phone: ') + x.text); b.onclick = () => { a.currentTime = Math.max(0, x.t - .1); a.play(); }; leg.append(b); btn[x.i] = b; }
+  }
+  $('seek').max = P.length;
+  let now = -1;
+  function sync() {
+    const t = a.currentTime; $('clock').textContent = mm(t); $('seek').value = t;
+    let k = -1; P.lines.forEach((l, i) => { if (t >= l.t - .1 && t < l.t + l.d + .5) k = i; });
+    if (k === now) return;
+    if (btn[now]) btn[now].classList.remove('now'); now = k;
+    if (btn[k]) {
+      btn[k].classList.add('now');
+      const r = btn[k].getBoundingClientRect();
+      if (!a.paused && (r.top < 120 || r.bottom > innerHeight - 120)) btn[k].scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+  a.ontimeupdate = sync; a.onplay = () => $('go').textContent = 'Pause'; a.onpause = () => $('go').textContent = 'Play';
+  $('go').onclick = () => a.paused ? a.play() : a.pause();
+  $('seek').oninput = () => { a.currentTime = +$('seek').value; sync(); };
+})();
+</script>
+</body>
+</html>

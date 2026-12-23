@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moth and weaver</title>
+<style>
+:root { --dusk: #2d2438; --deep: #211a2b; --warp: #e8a13a; --warp2: #b87514; --weft: #a9cfe0; --weft2: #6d9fb5; --text: #f1ebf4; --soft: #b9abc6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--dusk); color: var(--text); font: 17px/1.55 Constantia, Charter, Georgia, serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 36px 24px 72px; }
+h1 { font-size: clamp(38px, 6vw, 64px); font-weight: 400; line-height: 1; margin: 0 0 14px; }
+h2 { font-size: 27px; font-weight: 400; margin: 56px 0 10px; }
+p { max-width: 64ch; margin: 0 0 14px; }
+.top { display: grid; grid-template-columns: minmax(0, 560px) minmax(260px, 1fr); gap: 44px; align-items: start; margin-top: 28px; }
+#loom g { transition: opacity 1.6s; }
+#loom { overflow: visible; width: 100%; height: auto; display: block; touch-action: manipulation; }
+.half { fill: transparent; cursor: pointer; }
+.glyph { stroke-width: 5; stroke-linecap: round; opacity: .85; pointer-events: none; }
+.half:hover + .glyph, .half:focus-visible + .glyph { opacity: 1; stroke-width: 9; }
+.half:focus-visible { outline: none; stroke: #fff; stroke-width: 2; }
+.locked .half { pointer-events: none; } .locked .glyph { opacity: .25; }
+.last { fill: none; stroke: #fff; stroke-width: 3; }
+.mark { font-size: 0; }
+.th { transition: transform 1.6s cubic-bezier(.3, 0, .2, 1), opacity 1.6s; }
+.say { font-size: 23px; line-height: 1.35; min-height: 4.2em; margin: 0 0 18px; }
+.say small { display: block; font-size: 16px; color: var(--soft); margin-top: 6px; }
+fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+legend { padding: 0; color: var(--soft); font-size: 15px; margin-bottom: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts label { cursor: pointer; }
+.opts input { position: absolute; opacity: 0; }
+.opts span { display: block; padding: 6px 14px; border: 1px solid #5b4c6c; border-radius: 4px; min-height: 36px; }
+.opts input:checked + span { background: var(--text); color: var(--deep); border-color: var(--text); }
+.opts input:focus-visible + span, button:focus-visible { outline: 3px solid var(--warp); outline-offset: 2px; }
+button { font: inherit; color: var(--deep); background: var(--warp); border: 0; border-radius: 4px; padding: 9px 20px; cursor: pointer; min-height: 42px; }
+button:hover { background: #f5b659; }
+button.plain { background: none; color: var(--text); border: 1px solid #5b4c6c; }
+button.plain:hover { border-color: var(--text); }
+.check { display: flex; gap: 9px; align-items: center; margin: 16px 0; min-height: 34px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--warp); }
+.sizes { display: grid; grid-template-columns: repeat(6, 74px); gap: 5px; margin: 18px 0 10px; font-size: 15px; }
+.sizes div { height: 56px; display: grid; place-items: center; }
+.sizes .M { background: #54476a; } .sizes .W { background: var(--weft); color: var(--deep); }
+.sizes .S { background: var(--warp); color: var(--deep); } .sizes .head { height: 28px; color: var(--soft); } .sizes .side { color: var(--soft); }
+.sizes .none { border: 1px dashed #54476a; color: #8f80a0; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; margin-bottom: 16px; } .key i { display: inline-block; width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px; }
+.soft { color: var(--soft); }
+#sheet { display: none; }
+@media (max-width: 820px) { .top { grid-template-columns: 1fr; gap: 20px; } .sizes { grid-template-columns: repeat(6, 1fr); font-size: 13px; } main { padding: 24px 16px 48px; } }
+@media (prefers-reduced-motion: reduce) { .th { transition: none; } }
+@page { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 10.5pt; line-height: 1.4; } main { display: none; }
+  #sheet { display: block; } #sheet h1 { font-size: 26pt; margin: 0 0 3mm; } #sheet p, #sheet li { max-width: none; margin: 0 0 1.6mm; }
+  #sheet ol { margin: 0 0 3mm; padding-left: 5mm; } .looms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm 9mm; } .looms svg { width: 100%; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Moth and weaver</h1>
+  <p>Two players fill the crossings of a small loom, one each turn. At every crossing you decide which thread goes on top, the upright one or the level one. The weaver wants a cloth that holds together. The moth wants one that falls apart.</p>
+  <div class="top">
+    <svg id="loom" viewBox="0 0 560 560" role="group" aria-label="The loom"></svg>
+    <div>
+      <p class="say" id="say" role="status"></p>
+      <fieldset><legend>You are</legend><div class="opts" id="who">
+        <label><input type="radio" name="who" value="W" checked><span>the weaver</span></label>
+        <label><input type="radio" name="who" value="M"><span>the moth</span></label>
+        <label><input type="radio" name="who" value="2"><span>both, two people</span></label></div></fieldset>
+      <fieldset id="foe"><legend>The computer plays</legend><div class="opts">
+        <label><input type="radio" name="foe" value="easy" checked><span>carelessly</span></label>
+        <label><input type="radio" name="foe" value="full"><span>perfectly</span></label></div></fieldset>
+      <fieldset><legend>First move</legend><div class="opts" id="first">
+        <label><input type="radio" name="first" value="M" checked><span>moth</span></label>
+        <label><input type="radio" name="first" value="W"><span>weaver</span></label></div></fieldset>
+      <fieldset><legend>Loom</legend><div class="opts" id="size">
+        <label><input type="radio" name="size" value="3x4"><span>3 by 4</span></label>
+        <label><input type="radio" name="size" value="4x4" checked><span>4 by 4</span></label>
+        <label><input type="radio" name="size" value="3x6"><span>3 by 6</span></label></div></fieldset>
+      <label class="check"><input type="checkbox" id="hint"> Show me the moves that win</label>
+      <button id="new">New cloth</button> <button class="plain" id="undo">Take back</button>
+    </div>
+  </div>
+
+  <h2>When does a cloth fall apart?</h2>
+  <p>Pick up one thread. Every thread lying on it comes up too, and every thread lying on those. If, starting from some thread, you can lift part of the cloth and leave the rest on the table, it was never one cloth. The usual way to lose is a single thread that passes over everything, or under everything. Out of 42,806 bad 4 by 4 cloths, all but 144 have one.</p>
+  <p>The question comes from the mathematicians Branko Grünbaum and Geoffrey Shephard, who noticed that some respectable-looking weaving patterns would not hold together if you made them. The game is mine, as far as I know.</p>
+
+  <h2>Nobody wants to start</h2>
+  <p>I worked out who wins if nobody makes a mistake. On the smallest looms it's the moth. On the big ones it's the weaver. At two sizes in between, the winner is whoever goes second, in either part. On those looms every possible first move is a mistake.</p>
+  <div class="sizes" id="sizes" role="img" aria-label="Winner by loom size. Moth: 2 by 2 to 2 by 6, 3 by 3 and 3 by 4. Second player: 3 by 5 and 4 by 4. Weaver: everything larger."></div>
+  <div class="key"><span><i style="background:#54476a"></i>the moth wins</span><span><i style="background:var(--warp)"></i>whoever goes second wins</span><span><i style="background:var(--weft)"></i>the weaver wins</span></div>
+  <p>So 4 by 4 is the loom to play on. Play two games and swap who starts. Even against the computer at its best, you can win if you go second.</p>
+
+  <h2>Every loom there is</h2>
+  <p>I could only work out the small looms move by move. But that turns out to be enough to know all of them.</p>
+  <p>Take a loom the weaver wins, and add a thread. If the cloth holds, and the new thread goes over one thread and under another, the bigger cloth holds too. So the weaver only has to win on the old loom and get both kinds of mark into the new thread. The second part is easy: when the moth marks the new thread, answer in the same thread with the opposite mark.</p>
+  <p>The danger is in being hurried. Those extra crossings let either player waste a move, and on 4 by 4 a single wasted move changes who wins. So I checked 3 by 6 and 4 by 5 again with one wasted move allowed. The weaver still wins both, whoever starts. Two wasted moves cancel out, since the weaver can always answer one with another. That covers any number of them, and so any number of extra threads.</p>
+  <p>On looms two threads wide it's the moth's game for a simpler reason. Each of the short threads has only two crossings. If the weaver marks one, the moth makes the same mark on the other, and that thread is loose. If the moth has to start, the weaver must answer every mark with its opposite, and the moth can use that to lay one of the two long threads on top the whole way.</p>
+  <p>So the whole answer is this. The moth wins on every loom two threads wide, on 3 by 3 and on 3 by 4. On 3 by 5 and 4 by 4 it's whoever goes second. On every other loom, however big, it's the weaver.</p>
+
+  <h2>On paper</h2>
+  <p>It needs a pencil and two people. The sheet has the rules and nine looms. If you disagree about who won, cut eight strips of paper, weave the cloth as drawn, and lift.</p>
+  <button id="print">Print the sheet</button>
+</main>
+
+<section id="sheet">
+  <h1>Moth and weaver</h1>
+  <p>For two people and a pencil. The weaver wants a cloth that holds together. The moth wants one that falls apart.</p>
+  <ol>
+    <li>Choose who is the weaver and who is the moth, and who goes first. Going second is better.</li>
+    <li>Take turns. On your turn, fill any one empty crossing: draw <b>|</b> if the upright thread goes on top there, or <b>&mdash;</b> if the level thread does. Both players may draw either mark.</li>
+    <li>When all sixteen are filled, look along every thread. If one lies over all four threads it crosses, or under all four, it slides off and the moth wins.</li>
+    <li>Otherwise the weaver has almost certainly won. To be sure, cut eight strips of paper, weave the cloth as drawn, pick up any strip, and see whether everything comes with it.</li>
+    <li>Swap who starts, and play again.</li>
+  </ol>
+  <div class="looms" id="looms"></div>
+</section>
+
+<script src="deep.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+  const val = n => document.querySelector(`input[name=${n}]:checked`).value;
+  const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.append(e); return e; };
+  let R, C, g, cols, turn, hist, over, last, slip, token = 0, busy = false, engines = {};
+  const other = t => t === 'W' ? 'M' : 'W', name = t => t === 'W' ? 'weaver' : 'moth', cap = s => s[0].toUpperCase() + s.slice(1);
+  const mine = () => val('who') === '2' || val('who') === turn;
+  const at = (r, c) => g.digits(cols[c])[r];
+  const put = (cs, r, c, v) => { const k = cs.slice(); k[c] += v * 3 ** r; return k; };
+  const moves = () => { const m = []; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (!at(r, c)) m.push([r, c, 1], [r, c, 2]); return m; };
+  const winsFor = (k, mover) => g.wins(k, other(mover) === 'W') === (mover === 'W');     // after mover played k
+
+  function start() {
+    token++; busy = false;
+    [R, C] = val('size').split('x').map(Number);
+    g = engines[R + 'x' + C] || (engines[R + 'x' + C] = window.Loom.make(R, C, 1e9));
+    cols = Array(C).fill(0); turn = val('first'); hist = []; over = null; last = null; slip = false; $('foe').style.display = val('who') === '2' ? 'none' : ''; next();
+  }
+  function next() {
+    over = g.hangsNow(cols) ? 'W' : g.freeNow(cols) ? 'M' : null;
+    draw(); talk();
+    if (!over && !mine()) { busy = true; draw(); const t = token; setTimeout(() => { if (t === token) reply(); }, 550); }
+  }
+  function play(r, c, v) {
+    if (over || at(r, c)) return;
+    const before = hist.length && g.wins(cols, turn === 'W') === (turn === 'W');
+    if (val('who') === turn) slip = before && !winsFor(put(cols, r, c, v), turn);
+    hist.push([cols.slice(), turn]); last = [r, c]; cols = put(cols, r, c, v); turn = other(turn); next(); }
+  // perfect play; when every move loses, take the one that leaves the fewest right answers
+  function reply() {
+    busy = false; const ms = moves(), empty = ms.length === 2 * R * C, pick = a => a[Math.floor(Math.random() * a.length)];
+    if (empty) return play(...pick(ms));
+    // careless: half the time, any move that doesn't lose on the spot
+    if (val('foe') === 'easy' && Math.random() < .5) {
+      const calm = ms.filter(m => { const k = put(cols, ...m); return turn === 'M' ? !g.hangsNow(k) : !g.freeNow(k); });
+      if (calm.length) return play(...pick(calm));
+    }
+    const good = ms.filter(m => winsFor(put(cols, ...m), turn));
+    if (good.length) return play(...pick(good));
+    let best = [], few = Infinity;
+    for (const m of ms) {
+      const k = put(cols, ...m); if (g.hangsNow(k) || g.freeNow(k)) { if (few === Infinity) best.push(m); continue; }
+      let n = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (!g.digits(k[c])[r]) for (const v of [1, 2]) if (winsFor(put(k, r, c, v), other(turn))) n++;
+      if (n < few) { few = n; best = [m]; } else if (n === few) best.push(m);
+    }
+    play(...pick(best));
+  }
+  function talk() {
+    const two = val('who') === '2'; let s;
+    if (over === 'M') {
+      const f = g.freeSet(cols), n = f.n;
+      s = `It falls apart. ${n === 1 ? (f.small ? 'One thread lies over everything it crosses' : 'One thread lies under everything it crosses') : `${cap(['', '', 'two', 'three', 'four'][n])} threads lie free of the others`}, and nothing holds ${n === 1 ? 'it' : 'them'}.`;
+      s += `<small>${two ? 'The moth wins.' : val('who') === 'M' ? 'You win.' : 'The moth wins.'}</small>`;
+    } else if (over === 'W') s = `It holds. Lift any thread and the whole cloth comes with it.<small>${two ? 'The weaver wins.' : val('who') === 'W' ? 'You win.' : 'The weaver wins.'}${moves().length ? ' The empty crossings no longer matter.' : ''}</small>`;
+    else if (mine()) s = `${two ? cap(name(turn)) + ', your move.' : 'Your move.'}<small>${hist.length < 2 ? 'Each empty crossing has two marks. Choose the upright one to put the upright thread on top, the level one for the level thread.' : slip ? (g.wins(cols, turn === 'W') === (turn === 'W') ? `Your last move gave the lead away, and the ${name(other(turn))} gave it back.` : 'Your last move gave the lead away. You can take it back.') : two ? '' : 'The white ring shows the last move.'}</small>`;
+    else s = `The ${name(turn)} is thinking.${slip ? '<small>That move gave the lead away.</small>' : ''}`;
+    $('say').innerHTML = s; $('undo').disabled = !hist.length;
+  }
+
+  function draw() {
+    const svg = $('loom'); svg.innerHTML = ''; svg.classList.toggle('locked', !!over || busy || !mine());
+    const W = 560, cell = Math.min(96, 470 / C), w = cell * .46, L = (W - C * cell) / 2, H = R * cell + 90; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const X = c => L + (c + .5) * cell, Y = r => 45 + (r + .5) * cell, top = 8, bot = H - 8,  lef = L - 37, rig = L + C * cell + 37;
+    const lift = over === 'M' ? g.freeSet(cols) : null;
+    // each thread is a group: its long strip is drawn in pieces, cut where it dives under
+    const up = [], lv = [];
+    const layer = el('g', {}, svg), topLayer = el('g', {}, svg);
+    const inSet = (isCol, i) => lift && ((isCol ? lift.cols : lift.rows) >> i & 1);
+    const grp = (isCol, i) => { const e = el('g', { class: 'th' }, inSet(isCol, i) ? topLayer : layer); return e; };
+    for (let r = 0; r < R; r++) lv[r] = grp(false, r);
+    for (let c = 0; c < C; c++) up[c] = grp(true, c);
+    const gap = 5;
+    const strip = (p, x, y, ww, hh, f, e, vert) => { el('rect', { x, y, width: ww, height: hh, fill: f }, p); for (const k of [.12, .88]) vert ? el('line', { x1: x + ww * k, x2: x + ww * k, y1: y, y2: y + hh, stroke: e, 'stroke-width': 2 }, p) : el('line', { y1: y + hh * k, y2: y + hh * k, x1: x, x2: x + ww, stroke: e, 'stroke-width': 2 }, p); };
+    for (let c = 0; c < C; c++) { let y = top; for (let r = 0; r <= R; r++) { const cut = r < R && at(r, c) !== 1, y2 = r === R ? bot : cut ? Y(r) - w / 2 - gap : null; if (y2 === null) continue; strip(up[c], X(c) - w / 2, y, w, y2 - y, 'var(--warp)', 'var(--warp2)', true); y = Y(r) + w / 2 + gap; } }
+    for (let r = 0; r < R; r++) { let x = lef; for (let c = 0; c <= C; c++) { const cut = c < C && at(r, c) !== 2, x2 = c === C ? rig : cut ? X(c) - w / 2 - gap : null; if (x2 === null) continue; strip(lv[r], x, Y(r) - w / 2, x2 - x, w, 'var(--weft)', 'var(--weft2)', false); x = X(c) + w / 2 + gap; } }
+    if (!over) {
+      const show = $('hint').checked && mine() && !busy, n = moves().length;
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (!at(r, c)) for (const v of [1, 2]) {
+        const q = cell * .5, x = X(c) - q + (v - 1) * q;
+        const b = el('rect', { class: 'half', x, y: Y(r) - q, width: q, height: 2 * q, tabindex: mine() && !busy ? 0 : -1, role: 'button', 'aria-label': `Row ${r + 1}, column ${c + 1}: ${v === 1 ? 'upright' : 'level'} thread on top` }, svg);
+        const mx = X(c) + (v === 1 ? -11 : 11), a = 9, win = show && winsFor(put(cols, r, c, v), turn);
+        el('line', { class: 'glyph', x1: v === 1 ? mx : mx - a, x2: v === 1 ? mx : mx + a, y1: v === 1 ? Y(r) - a : Y(r), y2: v === 1 ? Y(r) + a : Y(r), stroke: v === 1 ? 'var(--warp)' : 'var(--weft)' }, svg);
+        if (win) el('circle', { cx: mx, cy: Y(r) + 17, r: 4, fill: '#fff', class: 'win', 'pointer-events': 'none' }, svg);
+        b.onclick = () => { if (mine() && !busy) play(r, c, v); };
+        b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.onclick(); } };
+      }
+      if (show) { const wins = svg.querySelectorAll('.win').length; hintNote(wins ? `${wins} of ${n} moves win. They have a white dot.` : 'No move wins from here, if the other side plays well.'); }
+    }
+    if (last && !over) el('circle', { class: 'last', cx: X(last[1]), cy: Y(last[0]), r: 9 }, svg);
+    if (lift) {
+      const go = () => { const some = lift.small ? lift : { rows: (1 << R) - 1 & ~lift.rows, cols: (1 << C) - 1 & ~lift.cols }, level = some.rows && !some.cols; (lift.small ? topLayer : layer).childNodes.forEach(e => { e.style.transform = `translate(${level ? 90 : 0}px, ${level ? 0 : -62}px)`; }); (lift.small ? layer : topLayer).style.opacity = .28; };
+      requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 120);
+    }
+  }
+  function hintNote(t) { setTimeout(() => { const s = $('say').querySelector('small'); if (s && !over) s.textContent = t; }, 0); }
+
+  $('new').onclick = start;
+  $('undo').onclick = () => { token++; busy = false; do { if (!hist.length) break; [cols, turn] = hist.pop(); } while (!mine() && hist.length); if (!mine()) return start(); over = null; draw(); talk(); };
+  for (const n of ['who', 'first', 'size']) $(n).onchange = start;
+  $('hint').onchange = () => { draw(); talk(); };
+  $('print').onclick = () => window.print();
+
+  // who wins, by size (checked in test.js)
+  const S = { '2x2': 'M', '2x3': 'M', '2x4': 'M', '2x5': 'M', '2x6': 'M', '3x3': 'M', '3x4': 'M', '3x5': 'S', '3x6': 'W', '4x4': 'S', '4x5': 'W', '4x6': 'W' };
+  let h = '<div class="head"></div>' + [2, 3, 4, 5, 6].map(c => `<div class="head">${c}</div>`).join('');
+  for (const r of [2, 3, 4]) { h += `<div class="side">${r}</div>`; for (const c of [2, 3, 4, 5, 6]) { const k = S[Math.min(r, c) + 'x' + Math.max(r, c)]; h += k ? `<div class="${k}">${{ M: 'moth', W: 'weaver', S: 'second' }[k]}</div>` : '<div class="none">?</div>'; } }
+  $('sizes').innerHTML = h;
+
+  // printed looms: threads as thin double lines, a white box at each crossing to draw in
+  let one = '<svg viewBox="0 0 220 220" fill="none" stroke="#000">';
+  for (let i = 0; i < 4; i++) { const p = 38 + i * 48; one += `<path d="M${p - 11} 4V216M${p + 11} 4V216M4 ${p - 11}H216M4 ${p + 11}H216" stroke-width=".9"/>`; }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) one += `<rect x="${38 + i * 48 - 14}" y="${38 + j * 48 - 14}" width="28" height="28" rx="14" fill="#fff" stroke="#999" stroke-width=".8"/>`;
+  $('looms').innerHTML = (one + '</svg>').repeat(9);
+
+  window.GAME = { play, state: () => ({ cols, turn, over, busy }), moves, winsFor: m => winsFor(put(cols, ...m), turn) };
+  start();
+})();
+</script>
+</body>
+</html>

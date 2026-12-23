@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two pens</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #ece8f0; color: #1b2440; font: 18px/1.5 Candara, Optima, "Segoe UI", sans-serif; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 270px; }
+canvas { display: block; width: min(100%, 100vh); aspect-ratio: 1; margin: 0 auto; mix-blend-mode: multiply; }
+aside { padding: 40px 30px 30px 0; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-weight: 400; font-size: 42px; line-height: 1; margin: 0; } p { margin: 0; }
+.b { display: flex; flex-wrap: wrap; gap: 8px; } button { font: inherit; background: none; border: 0; border-bottom: 2px solid #1b244055; color: inherit; padding: 6px 2px; margin-right: 12px; min-height: 40px; cursor: pointer; } button[aria-pressed=true], button:hover { border-color: #c41e46; }
+:focus-visible { outline: 2px solid #123c78; outline-offset: 3px; } a { color: inherit; }
+@media (max-width: 860px) { body { grid-template-columns: 1fr; } aside { padding: 0 22px 34px; } }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A round drawing made of one red line and one blue line running side by side in bends and loops"></canvas>
+<aside>
+  <h1>Two pens</h1>
+  <p>One red line, one blue line. Each pen tries to stay away from what it has drawn itself, and likes to run alongside what the other has drawn. In a crowd it can't always do both. Neither knows what the picture is.</p>
+  <div class="b" id="pick"><button data-n="river">First</button><button data-n="island">Second</button><button data-n="harbour">Third</button></div>
+  <div class="b"><button id="again">Draw it again</button><button id="end">Skip to the end</button></div>
+  <p><a id="png" download>Save as an image</a></p>
+</aside>
+<script src="river.js"></script><script src="island.js"></script><script src="harbour.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), c = $('c'), g = c.getContext('2d'), INK = ['#c41e46', '#123c78']; let P, name, i = 0, raf = 0, S, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size() { const s = Math.round(c.clientWidth * (devicePixelRatio || 1)); c.width = c.height = S = s; const to = i; i = 0; seg(to); }
+  function seg(to) {
+    to = Math.min(to, P.a.length / 2 - 1); const k = S / P.G; g.globalCompositeOperation = 'multiply'; g.lineCap = g.lineJoin = 'round';
+    [P.a, P.b].forEach((q, n) => { g.strokeStyle = INK[n]; for (let j = i; j < to; j += 12) { const e = Math.min(to, j + 12); g.lineWidth = k * 10.5 * (1 + .28 * Math.sin(j * .039) + .12 * Math.sin(j * .111)); g.beginPath(); g.moveTo(q[2 * j] * k, q[2 * j + 1] * k); for (let m = j + 1; m <= e; m++) g.lineTo(q[2 * m] * k, q[2 * m + 1] * k); g.stroke(); } }); i = to;
+  }
+  function run() { cancelAnimationFrame(raf); const t0 = performance.now(), n = P.a.length / 2 - 1; (function f() { const t = (performance.now() - t0) / 1000; seg(Math.floor(n * Math.min(1, t / 60) / 12) * 12); if (t < 60) raf = requestAnimationFrame(f); else seg(n); })(); }
+  function clear() { cancelAnimationFrame(raf); g.clearRect(0, 0, S, S); i = 0; }
+  function all() { cancelAnimationFrame(raf); seg(1e9); }
+  function load(n, whole) { name = n; P = PENS[n]; i = 0; size(); clear(); document.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n)); $('png').href = n + '.png'; whole ? all() : run(); }
+  $('pick').onclick = e => { if (e.target.dataset.n) load(e.target.dataset.n, still); }; $('again').onclick = () => { clear(); run(); }; $('end').onclick = all;
+  addEventListener('resize', size); load('river', still);
+})();
+</script>
+</body>
+</html>

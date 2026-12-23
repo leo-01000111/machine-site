@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neighbours: do lighthouses avoid each other's rhythms?</title>
+<style>
+:root {
+  --sea: #0f1d30;
+  --sea-2: #16273e;
+  --ink: #e9e2cf;
+  --dim: #93a0b2;
+  --rule: #2a3c55;
+  --W: #fff1c9;
+  --R: #ff6a55;
+  --G: #4fe08f;
+  --Y: #ffd447;
+  --paper: #f3efe4;
+  --paper-ink: #1f2733;
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--sea); color: var(--ink); font-family: var(--serif); }
+body { font-size: 18px; line-height: 1.55; }
+.code { font-style: italic; letter-spacing: .01em; }
+
+header { padding: var(--s6) var(--s5) var(--s4); max-width: 1200px; margin: 0 auto; }
+h1 { font-weight: 400; font-size: clamp(30px, 4.6vw, 52px); line-height: 1.08; margin: 0 0 var(--s3); max-width: 18ch; }
+.lede { color: var(--dim); margin: 0 0 var(--s3); max-width: 60ch; }
+.lede:first-of-type { color: var(--ink); font-size: 21px; max-width: 46ch; }
+
+.figure { position: relative; max-width: 1400px; margin: 0 auto; }
+#map { display: block; width: 100%; height: min(72vh, 760px); cursor: crosshair; touch-action: none; background: var(--sea); }
+.bar { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; padding: var(--s3) var(--s5);
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--sea-2); font-size: 15px; }
+.bar button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 3px;
+  padding: 5px 10px; min-height: 32px; cursor: pointer; }
+.bar button:hover { border-color: var(--dim); }
+.bar button[aria-pressed="true"] { background: var(--ink); color: var(--sea); border-color: var(--ink); }
+.bar .sep { flex: 1; }
+.bar .hint { color: var(--dim); }
+button:focus-visible, a:focus-visible, #map:focus-visible { outline: 2px solid var(--Y); outline-offset: 2px; }
+
+#panel { position: absolute; top: var(--s4); right: var(--s4); width: min(320px, 46vw); max-height: calc(min(72vh, 760px) - 2 * var(--s4));
+  overflow: auto; background: rgba(15, 29, 48, .93); border: 1px solid var(--rule); border-radius: 4px; padding: var(--s3) var(--s4);
+  font-size: 15px; line-height: 1.4; display: none; }
+#panel.on { display: block; }
+#panel h2 { font-size: 22px; font-weight: 400; margin: 0 0 var(--s1); }
+#panel .where { color: var(--dim); margin: 0 0 var(--s3); }
+#panel ol { list-style: none; margin: 0; padding: 0; }
+#panel li { display: flex; justify-content: space-between; gap: var(--s3); padding: 3px 0; border-top: 1px solid var(--rule); }
+#panel li.twin { color: var(--Y); }
+#panel li .km { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#panel li.twin .km { color: var(--Y); }
+#panel .close { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--dim); font-size: 22px; cursor: pointer; min-width: 32px; min-height: 32px; }
+
+article { background: var(--paper); color: var(--paper-ink); }
+.col { max-width: 640px; margin: 0 auto; padding: var(--s7) var(--s5); }
+article h2 { font-weight: 400; font-size: 28px; line-height: 1.2; margin: var(--s7) 0 var(--s3); }
+article h2:first-child { margin-top: 0; }
+article p { margin: 0 0 var(--s4); line-height: 1.65; }
+article a.go { color: inherit; text-decoration: underline; text-decoration-color: #9aa6b8; text-underline-offset: 3px; cursor: pointer; }
+article a.go:hover { text-decoration-color: currentColor; }
+.n { font-variant-numeric: lining-nums tabular-nums; }
+
+#ratio { width: 100%; height: auto; display: block; margin: var(--s5) 0 var(--s2); }
+.cap { font-size: 15px; color: #5a6575; margin: 0 0 var(--s5); }
+details { border-top: 1px solid #cfc8b6; padding-top: var(--s3); margin-top: var(--s6); font-size: 16px; }
+summary { cursor: pointer; }
+footer { color: #5a6575; font-size: 14px; padding-bottom: var(--s7); }
+
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  #map { height: 62vh; }
+  #panel { position: static; width: auto; max-height: none; border-radius: 0; border-left: 0; border-right: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Do lighthouses avoid each other's rhythms?</h1>
+  <p class="lede">Within 6 km of each other, two white lights share the exact same code about half as often as
+    chance would give. Further apart, they don't avoid each other at all.</p>
+  <p class="lede">Every light on this map is blinking its real code, from the 2026 List of Lights for the west coasts
+    of Europe and Africa, the Mediterranean and the Black Sea. Nothing else is drawn: the coast is only lights.
+    Click one to see its neighbours, or show a pair of twins.</p>
+</header>
+
+<div class="figure">
+  <canvas id="map" tabindex="0" aria-label="Map of about 7,000 navigation lights, each blinking its characteristic. Click a light to list its neighbours within 30 km."></canvas>
+  <div id="panel" role="region" aria-live="polite"></div>
+  <div class="bar" role="toolbar" aria-label="Map controls">
+    <button data-show="white" aria-pressed="true">White</button>
+    <button data-show="lateral" aria-pressed="true">Red and green</button>
+    <button data-show="cardinal" aria-pressed="true">Cardinal</button>
+    <button data-show="other" aria-pressed="true">Others</button>
+    <span class="sep"></span>
+    <button id="zin" aria-label="Zoom in">+</button>
+    <button id="zout" aria-label="Zoom out">−</button>
+    <button id="whole">Whole list</button>
+    <button id="pair">Show twins</button>
+    <span class="hint" id="hint">Drag to move. Click the map, then scroll to zoom.</span>
+  </div>
+</div>
+
+<article>
+<div class="col">
+  <svg id="ratio" viewBox="0 0 640 310" role="img" aria-label="Ratio of observed to expected twin pairs by distance, for three kinds of light."></svg>
+  <p class="cap">Identical pairs found, divided by the number expected if codes were handed out at random.
+    Below the line, twins are avoided; above it, they are sought. Up to 12 km, the number on each bar is the pairs found.
+    Cardinals are few, so their bars are the least certain.</p>
+
+  <h2>Who, and what</h2>
+  <p>A light at sea says one of two things. Some say <em>what</em>: a red light is the left side of a channel
+  coming in from the sea, a green one the right, and a white <span class="code">Q(3) 10s</span> means
+  "pass east of me". These are meant to be identical everywhere, so that a stranger reads them without a chart.
+  Others say <em>who</em>: <a class="go" data-go="ouessant">Créac'h, on Ouessant</a>, flashes twice every ten seconds,
+  and a navigator who counts that rhythm in the dark knows which island is out there.</p>
+  <p>A "who" light only works if nobody nearby says the same thing. So the question is whether the list shows it:
+  are identical rhythms, standing close together, rarer than chance would give?</p>
+
+  <h2>Counting twins</h2>
+  <p>A light's signature here is its whole code, pattern and colour and period: <span class="code">Fl(2) W 10s</span>
+  and <span class="code">Fl(2) W 15s</span> are different lights to a navigator with a watch. Two lights with the
+  same signature are twins. Among the <span class="n" data-n="white.n"></span> white rhythmic lights (quick-flashing
+  cardinals and leading pairs set aside), there are <span class="n" data-n="white.distinct"></span> different signatures.</p>
+  <p>To know what chance would give, the signatures are shuffled among the same positions, within each section of the
+  list, a hundred times. Geography stays, and so does each coast's taste in rhythms; only the question of which
+  light got which code is redrawn.</p>
+
+  <p>Up close, the avoidance is there. Within 3 km there are <span class="n" data-n="white.pairs_obs.0"></span>
+  pairs of white twins where chance gives about <span class="n" data-n="white.pairs_null.0"></span>, and between 3 and 6 km,
+  <span class="n" data-n="white.pairs_obs.1"></span> against about <span class="n" data-n="white.pairs_null.1"></span>.
+  Past about 12 km it is gone. A light 20 km away is as likely to share its code as if the codes had been drawn
+  from a hat.</p>
+  <p>That was not what I expected. A major light carries 20 nautical miles, about 37 km. Within that distance of
+  the middle of <a class="go" data-go="iroise">the Iroise sea</a> stand six white lights with long periods, and no
+  two are alike. But across the whole list, a twin 20 km away is no rarer than chance. The design seems to work at
+  a shorter scale: a light is kept different from the one beside it, and beyond that the codes appear to be left
+  to chance.</p>
+
+  <h2>The ones that should match</h2>
+  <p>Red and green marks avoid each other too, at the scale of a harbour: within 3 km,
+  <span class="n" data-n="lateral (red/green).pairs_obs.0"></span> identical pairs against
+  <span class="n" data-n="lateral (red/green).pairs_null.0"></span> expected. A channel with several green buoys
+  seems to give them different periods, so that the next one can be told from the last.</p>
+  <p>Cardinals go the other way: <span class="n" data-n="cardinal (Q/VQ white).pairs_obs.0"></span> close twins
+  against <span class="n" data-n="cardinal (Q/VQ white).pairs_null.0"></span>. A field of shoals marked on its east
+  side by several east cardinals is the system doing what it was built to do. There are few cardinals in the list,
+  so this is the weakest of the three results.</p>
+  <p>Some exact twins stand side by side anyway. <a class="go" data-go="chipiona">Chipiona</a> and a safe-water buoy
+  3 km off it both read <span class="code">Fl W 10s</span>, which may be a slip in reading the list rather than in
+  the sea.</p>
+
+  <details>
+    <summary>How the list was read, and what to distrust</summary>
+    <p>The source is a PDF of 489 pages. Its text layer comes out with the columns interleaved, and names,
+    heights and ranges slide a row up or down. Two things stay put: each latitude sits on the same line as the
+    characteristic, and the longitude below it carries the period. Only those were used. The light's name and range
+    were not, so "major light" here means nothing more than "white, and not quick". Leading lights (front and rear
+    pairs, synchronised on purpose) were set aside by a text search for "Range", "Rear" and "front" near the entry,
+    which surely misses some and catches a few others.</p>
+    <p>Six lights that I know were checked by hand against the parsed list: Créac'h, Ar Men, Penmarc'h, Les Baleines,
+    Cordouan and Finisterre. All six are in it with the right code. Of the lights drawn here,
+    <span class="n" id="unplayable"></span> have codes my player cannot read and stay steady.</p>
+    <p>On the map, flashes use fixed durations (0.5 s for a flash, 2 s for a long flash) and Morse letters,
+    rather than the exact timings the list gives in fine print.</p>
+  </details>
+  <footer>
+    <p>Data: NGA Pub. 113, <em>List of Lights, Radio Aids and Fog Signals</em>, 2026 edition. Not for navigation.</p>
+  </footer>
+</div>
+</article>
+
+<script src="lights.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const COL = { W: css.getPropertyValue('--W').trim(), R: css.getPropertyValue('--R').trim(),
+                G: css.getPropertyValue('--G').trim(), Y: css.getPropertyValue('--Y').trim(), Bu: '#7fb2ff' };
+  const NEAR_KM = 30;
+
+  // ---- data ----
+  const pts = window.LIGHTS.map(([lat, lon, code, cls, sig], i) => {
+    let L = null;
+    try { if (code) L = Lights.parse(code); } catch (e) { L = null; }
+    return { i, lat, lon, code: code || sig, cls, sig, L, phase: (i * 0.6180339) % 1 };
+  });
+  document.getElementById('unplayable').textContent = pts.filter(p => !p.L).length.toLocaleString('en');
+
+  // numbers in the prose come from the data
+  document.querySelectorAll('[data-n]').forEach(el => {
+    const [k, ...path] = el.dataset.n.split('.');
+    let v = window.TWINS[k];
+    for (const p of path) v = v[p];
+    el.textContent = Math.round(v).toLocaleString('en');   // expected counts shown as whole pairs
+  });
+
+  function km(a, b) {
+    const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r;
+    return 6371 * Math.hypot(x, y);
+  }
+
+  // ---- view ----
+  const cv = document.getElementById('map'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+  const view = { lon: 8, lat: 38, scale: 1 };   // scale = px per degree of longitude at view.lat... set by fit
+  const show = { white: true, lateral: true, cardinal: true, other: true, leading: true };
+  let selected = null, neighbours = [];
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const kx = () => Math.cos(view.lat * Math.PI / 180);
+  function toXY(p) { return [W / 2 + (p.lon - view.lon) * kx() * view.scale, H / 2 - (p.lat - view.lat) * view.scale]; }
+  function toLL(x, y) { return { lon: view.lon + (x - W / 2) / (kx() * view.scale), lat: view.lat - (y - H / 2) / view.scale }; }
+  function fit(lat0, lat1, lon0, lon1) {
+    view.lat = (lat0 + lat1) / 2; view.lon = (lon0 + lon1) / 2;
+    view.scale = Math.min(H / (lat1 - lat0), W / ((lon1 - lon0) * kx())) * 0.94;
+  }
+  function fitAll() { fit(-6, 50, -27, 42); }
+
+  const PLACES = {
+    ouessant: { lat: 48.459, lon: -5.13, span: 0.9 },
+    iroise: { lat: 48.2, lon: -4.9, span: 1.3 },
+    chipiona: { lat: 36.74, lon: -6.44, span: 0.5 },
+  };
+  function goTo(name) {
+    const p = PLACES[name];
+    fit(p.lat - p.span / 2, p.lat + p.span / 2, p.lon - p.span, p.lon + p.span);
+    const best = nearestTo(p.lat, p.lon, 0.05);
+    select(best);
+    cv.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  }
+  function nearestTo(lat, lon, maxDeg) {
+    let best = null, bd = Infinity;
+    for (const p of pts) {
+      if (!show[p.cls]) continue;
+      const d = Math.hypot(p.lat - lat, (p.lon - lon) * Math.cos(lat * Math.PI / 180));
+      if (d < bd && (p.cls === 'white' || d < bd * 0.5)) { bd = d; best = p; }
+    }
+    return bd <= maxDeg ? best : null;
+  }
+
+  // ---- selection ----
+  const panel = document.getElementById('panel');
+  const hint = document.getElementById('hint');
+  function select(p) {
+    selected = p;
+    if (!p) { panel.classList.remove('on'); neighbours = []; return; }
+    neighbours = pts.filter(q => q !== p && show[q.cls] && Math.abs(q.lat - p.lat) < 0.3 && km(p, q) <= NEAR_KM)
+      .map(q => ({ q, d: km(p, q) })).sort((a, b) => a.d - b.d);
+    const twins = neighbours.filter(n => n.q.sig === p.sig).length;
+    const kind = { white: 'A white light', lateral: 'A red or green mark', cardinal: 'A cardinal mark',
+                   leading: 'One of a leading pair', other: 'A light' }[p.cls];
+    panel.innerHTML = `<button class="close" aria-label="Close">×</button>
+      <h2 class="code">${p.code}</h2>
+      <p class="where">${kind}, ${Math.abs(p.lat).toFixed(2)}° ${p.lat >= 0 ? 'N' : 'S'},
+        ${Math.abs(p.lon).toFixed(2)}° ${p.lon >= 0 ? 'E' : 'W'}.<br>
+        ${neighbours.length} lights within ${NEAR_KM} km; ${twins ? twins + ' with the same code' : 'none with the same code'}.</p>
+      <ol>${neighbours.slice(0, 40).map(n => `<li class="${n.q.sig === p.sig ? 'twin' : ''}">
+        <span class="code">${n.q.code}</span><span class="km">${n.d.toFixed(1)} km</span></li>`).join('')}</ol>`;
+    panel.querySelector('.close').onclick = () => select(null);
+    panel.classList.add('on');
+  }
+
+  // ---- drawing ----
+  function colourOf(p, t) {
+    if (!p.L) return p.code && /R/.test(p.code.split(' ')[1] || '') ? 'R' : 'W';
+    if (RM) return p.L.colours[0];
+    return Lights.lit(p.L, t + p.phase * p.L.period);
+  }
+  function draw(now) {
+    const t = now / 1000;
+    ctx.fillStyle = '#0f1d30'; ctx.fillRect(0, 0, W, H);
+    const z = view.scale;                         // px per degree
+    const r0 = Math.max(1, Math.min(3.2, z / 40));
+    const near = selected ? new Set(neighbours.map(n => n.q)) : null;
+
+    if (selected) {
+      const [sx, sy] = toXY(selected);
+      ctx.strokeStyle = 'rgba(233,226,207,.35)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.ellipse(sx, sy, NEAR_KM / 111.2 * z, NEAR_KM / 111.2 * z, 0, 0, 2 * Math.PI); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    for (const p of pts) {
+      if (!show[p.cls]) continue;
+      const [x, y] = toXY(p);
+      if (x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
+      const c = colourOf(p, t);
+      const base = p.L ? p.L.colours[0] : 'W';
+      const focus = !selected || p === selected || near.has(p);
+      if (c) {
+        ctx.globalAlpha = focus ? 1 : 0.35;
+        ctx.fillStyle = COL[c] || COL.W;
+        const r = p === selected ? r0 * 2.2 : (near && near.has(p) ? r0 * 1.5 : r0);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+      } else {
+        ctx.globalAlpha = focus ? 0.22 : 0.1;
+        ctx.fillStyle = COL[base] || COL.W;
+        ctx.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (selected) {
+      for (const n of neighbours) if (n.q.sig === selected.sig) {
+        const [x, y] = toXY(n.q);
+        ctx.strokeStyle = COL.Y; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, r0 * 3, 0, 2 * Math.PI); ctx.stroke();
+      }
+      const [sx, sy] = toXY(selected);
+      ctx.strokeStyle = COL.W; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(sx, sy, r0 * 3.6, 0, 2 * Math.PI); ctx.stroke();
+    }
+    if (!RM) requestAnimationFrame(draw);
+  }
+  const redraw = () => { if (RM) draw(0); };
+
+  // ---- interaction ----
+  let drag = null, moved = false;
+  const pointers = new Map();
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+    drag = { x: e.offsetX, y: e.offsetY, lon: view.lon, lat: view.lat }; moved = false;
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (pointers.size === 2) {                       // pinch
+      const [a, b] = [...pointers.values()];
+      const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)[1];
+      const d1 = Math.hypot(prev[0] - other[0], prev[1] - other[1]), d2 = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (d1 > 0) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d2 / d1);
+      moved = true; return;
+    }
+    if (!drag) return;
+    const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
+    if (Math.hypot(dx, dy) > 4) moved = true;
+    if (moved) { view.lon = drag.lon - dx / (kx() * view.scale); view.lat = drag.lat + dy / view.scale; redraw(); }
+  });
+  cv.addEventListener('pointerup', e => {
+    pointers.delete(e.pointerId);
+    if (!moved && drag) {
+      const ll = toLL(e.offsetX, e.offsetY);
+      select(nearestTo(ll.lat, ll.lon, 14 / view.scale)); redraw();
+    }
+    if (pointers.size === 0) drag = null;
+  });
+  function zoomAt(x, y, f) {
+    const before = toLL(x, y);
+    view.scale = Math.max(8, Math.min(6000, view.scale * f));
+    const after = toLL(x, y);
+    view.lon += before.lon - after.lon; view.lat += before.lat - after.lat;
+    redraw();
+  }
+  // the wheel zooms only once the map has been clicked (or with Ctrl), so the page still scrolls past it
+  let armed = false;
+  cv.addEventListener('pointerdown', () => { armed = true; });
+  addEventListener('pointerdown', e => { if (e.target !== cv) armed = false; });
+  cv.addEventListener('wheel', e => {
+    if (!armed && !e.ctrlKey) { hint.textContent = 'Click the map first to zoom with the wheel.'; return; }
+    e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+  document.getElementById('zin').onclick = () => zoomAt(W / 2, H / 2, 1.6);
+  document.getElementById('zout').onclick = () => zoomAt(W / 2, H / 2, 1 / 1.6);
+  cv.addEventListener('keydown', e => {
+    const step = 60 / view.scale;
+    const k = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+    if (k) { view.lon += k[0] / kx(); view.lat += k[1]; e.preventDefault(); redraw(); }
+    if (e.key === '+' || e.key === '=') zoomAt(W / 2, H / 2, 1.4);
+    if (e.key === '-') zoomAt(W / 2, H / 2, 1 / 1.4);
+    if (e.key === 'Escape') { select(null); redraw(); }
+  });
+  document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.show; show[k] = !show[k];
+    if (k === 'other') show.leading = show[k];
+    b.setAttribute('aria-pressed', show[k]);
+    if (selected) select(show[selected.cls] ? selected : null);
+    redraw();
+  }));
+  let pairIdx = -1;
+  document.getElementById('pair').onclick = () => {
+    pairIdx = (pairIdx + 1) % window.PAIRS.length;
+    const [d, a, b] = window.PAIRS[pairIdx];
+    const span = Math.max(0.12, d / 111 * 4);
+    const lat = (a[0] + b[0]) / 2, lon = (a[1] + b[1]) / 2;
+    fit(lat - span / 2, lat + span / 2, lon - span, lon + span);
+    select(pts.find(p => p.lat === a[0] && p.lon === a[1]) || nearestTo(a[0], a[1], 0.01));
+    hint.textContent = `Twin pair ${pairIdx + 1} of ${window.PAIRS.length}: ${d.toFixed(1)} km apart.`;
+    redraw();
+  };
+  document.getElementById('whole').onclick = () => { fitAll(); select(null); redraw(); };
+  document.querySelectorAll('a.go').forEach(a => {
+    a.href = '#map';
+    a.addEventListener('click', e => { e.preventDefault(); goTo(a.dataset.go); redraw(); });
+  });
+  addEventListener('resize', () => { resize(); redraw(); });
+
+  // ---- ratio figure ----
+  function ratioFigure() {
+    const svg = document.getElementById('ratio');
+    const groups = [['white', 'White lights', '#b88a1c'], ['lateral (red/green)', 'Red and green', '#c2412f'],
+                    ['cardinal (Q/VQ white)', 'Cardinals', '#2f6f9f']];
+    const bins = window.TWINS.white.bins;
+    const L = 70, R = 620, T = 50, B = 256;
+    const xs = i => L + (R - L) * i / (bins.length - 1);
+    const ymax = 2, ys = v => B - (B - T) * Math.min(v, ymax) / ymax;
+    let s = '';
+    for (const v of [0, 0.5, 1, 1.5, 2]) {
+      s += `<line x1="${L}" x2="${R}" y1="${ys(v)}" y2="${ys(v)}" stroke="${v === 1 ? '#1f2733' : '#d8d1bf'}" stroke-width="${v === 1 ? 1.2 : 1}"/>`;
+      s += `<text x="${L - 8}" y="${ys(v) + 5}" text-anchor="end" font-size="14" fill="#5a6575">${v === 1 ? 'chance' : v}</text>`;
+    }
+    bins.forEach((b, i) => s += `<text x="${xs(i)}" y="${B + 22}" text-anchor="middle" font-size="14" fill="#5a6575">${b}</text>`);
+    s += `<text x="${(L + R) / 2}" y="${B + 44}" text-anchor="middle" font-size="14" fill="#5a6575">distance between the two lights, km</text>`;
+    const bw = (R - L) / (bins.length - 1) / 3.4;
+    groups.forEach(([k, label, col], g) => {
+      const d = window.TWINS[k];
+      d.pairs_obs.forEach((o, i) => {
+        const e = d.pairs_null[i]; if (!e) return;
+        const v = o / e, x = (xs(i) + xs(i + 1)) / 2 + (g - 1) * bw * 1.08 - bw / 2;
+        const y0 = ys(1), y1 = ys(v);
+        if (i < 3) s += `<text x="${x + bw / 2}" y="${v >= 1 ? y1 - 4 : y1 + 13}" text-anchor="middle" font-size="11" fill="#5a6575">${o}</text>`;
+        s += `<rect x="${x}" width="${bw}" y="${Math.min(y0, y1)}" height="${Math.max(1, Math.abs(y1 - y0))}" fill="${col}">
+          <title>${label}, ${bins[i]}–${bins[i + 1]} km: ${o} pairs, ${e.toFixed(1)} expected</title></rect>`;
+      });
+      s += `<rect x="${L + 10 + g * 170}" y="${T - 36}" width="12" height="12" fill="${col}"/>
+            <text x="${L + 28 + g * 170}" y="${T - 25}" font-size="14" fill="#1f2733">${label}</text>`;
+    });
+    svg.innerHTML = s;
+  }
+
+  resize(); fit(27, 50, -12, 42); ratioFigure();
+  if (location.search.includes('test')) window.__nb = { pts, view, select, goTo, fit, get selected() { return selected; }, get neighbours() { return neighbours; } };
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

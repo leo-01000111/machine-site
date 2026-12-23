@@ -1,0 +1,265 @@
+{
+ "size": 11,
+ "blacks": [
+  [
+   0,
+   5
+  ],
+  [
+   1,
+   1
+  ],
+  [
+   1,
+   3
+  ],
+  [
+   1,
+   5
+  ],
+  [
+   1,
+   7
+  ],
+  [
+   1,
+   9
+  ],
+  [
+   3,
+   1
+  ],
+  [
+   3,
+   3
+  ],
+  [
+   3,
+   5
+  ],
+  [
+   3,
+   6
+  ],
+  [
+   3,
+   7
+  ],
+  [
+   3,
+   9
+  ],
+  [
+   4,
+   7
+  ],
+  [
+   5,
+   0
+  ],
+  [
+   5,
+   1
+  ],
+  [
+   5,
+   3
+  ],
+  [
+   5,
+   5
+  ],
+  [
+   5,
+   7
+  ],
+  [
+   5,
+   9
+  ],
+  [
+   5,
+   10
+  ],
+  [
+   6,
+   3
+  ],
+  [
+   7,
+   1
+  ],
+  [
+   7,
+   3
+  ],
+  [
+   7,
+   4
+  ],
+  [
+   7,
+   5
+  ],
+  [
+   7,
+   7
+  ],
+  [
+   7,
+   9
+  ],
+  [
+   9,
+   1
+  ],
+  [
+   9,
+   3
+  ],
+  [
+   9,
+   5
+  ],
+  [
+   9,
+   7
+  ],
+  [
+   9,
+   9
+  ],
+  [
+   10,
+   5
+  ]
+ ],
+ "entries": [
+  {
+   "dir": "A",
+   "row": 0,
+   "col": 0,
+   "answer": "first"
+  },
+  {
+   "dir": "A",
+   "row": 0,
+   "col": 6,
+   "answer": "yahoo"
+  },
+  {
+   "dir": "A",
+   "row": 2,
+   "col": 0,
+   "answer": "unfortunate"
+  },
+  {
+   "dir": "A",
+   "row": 4,
+   "col": 0,
+   "answer": "therein"
+  },
+  {
+   "dir": "A",
+   "row": 4,
+   "col": 8,
+   "answer": "yet"
+  },
+  {
+   "dir": "A",
+   "row": 6,
+   "col": 0,
+   "answer": "mat"
+  },
+  {
+   "dir": "A",
+   "row": 6,
+   "col": 4,
+   "answer": "oneness"
+  },
+  {
+   "dir": "A",
+   "row": 8,
+   "col": 0,
+   "answer": "centrifugal"
+  },
+  {
+   "dir": "A",
+   "row": 10,
+   "col": 0,
+   "answer": "sweep"
+  },
+  {
+   "dir": "A",
+   "row": 10,
+   "col": 6,
+   "answer": "lithe"
+  },
+  {
+   "dir": "D",
+   "row": 0,
+   "col": 0,
+   "answer": "fault"
+  },
+  {
+   "dir": "D",
+   "row": 6,
+   "col": 0,
+   "answer": "mocks"
+  },
+  {
+   "dir": "D",
+   "row": 0,
+   "col": 2,
+   "answer": "reflectance"
+  },
+  {
+   "dir": "D",
+   "row": 0,
+   "col": 4,
+   "answer": "torpedo"
+  },
+  {
+   "dir": "D",
+   "row": 8,
+   "col": 4,
+   "answer": "rip"
+  },
+  {
+   "dir": "D",
+   "row": 0,
+   "col": 6,
+   "answer": "you"
+  },
+  {
+   "dir": "D",
+   "row": 4,
+   "col": 6,
+   "answer": "needful"
+  },
+  {
+   "dir": "D",
+   "row": 0,
+   "col": 8,
+   "answer": "heavyweight"
+  },
+  {
+   "dir": "D",
+   "row": 0,
+   "col": 10,
+   "answer": "overt"
+  },
+  {
+   "dir": "D",
+   "row": 6,
+   "col": 10,
+   "answer": "solve"
+  }
+ ],
+ "seed": 2,
+ "ban": [
+  "salle",
+  "yesss",
+  "faust"
+ ]
+}

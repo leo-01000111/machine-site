@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nil</title>
+<style>
+:root{
+  --snow:#E6ECEF;      /* flat overcast light */
+  --paper:#F2F5F6;
+  --slate:#22303A;     /* ink */
+  --pencil:#6E7C86;    /* the form, the instruments */
+  --gravel:#8A7766;    /* valley floor */
+  --rule:#C9D3D8;
+  --flower:#9A4F5C;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,"Iowan Old Style",Georgia,serif;
+}
+*{box-sizing:border-box}
+html{background:var(--snow);color:var(--slate)}
+body{margin:0;font-family:var(--serif);font-size:1.16rem;line-height:1.62;
+  font-variant-numeric:oldstyle-nums;-webkit-font-smoothing:antialiased}
+#virga{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:64rem;margin:0 auto;padding:0 1.5rem 30vh}
+
+header{min-height:92vh;display:grid;align-content:end;padding-bottom:12vh}
+h1{font-weight:400;font-size:clamp(5rem,18vw,13rem);line-height:.8;letter-spacing:-.02em;margin:0;
+  color:var(--slate)}
+h1 span{display:block;font-size:1.1rem;letter-spacing:.02em;line-height:1.4;margin-top:2.2rem;
+  color:var(--pencil);font-style:italic;max-width:22rem}
+
+.entry{display:grid;grid-template-columns:minmax(0,36rem) 1fr;column-gap:3rem;margin:0 0 3.6rem}
+.entry>*{grid-column:1}
+.entry p{margin:0 0 1em;hyphens:auto}
+.preface p:first-child::first-letter{font-size:3.1em;float:left;line-height:.82;padding:.06em .08em 0 0;color:var(--gravel)}
+
+/* the form: one ruled row per reading */
+.obs{display:flex;flex-wrap:wrap;gap:.15rem 1.1rem;align-items:baseline;
+  font-size:.82rem;line-height:1.4;color:var(--pencil);font-variant-numeric:lining-nums tabular-nums;
+  border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:.45rem 0;margin:0 0 1.2rem;
+  letter-spacing:.015em}
+.obs .when{color:var(--slate)}
+.obs .nil{margin-left:auto;font-style:italic;position:relative}
+
+/* the remarks column: where you are allowed to be a person */
+.remark{grid-column:2;grid-row:1 / span 6;align-self:start;margin-top:2.6rem;
+  font-style:italic;font-size:.95rem;line-height:1.45;color:var(--gravel);
+  border-left:1px solid var(--rule);padding-left:1rem;max-width:17rem}
+.remark b{font-weight:400;font-style:normal;display:block;font-size:.78rem;color:var(--pencil);margin-bottom:.2rem}
+
+.entry#first-march .remark{grid-row:1 / span 8;align-self:end;margin:0 0 1em}
+.turn{font-size:1.5rem;line-height:1.35;margin:.4rem 0 1.2rem;color:var(--slate)}
+.flower{width:30px;height:38px;vertical-align:-9px;margin-left:.35rem}
+.flower path{fill:none;stroke:var(--flower);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset 2.4s ease-in-out}
+.flower.drawn path{stroke-dashoffset:0}
+.last .obs{border-bottom:none}
+.last .remark{grid-row:1;margin-top:2.4rem}
+footer{font-size:.85rem;color:var(--pencil);max-width:36rem;margin-top:8rem;font-style:italic}
+
+@media (max-width:52rem){
+  .entry{display:block}
+  .remark{margin:1.2rem 0 1.4rem;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){ .flower path{transition:none} }
+:focus-visible{outline:2px solid var(--flower);outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="virga" aria-hidden="true"></canvas>
+<main>
+
+<header>
+  <h1>Nil<span>A weather log from a valley where nothing has fallen for a very long time.</span></h1>
+</header>
+
+<section class="entry preface">
+  <p>The form has a box for precipitation, and the box wants a number. Nobody has written a number in it here. The instruction sheet, laminated and older than I am, says that when nothing falls you write <i>nil</i>, and that nil is not the same as zero: zero means you measured and found nothing, nil means there was nothing to measure. I have read that sentence perhaps forty times. I still don't know which one I am writing.</p>
+</section>
+
+<section class="entry">
+  <div class="obs"><span class="when">2 February, 0600</span><span>Wind W 3 kt</span><span>Sky clear</span><span>−6°</span><span class="nil">Precip. nil</span></div>
+  <p>The helicopter took Marten and Sue at noon and the valley got bigger as it left. That is the only way I can put it. With three of us here it was a campsite. With one it is a valley, eleven kilometres long, scoured to gravel, with a lake at the bottom that is frozen on top and, they tell me, warm at the bottom, warmer than the hut. I am here until the last flight of the season, which is a date on a calendar and also a guess.</p>
+  <p>My job is to read the instruments at six, twelve and eighteen, to keep the generator fed, and to write things down. Marten said, handing me the book: the record is the point. Nobody cares what the wind did on one particular Tuesday. They care that somebody wrote it down every Tuesday for fifty years.</p>
+</section>
+
+<section class="entry">
+  <div class="obs"><span class="when">5 February, 1200</span><span>Wind E 2 kt</span><span>Sky clear</span><span>−4°</span><span class="nil">Precip. nil</span></div>
+  <p>There is a seal up the valley. I walked to it today, two hours there. It is lying with its head toward the mountains, the wrong way, sixty kilometres from the sea, and it has been lying there, according to the paper Sue left on the shelf, for something like a thousand years, maybe two. The wind has polished it. It looks like a seal made of leather by someone who had been told about seals.</p>
+  <p>Nothing eats it. Nothing rots it. That is what dry means here. I had thought dry meant a lack of water. It means a lack of events.</p>
+</section>
+
+<section class="entry">
+  <div class="obs"><span class="when">9 February, 1800</span><span>Wind SW 28 kt, gusts 41</span><span>Sky clear</span><span>−11°</span><span class="nil">Precip. nil</span></div>
+  <p>The katabatic came down off the plateau at four in the afternoon. Cold air is heavy, and it pours off the ice cap like water off a table, and by the time it reaches the valley it is moving fast and has been warmed by the fall, and it is about the driest air there is. It took the anemometer cup off its arm. I found it three hundred metres down-valley, wedged against a rock, perfectly intact, and I put it back.</p>
+  <p>In the remarks column you are allowed to be a person. Everywhere else you are an instrument.</p>
+  <aside class="remark"><b>Remarks</b>Anemometer cup replaced 1830. Readings before may be low.</aside>
+</section>
+
+<section class="entry">
+  <div class="obs"><span class="when">14 February, 0600</span><span>Calm</span><span>Sky clear</span><span>−14°</span><span class="nil">Precip. nil</span></div>
+  <p>I have been reading the old books. Not the novels; the logs. There is a shelf of them, cloth-bound, going back further than this hut. Different handwriting every season, sometimes two in one season where someone fell ill or left. Precip. nil, precip. nil, precip. nil, in blue ink, black ink, pencil, a felt-tip that has bled. Someone, one winter long ago, drew a small flower in the margin beside every nil, all winter, and then stopped. I looked for a remark that explained it and there isn't one.</p>
+  <p>I counted, for something to do. In the books on the shelf there are a little over thirty thousand readings. Precipitation column: nil, every time, except one, which is a measured trace, written so carefully it nearly goes through the page, with a remark beside it.</p>
+  <p>I think about that person a great deal. Thirty years of nil and they got the one. They had a witness's problem: did it happen if it was gone by ten past six?</p>
+  <aside class="remark"><b>Remarks, in another hand</b>Snow grains, few, on gauge rim. Gone by 0610.</aside>
+</section>
+
+<section class="entry">
+  <div class="obs"><span class="when">19 February, 1200</span><span>Wind W 6 kt</span><span>Few cirrus</span><span>−9°</span><span class="nil">Precip. nil</span></div>
+  <p>First cloud in seventeen days. I watched it the way you watch a stranger walk up the drive.</p>
+  <p>The radio schedule is at nineteen hundred. I read them the numbers and they read them back, and then there's a minute where we can talk. Tonight a woman at the base asked if I was all right and I said the cirrus was nice. She laughed and said she'd make a note of it. I wonder where she made it.</p>
+</section>
+
+<section class="entry">
+  <div class="obs"><span class="when">23 February, 0600</span><span>Calm</span><span>Sky clear</span><span>−19°</span><span class="nil">Precip. nil</span></div>
+  <p>The sun went down last night for the first time since I came. Only for an hour or so, a long red slide behind the western range and then back up again further along, but the instruments noticed: the temperature fell six degrees in the hour, and the lake ice cracked with a sound like a door slammed in another building. I was outside. I hadn't meant to be. I went out to see it go and stood there until it came back.</p>
+  <p>The thing about being the only observer is that you are also the only observation. If I'd slept through it, the sunset would still be in the record, because the thermometer would have seen it. But the crack would not. Nothing records the crack except me, and now this.</p>
+</section>
+
+<section class="entry">
+  <div class="obs"><span class="when">28 February, 1800</span><span>Wind SW 12 kt</span><span>Altostratus, thickening from W</span><span>−13°</span><span class="nil">Precip. nil</span></div>
+  <p>There's weather coming over from the coast. You can see it from very far off here: a grey shelf rising behind the range, slow, the way a tide comes in on a flat beach. Base says snow at the coast tonight. Base says it rarely gets over the mountains. Base says, as if I didn't know, that it never gets to the floor.</p>
+  <p>I cleaned the gauge anyway. It is a metal cylinder with a funnel, and it had collected dust and one moth wing that blew in from who knows where, and I emptied it and wiped the funnel and set it back on its stand, level, the way you set a table for someone you are not sure will come.</p>
+</section>
+
+<section class="entry" id="first-march">
+  <div class="obs"><span class="when">1 March, 1200</span><span>Wind W 4 kt</span><span>Overcast, base about 1500 m</span><span>−10°</span><span class="nil">Precip. nil</span></div>
+  <p class="turn">It snowed today and none of it arrived.</p>
+  <p>At about eleven the cloud came down over the valley like a lid, the first time I've seen the far wall disappear, and the light went flat and blue and there were no shadows at all. Then, under the cloud, the snow started. I could see it. Long grey strands hanging from the base, the way rain looks from an aeroplane, slanting a little with the wind, moving. Coming down.</p>
+  <p>They came down to about halfway, maybe less, and stopped. Not stopped: thinned, frayed, faded, like breath on a window. The air down here is so dry it took the snow before the snow could reach it. Straight from ice to vapour, no water in between. The word is <i>virga</i>. It is on the laminated sheet, under Remarks, with a code. I had never used it.</p>
+  <p>I stood in the middle of the valley and looked up at a snowfall for an hour and a half. It was very quiet. My face was dry. The gauge was dry. I checked it at twelve, and at quarter past, and at half past, and I'm not proud of it.</p>
+  <p>So the reading is nil. Nothing fell, if falling means landing. I wrote the rest in the remarks column, and then, because there was room in the margin, I drew a small flower.</p>
+  <aside class="remark"><b>Remarks</b>Virga, heavy, 1100–1240, from overcast base. None reached the ground. Observed.<svg class="flower" id="flower" viewBox="0 0 30 38" aria-label="a small pencilled flower" role="img"><path d="M15 37 C15 30 14 25 15 19 M15 28 C11 27 9 25 8 23 C11 23 14 25 15 28 M15 19 C11 19 9 15 11 12 C13 10 15 13 15 15 C15 13 17 10 19 12 C21 15 19 19 15 19 Z M15 15 C12 11 13 6 15 4 C17 6 18 11 15 15"/></svg></aside>
+</section>
+
+<section class="entry last">
+  <div class="obs"><span class="when">2 March, 0600</span><span>Calm</span><span>Sky clear</span><span>−21°</span><span class="nil">Precip. nil</span></div>
+  <aside class="remark"><b>Remarks</b>Snow on the far wall above about 1500 m, seen at first light. It stayed.</aside>
+</section>
+
+<footer>Fiction. The valleys, the mummified seals, the warm-bottomed lakes and the katabatic winds are real; the station, the people and the log are invented.</footer>
+</main>
+
+<script>
+(function(){
+  const cv=document.getElementById('virga'), cx=cv.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W,H,dpr,strands=[],alive=0,t0=null,ran=false;
+  function size(){dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+  size(); addEventListener('resize',size);
+  function make(){
+    strands=[];
+    const n=Math.round(W/9);
+    for(let i=0;i<n;i++){
+      strands.push({x:Math.random()*W*1.2, len:H*(.28+.22*Math.random()), w:.6+Math.random()*1.4,
+        drift:.18+.08*Math.random(), delay:Math.random()*6, a:.08+.09*Math.random()});
+    }
+  }
+  // a strand hangs from the top edge, grows down, slants with the wind, and frays before it reaches the floor
+  function draw(t){
+    cx.clearRect(0,0,W,H);
+    const fade = t<50 ? 1 : Math.max(0,1-(t-50)/10);   // the cloud lifts after about a minute
+    for(const s of strands){
+      const g=Math.min(1,Math.max(0,(t-s.delay)/7));
+      if(g<=0) continue;
+      const L=s.len*g, x1=s.x-L*s.drift;
+      const grad=cx.createLinearGradient(0,0,0,L);
+      grad.addColorStop(0,`rgba(110,124,134,${s.a*fade})`);
+      grad.addColorStop(.6,`rgba(110,124,134,${s.a*.45*fade})`);
+      grad.addColorStop(1,'rgba(110,124,134,0)');
+      cx.strokeStyle=grad; cx.lineWidth=s.w;
+      cx.beginPath(); cx.moveTo(s.x,0);
+      cx.quadraticCurveTo(s.x-L*s.drift*.4+Math.sin(t*.5+s.x)*3, L*.5, x1, L);
+      cx.stroke();
+    }
+    return fade>0;
+  }
+  function loop(ts){ if(t0===null)t0=ts; const t=(ts-t0)/1000; if(draw(t)) requestAnimationFrame(loop); else cx.clearRect(0,0,W,H); }
+  const target=document.getElementById('first-march'), flower=document.getElementById('flower');
+  new IntersectionObserver((es)=>{ for(const e of es){ if(e.isIntersecting && !ran){ ran=true; make();
+    if(reduce){ draw(9); setTimeout(()=>cx.clearRect(0,0,W,H),12000);} else requestAnimationFrame(loop);} } },{threshold:.05}).observe(target);
+  new IntersectionObserver((es)=>{ for(const e of es){ if(e.isIntersecting) flower.classList.add('drawn'); } },{threshold:.6}).observe(flower);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correspondences</title>
+<style>
+:root { --paper: #f3f1ee; --ink: #24222a; --ink-2: #6b6672; --accent: #6a4c7d;
+  --serif: Garamond, "EB Garamond", "Book Antiqua", Georgia, serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); }
+main { max-width: 980px; margin: 0 auto; padding: 56px 24px 80px; }
+h1 { font-weight: 400; font-size: clamp(36px, 5vw, 54px); margin: 0 0 6px; }
+.by { color: var(--ink-2); margin: 0 0 40px; font-size: 18px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+.poem { font-size: 20px; line-height: 1.55; }
+.poem p { margin: 0 0 1.1em; }
+.poem.fr { color: var(--ink-2); font-style: italic; }
+.label { font-size: 14px; letter-spacing: .04em; color: var(--ink-2); margin-bottom: 12px; }
+.note { max-width: 62ch; margin-top: 48px; font-size: 17px; line-height: 1.6; border-top: 1px solid #d8d3cc; padding-top: 20px; }
+.note b { font-weight: 600; color: var(--accent); }
+@media (max-width: 760px) { .pair { grid-template-columns: 1fr; gap: 28px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Correspondences</h1>
+  <p class="by">Charles Baudelaire, 1857. A new English version, keeping the rhyme scheme.</p>
+  <div class="pair">
+    <div class="poem en" lang="en">
+      <div class="label">English</div>
+      <p>Nature's a temple, where the living pillars<br>
+      let slip, at times, words half understood;<br>
+      man passes there through symbols, wood on wood,<br>
+      that watch him with a gaze that is familiar.</p>
+      <p>Like long echoes that, far off, merge and lie<br>
+      within a deep and shadowed unity,<br>
+      as vast as night, and vast as clarity,<br>
+      the scents, the colours and the sounds reply.</p>
+      <p>There are some scents as fresh as children's skin,<br>
+      soft as oboes, green as meadowlands,<br>
+      &mdash; and others, rich, corrupt and triumphing,</p>
+      <p>with the expanse of things that have no end,<br>
+      like amber, musk and benzoin and incense,<br>
+      that sing the raptures of the mind and sense.</p>
+    </div>
+    <div class="poem fr" lang="fr">
+      <div class="label">French</div>
+      <p>La Nature est un temple où de vivants piliers<br>
+      Laissent parfois sortir de confuses paroles ;<br>
+      L'homme y passe à travers des forêts de symboles<br>
+      Qui l'observent avec des regards familiers.</p>
+      <p>Comme de longs échos qui de loin se confondent<br>
+      Dans une ténébreuse et profonde unité,<br>
+      Vaste comme la nuit et comme la clarté,<br>
+      Les parfums, les couleurs et les sons se répondent.</p>
+      <p>Il est des parfums frais comme des chairs d'enfants,<br>
+      Doux comme les hautbois, verts comme les prairies,<br>
+      &mdash; Et d'autres, corrompus, riches et triomphants,</p>
+      <p>Ayant l'expansion des choses infinies,<br>
+      Comme l'ambre, le musc, le benjoin et l'encens,<br>
+      Qui chantent les transports de l'esprit et des sens.</p>
+    </div>
+  </div>
+  <div class="note">
+    <p>The rhymes follow Baudelaire's order: two enclosed quatrains, then <i>EFE FGG</i>. I kept the rhymes
+      and let the meter go loose. Most rhymes are slant in English (<i>pillars, familiar</i>; <i>skin,
+      triumphing</i>). The last pair didn't need to be: <b>encens, sens</b> crosses over as
+      <b>incense, sense</b>, and the poem ends on its own sound.</p>
+    <p>What it cost: the echoes <i>lie</i> in one unity in English; in French they only merge. <i>Chairs</i>
+      is flesh, and <i>skin</i> is gentler. <i>Wood on wood</i> is my compression of his forests.
+      <i>Clarity</i> and <i>unity</i> are his words, and rhyme in both languages.</p>
+  </div>
+</main>
+</body>
+</html>

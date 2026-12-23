@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Its own scale</title>
+<style>
+:root {
+  --paper: #eceeea;
+  --ink: #22262a;
+  --ink-2: #5b6268;
+  --brass: #9a7428;
+  --steel: #6f8796;
+  --rule: #c9cdc6;
+  --serif: "Sitka Text", "Sitka", Cambria, Georgia, serif;
+  --display: "Sitka Banner", "Sitka Heading", "Sitka Text", Cambria, Georgia, serif;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); }
+body { font-size: 18px; line-height: 1.6; }
+main { max-width: 980px; margin: 0 auto; padding: var(--s7) var(--s5); }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(40px, 6vw, 72px); line-height: 1; margin: 0 0 var(--s4); }
+.lede { max-width: 58ch; margin: 0 0 var(--s6); font-size: 20px; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 28px; margin: var(--s7) 0 var(--s3); }
+p { max-width: 64ch; margin: 0 0 var(--s4); }
+.cap { font-size: 15px; color: var(--ink-2); margin-top: var(--s2); }
+
+.player { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); padding: var(--s4) 0; }
+.controls { display: flex; align-items: center; gap: var(--s4); margin-bottom: var(--s3); flex-wrap: wrap; }
+button { font: inherit; font-size: 16px; color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 999px;
+  padding: 6px 16px; min-height: 36px; cursor: pointer; }
+button.play { background: var(--ink); color: var(--paper); min-width: 96px; }
+button:hover { border-color: var(--brass); }
+button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.time { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 15px; }
+#strip, #curves { width: 100%; display: block; cursor: pointer; }
+#strip { height: 190px; }
+#curves { height: 300px; cursor: default; }
+.dyads { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s4); margin: var(--s4) 0; }
+.dyad { border-top: 1px solid var(--rule); padding-top: var(--s3); }
+.dyad h3 { font-weight: 400; font-size: 18px; margin: 0 0 var(--s2); }
+.dyad .row { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.dyad .num { font-size: 14px; color: var(--ink-2); margin: var(--s2) 0 0; font-variant-numeric: tabular-nums; }
+details { margin-top: var(--s6); border-top: 1px solid var(--rule); padding-top: var(--s3); font-size: 16px; }
+summary { cursor: pointer; }
+.k-piano { color: var(--steel); } .k-bar { color: var(--brass); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Its own scale</h1>
+  <p class="lede">A struck metal bar does not ring in harmonics: its overtones sit at 2.76, 5.40 and 8.93 times the
+    note, not at 2, 3 and 4. Play it in piano tuning and the overtones of neighbouring notes rub. This tune is
+    played three times on the same bar: in <span class="k-piano">piano tuning</span>, then gliding, then in the
+    <span class="k-bar">scale the bar's own overtones ask for</span>.</p>
+
+  <section class="player" aria-label="The piece">
+    <div class="controls">
+      <button class="play" id="play">Play</button>
+      <button id="swap">Hear this moment in the other tuning</button>
+      <span class="time" id="time">0:00 / 1:42</span>
+    </div>
+    <canvas id="strip" aria-label="Roughness of the music over time, as a model hears it, with a playhead. Click to jump."></canvas>
+    <p class="cap">Taller bars: more of the overtones beating against each other, by the model described below.
+      Dashed lines: each pass's average. The middle pass slides each note from its piano pitch to the bar's pitch as
+      it goes. Click the chart to jump; the button above jumps between the same moment in the first and last pass.</p>
+    <audio id="audio" src="ownscale.mp3" preload="auto"></audio>
+  </section>
+
+  <h2>What the bar likes</h2>
+  <p>Two tones whose overtones nearly coincide beat against each other, and a listener hears the beating as
+    roughness. Plomp and Levelt measured how rough two pure tones sound at each distance; adding that up over every
+    pair of overtones gives a curve for any sound against itself, a little higher or lower. Its dips are the
+    intervals that sound smooth for that timbre.</p>
+  <canvas id="curves" aria-label="Two dissonance curves: an ordinary harmonic tone, with dips at the familiar intervals, and the metal bar, with dips elsewhere."></canvas>
+  <p class="cap">Dissonance of a tone against itself, over the interval between the two. Grey: a tone with ordinary
+    harmonics, whose dips are the fifth, the fourth, the thirds and the octave. Brass: the bar. Ticks below: the
+    bar's scale, built from its dips.</p>
+  <p>For an ordinary tone, the dips fall on the familiar intervals, which is part of why those intervals are familiar.
+    The bar's dips are elsewhere: a slightly narrow fifth, a sixth, an octave 35 cents flat, and its second overtone,
+    2.76 times the note, which takes the place of the octave as the interval the scale repeats at. Eight notes fill
+    that span. In piano tuning the same eight notes are rounded to the nearest key.</p>
+
+  <h2>Three held chords</h2>
+  <p>Each phrase ends on two notes held together. These are the three, played on a synthesized bar in both tunings.</p>
+  <div class="dyads" id="dyads"></div>
+
+  <h2>What I can and can't say</h2>
+  <p>By the model, the last pass is <span id="drop"></span> smoother than the first, and the closing chord, on its own,
+    almost stops beating. That is a measurement of overtones beating, not
+    of whether the tune is better. Whether the bar's scale sounds like music or like a mistake, I can't hear.</p>
+
+  <details>
+    <summary>How it was made</summary>
+    <p>The bar's overtones are those of a uniform bar free at both ends: the roots of cos x cosh x = 1, squared.
+      The roughness of two pure tones uses Sethares' fit to Plomp and Levelt's data. The scale keeps the dips of the
+      bar's curve where two of its overtones meet, and their mirror images within the repeat. The same model, run on
+      an ordinary harmonic tone, finds 6/5, 5/4, 4/3, 3/2, 5/3 and 2/1, which is the check that it works.</p>
+    <p>The audio is additive: five decaying sine waves per strike, higher overtones dying faster, in a small
+      synthetic room. Nothing was recorded.</p>
+  </details>
+</main>
+
+<script src="data.js"></script>
+<script src="model.js"></script>
+<script>
+(() => {
+  const S = window.SCALEDATA;
+  const css = getComputedStyle(document.documentElement);
+  const C = n => css.getPropertyValue(n).trim();
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const audio = document.getElementById('audio'), play = document.getElementById('play'), time = document.getElementById('time');
+  document.getElementById('drop').textContent = Math.round(100 * (1 - S.pass_means[2] / S.pass_means[0])) + '%';
+
+  function setup(cv) {
+    const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return [ctx, r.width, r.height];
+  }
+
+  // ---- roughness strip ----
+  const strip = document.getElementById('strip');
+  function drawStrip() {
+    const [ctx, W, H] = setup(strip);
+    const top = 26, bot = H - 22, L = S.length;
+    const x = t => t / L * W;
+    const max = Math.max(...S.roughness) * 1.05;
+    const y = v => bot - (bot - top) * v / max;
+    const names = ['piano tuning', 'gliding', "the bar's scale"];
+    const cols = [C('--steel'), C('--ink-2'), C('--brass')];
+    ctx.font = '15px ' + C('--serif');
+    for (let p = 0; p < 3; p++) {
+      const a = S.pass_seconds[p], b = S.pass_seconds[p + 1] - 4 * 60 / S.bpm;
+      ctx.fillStyle = cols[p]; ctx.textBaseline = 'top'; ctx.fillText(names[p], x(a) + 2, 2);
+      // the pass's mean as a thin line
+      ctx.strokeStyle = cols[p]; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(x(a), y(S.pass_means[p])); ctx.lineTo(x(b), y(S.pass_means[p])); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // bars
+    const bw = Math.max(1, x(S.hop) - 0.6);
+    S.roughness.forEach((v, i) => {
+      const t = i * S.hop, p = t < S.pass_seconds[1] ? 0 : t < S.pass_seconds[2] ? 1 : 2;
+      ctx.fillStyle = cols[p]; ctx.globalAlpha = 0.75;
+      ctx.fillRect(x(t), y(v), bw, bot - y(v));
+    });
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = C('--ink'); ctx.beginPath(); ctx.moveTo(0, bot + .5); ctx.lineTo(W, bot + .5); ctx.stroke();
+    ctx.fillStyle = C('--ink-2'); ctx.textBaseline = 'top'; ctx.font = '13px ' + C('--serif');
+    for (let s = 0; s <= L - 8; s += 20) ctx.fillText(fmt(s), x(s) + 2, bot + 4);
+    const ph = x(audio.currentTime || 0);
+    ctx.strokeStyle = C('--ink'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ph, top - 4); ctx.lineTo(ph, bot); ctx.stroke();
+  }
+  strip.addEventListener('click', e => {
+    const r = strip.getBoundingClientRect();
+    audio.currentTime = (e.clientX - r.left) / r.width * S.length; drawStrip();
+  });
+  // A/B: jump between the same beat of the first (piano) and last (bar) pass
+  document.getElementById('swap').onclick = () => {
+    const off = S.pass_seconds[2] - S.pass_seconds[0], t = audio.currentTime;
+    audio.currentTime = t >= S.pass_seconds[2] ? t - off : t < S.pass_seconds[1] ? t + off : t + off / 2;
+    if (audio.paused) audio.play();
+  };
+  play.onclick = () => { if (audio.paused) audio.play(); else audio.pause(); };
+  audio.addEventListener('play', () => { play.textContent = 'Pause'; tick(); });
+  audio.addEventListener('pause', () => { play.textContent = 'Play'; });
+  function tick() {
+    time.textContent = fmt(audio.currentTime) + ' / ' + fmt(S.length);
+    drawStrip();
+    if (!audio.paused) requestAnimationFrame(tick);
+  }
+  audio.addEventListener('timeupdate', () => { if (audio.paused) tick(); });
+
+  // ---- dissonance curves ----
+  const curves = document.getElementById('curves');
+  function drawCurves() {
+    const [ctx, W, H] = setup(curves);
+    const L = 56, R = W - 10, T = 10, B = H - 58;
+    const cmax = 1200 * Math.log2(3);
+    const xc = c => L + (R - L) * c / cmax;
+    const norm = arr => { const m = Math.max(...arr); return arr.map(v => v / m); };
+    const yv = v => B - (B - T) * v;
+    // grid in octaves and fifths for orientation
+    ctx.font = '13px ' + C('--serif'); ctx.fillStyle = C('--ink-2'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let c = 0; c <= cmax; c += 300) {
+      ctx.strokeStyle = C('--rule'); ctx.beginPath(); ctx.moveTo(xc(c) + .5, T); ctx.lineTo(xc(c) + .5, B); ctx.stroke();
+      ctx.fillText(c + '¢', xc(c), B + 4);
+    }
+    const plot = (arr, col, w) => {
+      const v = norm(arr);
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+      S.curve_r.forEach((r, i) => { const X = xc(1200 * Math.log2(r)), Y = yv(v[i]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+      ctx.stroke();
+    };
+    plot(S.curve_harmonic, '#9aa0a4', 1.5);
+    plot(S.curve_bar, C('--brass'), 2.2);
+    // the bar's scale over two periods, and piano keys
+    const ticksY = B + 24;
+    for (let k = 0; k < 2; k++) S.scale.forEach((c, i) => {
+      const cc = c + k * S.period_cents; if (cc > cmax) return;
+      ctx.fillStyle = C('--brass'); ctx.fillRect(xc(cc) - 1, ticksY, 2, 12);
+    });
+    ctx.textAlign = 'left'; ctx.fillStyle = C('--brass'); ctx.fillText("the bar's scale", L, ticksY + 14);
+    ctx.fillStyle = C('--ink-2'); ctx.textAlign = 'right'; ctx.fillText('interval in cents (100 = one piano key)', R, ticksY + 14);
+    ctx.fillStyle = C('--ink-2'); ctx.save(); ctx.translate(14, (T + B) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.fillText('rougher', 0, 0); ctx.restore();
+  }
+
+  // ---- dyads with Web Audio ----
+  // the three held pairs of the piece, as scale degrees (compose.py: MELODY[b] + 8 and that plus DYADS[b])
+  const DY = [['First phrase', 11, 15], ['Second phrase', 14, 20], ['Closing', 8, 14]];
+  const TET_PERIOD = 1800;
+  const cents = (deg, bar) => { const n = S.scale.length, k = Math.floor(deg / n), i = deg % n;
+    return bar ? S.scale[i] + k * S.period_cents : S.tet[i] + k * TET_PERIOD; };
+  let AC = null;
+  function strike(f, t0, v) {
+    S.ratios.forEach((q, k) => {
+      const o = AC.createOscillator(), g = AC.createGain(), tau = 2.4 / Math.pow(q, 0.8);
+      o.frequency.value = f * q; o.connect(g); g.connect(AC.destination);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.16 * v * S.amps[k], t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(1e-4, t0 + 5 * tau);
+      o.start(t0); o.stop(t0 + 5 * tau + 0.05);
+    });
+  }
+  const box = document.getElementById('dyads');
+  DY.forEach(([name, a, b]) => {
+    const d = document.createElement('div'); d.className = 'dyad';
+    const rough = bar => {
+      const f1 = S.f0 * 2 ** (cents(a, bar) / 1200), f2 = S.f0 * 2 ** (cents(b, bar) / 1200), fs = [], as = [];
+      S.ratios.forEach((q, k) => { fs.push(f1 * q, f2 * q); as.push(S.amps[k], S.amps[k]); });
+      return Model.total(fs, as);
+    };
+    const interval = bar => Math.round(cents(b, bar) - cents(a, bar));
+    d.innerHTML = `<h3>${name}</h3><div class="row">
+      <button data-bar="0">Piano tuning</button><button data-bar="1">Bar's scale</button></div>
+      <p class="num">${interval(false)}¢ apart, roughness ${rough(false).toFixed(3)}<br>${interval(true)}¢ apart, roughness ${rough(true).toFixed(3)}</p>`;
+    d.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const bar = btn.dataset.bar === '1', t = AC.currentTime + 0.05;
+      strike(S.f0 * 2 ** (cents(a, bar) / 1200), t, 1); strike(S.f0 * 2 ** (cents(b, bar) / 1200), t, 1);
+    });
+    box.appendChild(d);
+  });
+
+  const redraw = () => { drawStrip(); drawCurves(); };
+  addEventListener('resize', redraw);
+  redraw();
+})();
+</script>
+</body>
+</html>

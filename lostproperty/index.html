@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lost property</title>
+<style>
+:root{--paper:#EFE8D8;--rule:#C9D7DE;--margin:#D99A8C;--ink:#2A2620;--tag:#F7F1E1;--muted:#6E6556;--link:#28566E;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--type:"Courier New",Courier,monospace;}
+*{box-sizing:border-box}
+html{background:#D9D1BF;color:var(--ink)}
+body{margin:0;font-family:var(--serif);font-size:1.15rem;line-height:1.75}
+.page{max-width:40rem;margin:6vh auto 14vh;background:var(--paper);padding:3.2rem 2.4rem 3rem 3.6rem;
+  background-image:linear-gradient(90deg,transparent 2.4rem,var(--margin) 2.4rem,var(--margin) calc(2.4rem + 1px),transparent calc(2.4rem + 1px));
+  box-shadow:0 1px 0 rgba(0,0,0,.08)}
+h1{font-weight:400;font-size:2.2rem;line-height:1.2;margin:0 0 1.2rem}
+p{margin:0 0 1.15em}
+.tag{display:inline-block;font-family:var(--type);font-size:.9rem;line-height:1.4;background:var(--tag);border:1px solid #CDBF9F;
+  padding:.35rem .7rem .4rem 1.6rem;position:relative;margin:.2rem 0 1rem;transform:rotate(-.6deg)}
+.tag::before{content:"";position:absolute;left:.55rem;top:50%;width:.45rem;height:.45rem;margin-top:-.22rem;border-radius:50%;border:1px solid #A8987A;background:var(--paper)}
+.say{font-style:italic}
+ul.choices{list-style:none;padding:0;margin:1.6rem 0 0}
+ul.choices li{margin:0 0 .35rem}
+ul.choices a{color:var(--link);text-decoration:underline;text-decoration-color:rgba(40,86,110,.35);text-underline-offset:3px;cursor:pointer}
+ul.choices a:hover{text-decoration-color:var(--link)}
+ul.choices a::before{content:"→ ";text-decoration:none;display:inline-block;margin-right:.15rem;color:var(--muted)}
+.notebook{font-size:.9rem;color:var(--muted);margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@media (max-width:36rem){ .page{padding:2rem 1.2rem 2rem 2.6rem; background-image:none} }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Lost property</h1>
+  <div id="story" aria-live="polite"></div>
+  <div class="notebook" id="notes"></div>
+</div>
+<script>
+(function(){
+const seen=new Set(), asked=new Set(), facts=[];
+function fact(f){ if(!facts.includes(f)) facts.push(f); }
+const S={
+start:{t:`<p>You keep the lost property office at a small railway station. It is the last hour of the last shift before the shelves are cleared: anything unclaimed by six goes to the charity shop in the morning.</p>
+<p>Five things are left on the shelf behind you, each with a brown tag tied on with string. The kettle has just boiled. Nobody has come in since lunch.</p>`,
+ c:[['Look at the shelf','shelf'],['Make tea and wait','tea']]},
+tea:{t:`<p>You make tea. The station clock jumps a minute at a time. At twenty to six the bell over the door rings, and a man in a good coat comes in, holding his hat in both hands.</p>`,c:[['See what he wants','man']]},
+shelf:{t:()=>`<p>A glove. A jar. A cassette. A folded drawing. A set of keys.${seen.size?` You have read ${seen.size} of the tags.`:''}</p>`,
+ c:()=>[['The glove','glove'],['The jar','jar'],['The cassette','tape'],['The drawing','drawing'],['The keys','keys'],
+   [S.man.visited?'Turn back to the man':'Turn away from the shelf', S.man.visited?'man':'tea']]},
+glove:{t:`<p>A single leather glove, for a left hand, worn pale at the thumb where someone held a pen or a cigarette for years.</p>
+<div class="tag">PLATFORM 2 &middot; 14 MARCH &middot; ON BENCH</div>`,c:()=>back()},
+jar:{t:`<p>A jar of honey, unopened, the lid still sealed with a ring of wax. The label is handwritten, in blue ink gone slightly purple:</p>
+<p class="say">July. The lime trees.</p>
+<div class="tag">WAITING ROOM &middot; 9 MARCH &middot; UNDER SEAT</div>`,c:()=>back()},
+tape:{t:`<p>A cassette in a cracked case. On the spine, in capitals: FOR THE DRIVE. You have no way of playing it, and you have wondered about it since March.</p>
+<div class="tag">TRAIN 06:40 &middot; 21 MARCH &middot; LUGGAGE RACK</div>`,c:()=>back()},
+drawing:{t:`<p>A child's drawing of a train, folded in four. The train has a face. The smoke goes up in a spiral and turns into a bird at the top.</p>
+<div class="tag">BENCH OUTSIDE &middot; 2 APRIL</div>`,c:()=>back()},
+keys:{t:`<p>Three keys on a ring with a wooden fob. Someone has burnt the word SHED into the wood with a hot nail.</p>
+<div class="tag">TICKET HALL &middot; 3 MARCH</div>`,c:()=>back()},
+man:{t:()=>S.man.visited?`<p>He is still waiting, hat in hands.</p>`:`<p>“I left something here,” he says. “In March, I think. I'm sorry: I don't remember what it was. I only remember that I was glad to have it, and then I didn't.”</p>
+<p>He looks past you at the shelf, politely, as if it would be rude to stare.</p>`,
+ c:()=>{ S.man.visited=true; const o=[];
+   if(!asked.has('wear')) o.push(['“Was it something to wear?”','q_wear']);
+   if(!asked.has('who')) o.push(['“Was it yours, or someone else’s?”','q_who']);
+   if(asked.has('who')&&!asked.has('made')) o.push(['“What sort of things did she make?”','q_made']);
+   if(!asked.has('when')) o.push(['“Do you remember the day?”','q_when']);
+   o.push(['Look at the shelf again','shelf']);
+   o.push(['Give him something','give']);
+   return o; }},
+q_wear:{t:`<p>“No,” he says. “Nothing to wear.”</p>`,c:()=>{asked.add('wear');fact('Nothing to wear.');return [['Go on','man']];}},
+q_who:{t:`<p>He thinks about it. “Hers,” he says. “My wife's. She made it. I was taking it to our daughter, and then I was on the platform, and I didn't have it any more.”</p>`,c:()=>{asked.add('who');fact('His wife made it.');return [['Go on','man']];}},
+q_made:{t:`<p>“Oh, all sorts.” He smiles for the first time. “Pictures, with the grandchildren. Tapes of the radio, when she liked a programme, for the car. Things from the garden.”</p>`,c:()=>{asked.add('made');fact('Pictures, tapes for the car, things from the garden.');return [['Go on','man']];}},
+q_when:{t:`<p>“The day before our daughter's birthday. Her birthday is the tenth.” He counts on his fingers anyway. “I was much too early, so I sat inside, out of the wind. I always sit inside.”</p>`,c:()=>{asked.add('when');fact('The 9th, the day before the birthday.');fact('He waited indoors, out of the wind.');return [['Go on','man']];}},
+give:{t:`<p>You turn to the shelf. Which one?</p>`,c:[['The glove','g_glove'],['The jar of honey','g_jar'],['The cassette','g_tape'],['The drawing','g_drawing'],['The keys','g_keys'],['Not yet','man']]},
+g_glove:{t:`<p>He looks at the glove kindly, the way you look at someone else's dog. “No,” he says. “But I hope someone comes for it.”</p>`,c:[['Try again','give'],['Ask him something','man']]},
+g_tape:{t:`<p>He turns the cassette over. FOR THE DRIVE. For a moment you both hope.</p><p>“Not her writing,” he says, and reads the tag. “And the six-forty? I've never caught the six-forty in my life.” He gives it back as carefully as if it were his.</p>`,c:[['Try again','give'],['Ask him something','man']]},
+g_drawing:{t:`<p>He unfolds the drawing and laughs at the bird. “Our daughter drew like this,” he says. “Forty years ago. No. Someone else's.”</p>`,c:[['Try again','give'],['Ask him something','man']]},
+g_keys:{t:`<p>“Shed,” he reads. “We had a shed. It's someone else's shed, though.” He puts the keys down very gently, as if they might wake someone.</p>`,c:[['Try again','give'],['Ask him something','man']]},
+g_jar:{t:`<p>He takes the jar in both hands and reads the label, and doesn't say anything for long enough that the clock jumps twice.</p>
+<p>“She kept bees,” he says at last. “She died in the winter, and this was the last of it. The last jar.” He turns it so the wax catches the light. “I was going to give it to our daughter, so she'd have one. And then I thought, I'll keep it. And then I lost it, which settled that.”</p>
+<p>You ask if he'll open it.</p>
+<p>“Oh, no.” He puts it in his coat pocket, where it makes a heavy, lopsided shape. “It keeps, you know. Honey keeps. They found some in the pyramids that was still good.” He puts his hat on. “I'll give it to her on Sunday. She can decide.”</p>
+<p>The bell rings as he goes. It is six o'clock. You write <span class="say">claimed</span> in the ledger, and the date, and then, because there's room, <span class="say">lime trees</span>.</p>`,c:[['Start again','reset']]},
+};
+function back(){ return [['Back to the shelf','shelf']].concat(S.man.visited?[['Back to the man','man']]:[]); }
+const story=document.getElementById('story'), notes=document.getElementById('notes');
+function go(id){
+  if(id==='reset'){ seen.clear(); asked.clear(); facts.length=0; S.man.visited=false; id='start'; }
+  const p=S[id];
+  if(['glove','jar','tape','drawing','keys'].includes(id)) seen.add(id);
+  const text=typeof p.t==='function'?p.t():p.t;
+  const ch=typeof p.c==='function'?p.c():p.c;
+  story.innerHTML=text+'<ul class="choices">'+ch.map(([l,to])=>`<li><a role="button" tabindex="0" data-to="${to}">${l}</a></li>`).join('')+'</ul>';
+  notes.innerHTML = facts.length ? 'What he has told you:<br>' + facts.map(f=>'· '+f).join('<br>') : '';
+  story.querySelectorAll('a').forEach(a=>{ const f=()=>go(a.dataset.to); a.onclick=f; a.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();f();} }; });
+  const first=story.querySelector('a'); if(id!=='start'&&first) first.focus({preventScroll:true});
+}
+go('start');
+})();
+</script>
+</body>
+</html>

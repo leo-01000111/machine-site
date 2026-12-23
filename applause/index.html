@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythmic applause</title>
+<style>
+:root{--paper:#F4F2EC;--ink:#26231F;--seat:#CFC9BC;--clap:#D2452B;--muted:#6E685D;--line:#DAD4C7;
+  --sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink)}
+body{margin:0;font-family:var(--serif);font-size:1.08rem;line-height:1.55}
+.wrap{max-width:62rem;margin:0 auto;padding:7vh 1.4rem 12vh}
+h1{font-weight:400;font-size:clamp(2.3rem,6vw,3.8rem);line-height:1.02;margin:0 0 .5rem}
+.sub{color:var(--muted);margin:0 0 1.6rem;max-width:38rem}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 15rem;gap:1.6rem;align-items:start}
+canvas{display:block;width:100%;height:auto;background:#FBFAF6;border:1px solid var(--line)}
+.side{font-family:var(--sans);font-size:.92rem}
+.side h2{font-family:var(--serif);font-weight:400;font-size:1.15rem;margin:0 0 .4rem}
+button{font:inherit;background:var(--ink);color:var(--paper);border:0;padding:.55rem 1.1rem;border-radius:2px;cursor:pointer;width:100%;margin-bottom:.9rem}
+button:hover{background:#4a453d}
+label{display:block;margin:.2rem 0 .8rem;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--clap)}
+.mode{display:flex;gap:.4rem;margin-bottom:.9rem}
+.mode button{background:#E6E1D5;color:var(--ink);margin:0;padding:.45rem .3rem;font-size:.85rem}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.readout{font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.7}
+.prose{max-width:38rem;margin-top:2.2rem}
+.prose p{margin:0 0 .9rem}
+.foot{font-size:.88rem;color:var(--muted)}
+:focus-visible{outline:2px solid var(--clap);outline-offset:2px}
+@media (max-width:46rem){.stage{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Rhythmic applause</h1>
+<p class="sub">Sixty people clapping, each at their own pace, each listening to the room. Every seat flashes when its person claps.</p>
+
+<div class="stage">
+  <canvas id="hall" width="960" height="620" aria-label="Seating plan; seats flash red when that person claps; a trace below shows how together the hall is"></canvas>
+  <div class="side">
+    <button id="sound">Listen</button>
+    <h2>Who sets the pace</h2>
+    <div class="mode" role="group" aria-label="Who decides the pace">
+      <button id="auto" aria-pressed="true">The hall</button>
+      <button id="slow" aria-pressed="false">Slow</button>
+      <button id="fast" aria-pressed="false">Fast</button>
+    </div>
+    <label>How well they hear each other (0: not at all)
+      <input id="k" type="range" min="0" max="3" step="0.05" value="1.6"></label>
+    <div class="readout" id="readout"></div>
+  </div>
+</div>
+
+<div class="prose">
+  <p>In some concert halls, applause turns rhythmic: thousands of people find a common beat within seconds, without anyone leading. Recordings from theatres in Romania and Hungary showed that this only happens when people slow down. Slower clapping is also more uniform, and uniform clappers can lock together. But synchronized applause is quieter, so people speed up to make more noise, the spread of tempos widens, and the beat falls apart. Then they slow down, and it comes back.</p>
+  <p>Here each person is a phase oscillator with their own natural rate, nudged toward the average phase of the room (the Kuramoto model). Set to <i>the hall</i>, the crowd does what the recordings show: once it has been together for a few seconds it speeds up, and once it has been apart for a few seconds it slows down. The trace under the seating plan is how together the hall is, from 0 (everyone on their own) to 1 (one clap).</p>
+  <p class="foot">Source: Z. Néda, E. Ravasz, Y. Brechet, T. Vicsek and A.-L. Barabási, “The sound of many hands clapping”, <i>Nature</i> 403, 849 (2000). The model and its threshold are checked by a test in the page's source folder; the rates used here (about 1.5 claps a second when slow, 3 when fast, with the fast spread three times wider) are my choices in the spirit of that paper, not its measurements.</p>
+</div>
+</div>
+
+<script src="kuramoto.js"></script>
+<script>
+(function(){
+const cv=document.getElementById('hall'), cx=cv.getContext('2d');
+const N=60, ROWS=6, COLS=10;
+const SLOW={f:1.5,sd:.09}, FAST={f:3.0,sd:.3};
+const hall=Clap.makeHall(N, SLOW.f, SLOW.sd, 11);
+let mode='auto', target=SLOW, cur={f:SLOW.f,sd:SLOW.sd}, K=1.6;
+const flash=new Float32Array(N), trace=[];
+let togetherFor=0, apartFor=0, phase='slow'; const marks=[]; const MAXT=1800;
+// seats in a gentle fan, like a small hall
+const seats=[];
+for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+  const a=(c-(COLS-1)/2)*0.085, rad=170+r*44;
+  seats.push({x:480+Math.sin(a)*rad*1.9, y:40+Math.cos(a)*rad-110+r*8});
+}
+const pitch=Array.from({length:N},(_,i)=>1600+((i*37)%23)*55);   // every pair of hands sounds a little different
+
+// ---------- sound ----------
+let ac=null, noiseBuf=null, bus=null;
+function initAudio(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const n=Math.floor(ac.sampleRate*.08); noiseBuf=ac.createBuffer(1,n,ac.sampleRate);
+  const d=noiseBuf.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,6);
+  const comp=ac.createDynamicsCompressor(); comp.threshold.value=-24; comp.ratio.value=6; comp.connect(ac.destination);
+  bus=ac.createGain(); bus.gain.value=.45; bus.connect(comp);
+}
+function clapSound(i,when){
+  if(!ac||ac.state!=='running') return;
+  const s=ac.createBufferSource(); s.buffer=noiseBuf; s.playbackRate.value=.85+((i*13)%10)/30;
+  const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=pitch[i]; f.Q.value=1.4;
+  const g=ac.createGain(); g.gain.value=.06; const p=ac.createStereoPanner(); p.pan.value=(seats[i].x-480)/520;
+  s.connect(f).connect(g).connect(p).connect(bus); s.start(when);
+}
+document.getElementById('sound').onclick=e=>{
+  if(!ac){ initAudio(); }
+  if(ac.state==='running'){ ac.suspend(); e.target.textContent='Listen'; }
+  else { ac.resume(); e.target.textContent='Sound off'; }
+};
+
+// ---------- controls ----------
+function setMode(m){ mode=m; for(const id of ['auto','slow','fast']) document.getElementById(id).setAttribute('aria-pressed',String(id===m));
+  if(m==='slow') target=SLOW; if(m==='fast') target=FAST; }
+for(const id of ['auto','slow','fast']) document.getElementById(id).onclick=()=>setMode(id);
+document.getElementById('k').oninput=e=>{ K=+e.target.value; };
+
+// ---------- the loop ----------
+let last=null;
+function frame(ts){
+  if(last===null) last=ts; let dt=Math.min(.05,(ts-last)/1000); last=ts;
+  // the hall decides: together for a while -> speed up; apart for a while -> slow down
+  if(mode==='auto'){
+    const r=trace.length?trace[trace.length-1]:0;
+    if(r>.8) togetherFor+=dt; else togetherFor=0;
+    if(r<.3) apartFor+=dt; else apartFor=0;
+    if(phase==='slow' && togetherFor>3.5){ phase='fast'; target=FAST; marks.push({i:trace.length,t:'speed up'}); }
+    if(phase==='fast' && apartFor>3.5){ phase='slow'; target=SLOW; marks.push({i:trace.length,t:'slow down'}); }
+  }
+  // tempos drift toward the target over a couple of seconds, as a crowd's would
+  cur.f+=(target.f-cur.f)*Math.min(1,dt*.6); cur.sd+=(target.sd-cur.sd)*Math.min(1,dt*.6);
+  Clap.setRates(hall,cur.f,cur.sd);
+  const sub=Math.ceil(dt/.004); let r=0;
+  for(let s=0;s<sub;s++) r=Clap.step(hall,K*2*Math.PI*.25,dt/sub,i=>{ flash[i]=1; clapSound(i, ac?ac.currentTime+.01:0); });
+  trace.push(r); if(trace.length>MAXT){ trace.shift(); for(const m of marks) m.i--; while(marks.length&&marks[0].i<0) marks.shift(); }
+  draw(r);
+  requestAnimationFrame(frame);
+}
+function draw(r){
+  cx.clearRect(0,0,cv.width,cv.height);
+  // stage
+  cx.fillStyle='#E9E4D8'; cx.beginPath(); cx.ellipse(480,40,250,44,0,0,Math.PI); cx.fill();
+  cx.fillStyle='#8E8679'; cx.font='16px Georgia'; cx.textAlign='center'; cx.fillText('stage',480,30);
+  for(let i=0;i<N;i++){
+    const s=seats[i], f=flash[i];
+    cx.fillStyle = f>.02 ? `rgba(210,69,43,${.25+.75*f})` : '#CFC9BC';
+    const sz=15+6*f;
+    cx.beginPath(); cx.roundRect(s.x-sz/2,s.y-sz/2,sz,sz,4); cx.fill();
+    flash[i]*=.82;
+  }
+  // trace
+  const y0=600, h=110, x0=40, w=880;
+  cx.strokeStyle='#DAD4C7'; cx.lineWidth=1; cx.beginPath(); cx.moveTo(x0,y0); cx.lineTo(x0+w,y0); cx.moveTo(x0,y0-h); cx.lineTo(x0+w,y0-h); cx.stroke();
+  cx.fillStyle='#6E685D'; cx.font='13px Segoe UI, Arial'; cx.textAlign='left';
+  cx.fillText('together',x0,y0-h-6); cx.fillText('apart',x0,y0+16);
+  cx.strokeStyle='#D2452B'; cx.lineWidth=2; cx.beginPath();
+  trace.forEach((v,i)=>{ const x=x0+w*i/MAXT, y=y0-h*v; i?cx.lineTo(x,y):cx.moveTo(x,y); }); cx.stroke();
+  cx.fillStyle='#26231F'; cx.font='12px Segoe UI, Arial';
+  for(const m of marks){ const x=x0+w*m.i/MAXT; cx.fillRect(x,y0-h,1,h); cx.fillText(m.t,x+4,y0-h+14); }
+  document.getElementById('readout').innerHTML=
+    `Pace: ${cur.f.toFixed(1)} claps a second<br>Spread: ±${cur.sd.toFixed(2)}<br>Together: ${(r*100).toFixed(0)}%`+
+    (mode==='auto'?`<br>The hall is ${phase==='slow'?'slowing down to find the beat':'speeding up for more noise'}.`:'');
+}
+requestAnimationFrame(frame);
+// a synchronous driver for checking without real time
+if(location.search.includes('test')) window.__hall={run(sec){ let r=0; for(let t=0;t<sec;t+=.004){ r=Clap.step(hall,K*2*Math.PI*.25,.004); } return r; }, setMode, hall, get phase(){return phase;}};
+})();
+</script>
+</body>
+</html>
