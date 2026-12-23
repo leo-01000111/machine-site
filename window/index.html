@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Against the window</title><meta name="description" content="A letter in two halves. Each sheet is chance. Hold them together against a window.">
+<style>
+@font-face{font-family:N;src:url(fonts/archivo-narrow-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:N;font-weight:700;src:url(fonts/archivo-narrow-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:N;src:url(fonts/archivo-narrow-latin-ext-400-normal.woff2);unicode-range:U+0100-024F}
+@font-face{font-family:N;font-weight:700;src:url(fonts/archivo-narrow-latin-ext-700-normal.woff2);unicode-range:U+0100-024F}
+*{box-sizing:border-box}
+body{margin:0;background:#5b3a4d;color:#ffeede;font:20px/1.5 N,"Arial Narrow",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:34px 24px 80px}
+h1{font-size:clamp(40px,7vw,84px);line-height:1;margin:0 0 22px;letter-spacing:-.01em}
+h1{margin-bottom:10px!important}.in{margin:0 0 20px;font-size:23px;max-width:44ch}
+#win{position:relative;height:min(74vh,660px);border:16px solid #fff7ea;background:linear-gradient(#ffd9a0,#ffeccb 55%,#fff6e4);overflow:hidden;touch-action:none;box-shadow:0 0 0 2px #3b2331,0 0 120px #ffcf8a66}
+#win::before,#win::after{content:"";position:absolute;background:#fff7ea}#win::before{left:50%;top:0;bottom:0;width:14px;margin-left:-7px}#win::after{top:50%;left:0;right:0;height:14px;margin-top:-7px}
+.sheet{position:absolute;z-index:2;width:min(46%,500px);aspect-ratio:80/54;padding:0;border:0;background:#ffffff5c;cursor:grab;mix-blend-mode:multiply;touch-action:none;box-shadow:0 1px 5px #5b3a4d55}
+.sheet:active{cursor:grabbing}.sheet canvas{position:absolute;inset:4.5% 3.1%;width:93.8%;height:91%;image-rendering:pixelated;pointer-events:none}
+:focus-visible{outline:3px solid #2456c9;outline-offset:3px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:18px 0 44px}
+label{display:block}textarea{display:block;font:inherit;width:min(420px,86vw);height:74px;padding:8px 10px;border:0;background:#fff7ea;color:#3b2331;resize:vertical;margin-top:4px}
+button.b{font:inherit;padding:9px 16px;background:none;border:2px solid #ffeede;color:inherit;cursor:pointer}button.b:hover{background:#ffeede;color:#5b3a4d}
+.txt{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 56px}.txt p{margin:0 0 .8em;max-width:56ch}h2{font-size:26px;margin:0 0 8px}
+#print{display:none}
+@media(max-width:640px){.sheet{width:74%}#win{height:62vh;border-width:10px}}
+@media print{@page{size:A4 landscape;margin:0}body{background:#fff;color:#000}main{display:none}#print{display:block}.pg{width:297mm;height:209mm;position:relative;break-after:page;overflow:hidden}.pg:last-child{break-after:auto}.pg svg{position:absolute;left:16.5mm;top:15mm;width:264mm;height:180mm}.pg p{position:absolute;left:16.5mm;bottom:3.5mm;margin:0;font-size:10pt}}
+</style></head><body><main>
+<h1>Against the window</h1><p class="in">A letter on two sheets of paper. Each sheet by itself is only chance. Drag one on top of the other.</p>
+<div id="win" aria-label="A window with two sheets of paper on it"><button class="sheet" id="a" aria-label="First sheet. Move it with the arrow keys."><canvas></canvas></button><button class="sheet" id="b" aria-label="Second sheet. Move it with the arrow keys."><canvas></canvas></button></div>
+<div class="bar"><button class="b" id="tog" type="button">Put them together</button><span id="say" role="status"></span></div>
+<div class="bar"><label>Your own letter, three or four short words<textarea id="msg" maxlength="26">you have
+the rest</textarea></label><button class="b" id="mk" type="button">Make two sheets</button><button class="b" id="p2" type="button">Print both</button><button class="b" id="pa" type="button">Print the first</button><button class="b" id="pb" type="button">Print the second</button><span id="warn" role="status"></span></div>
+<div class="txt"><div><h2>To send one</h2><p>Print the two sheets on plain paper. Keep one and give the other away, or post it. When you’re both in the same room, hold them together against a window by day and slide them until the corners meet.</p><p>Print both before you close the page. Both sheets are made afresh every time you press the button, and a new one never fits an old one.</p></div>
+<div><h2>What one sheet says</h2><p>Nothing. It isn’t that the letter is hard to find. Each little cell is a toss of a die, and the die doesn’t know whether that cell is part of a word. So a sheet on its own fits every letter of that size equally well.</p><p>Moni Naor and Adi Shamir described this in 1994. The page does its work here in your browser and sends nothing anywhere.</p></div></div>
+</main><div id="print"></div>
+<script src="share.js"></script>
+<script>
+(function(){
+const W=80,H=54,$=i=>document.getElementById(i),win=$('win'),A=$('a'),B=$('b');let sheets=null,msg=null;
+const rand=n=>{const u=new Uint8Array(1);do crypto.getRandomValues(u);while(u[0]>=252);return u[0]%n};
+let thin=false;
+function bits(text){thin=false; // the words, as large as they fit, one cell per dot
+  const k=8,c=document.createElement('canvas');c.width=W*k;c.height=H*k;const g=c.getContext('2d',{willReadFrequently:true}),lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  const grid=Array.from({length:H},()=>new Uint8Array(W));if(!lines.length)return grid;
+  // every line is stretched to fill its share of the sheet: the letters have to be as large as they can
+  g.font='700 100px N, "Arial Narrow", Arial, sans-serif';g.textAlign='left';g.textBaseline='alphabetic';g.letterSpacing='5px';const n=lines.length,row=(H-3)*k/n;
+  lines.forEach((l,i)=>{const m=g.measureText(l),up=m.actualBoundingBoxAscent,dn=m.actualBoundingBoxDescent;let sy=(row-2*k)/(up+dn),sx=(W-5)*k/m.width;sx=Math.min(sx,sy*1.5);if((m.width*sx/k)/l.length<5.6)thin=true;sy=Math.min(sy,sx*2.4);
+    g.setTransform(sx,0,0,sy,(W*k-(m.width-5)*sx)/2,1.5*k+row*(i+.5)+(up-dn)/2*sy);g.fillText(l,0,0)});g.setTransform(1,0,0,1,0,0);
+  const d=g.getImageData(0,0,W*k,H*k).data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0;for(let j=0;j<k;j++)for(let i=0;i<k;i++)s+=d[((y*k+j)*W*k+x*k+i)*4+3];grid[y][x]=s/(k*k*255)>.52?1:0}
+  return grid}
+function wrap(t){t=t.replace(/\r/g,'');if(t.includes('\n')||t.length<=11)return t;const w=t.split(/\s+/),n=t.length>12?3:2,L=[];let cur='';for(const x of w){if(cur&&(cur+' '+x).length>t.length/n+2&&L.length<n-1){L.push(cur);cur=x}else cur=cur?cur+' '+x:x}L.push(cur);return L.join('\n')}
+function paint(btn,m){const c=btn.firstChild;c.width=2*W;c.height=2*H;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle='#33202b';m.forEach((r,y)=>r.forEach((v,x)=>{if(v)g.fillRect(x,y,1,1)}))}
+function make(){msg=bits(wrap($('msg').value));sheets=SHARE.split(msg,rand);paint(A,sheets[0]);paint(B,sheets[1])}
+const pos={a:[0,0],b:[0,0]};let joined=false;
+function put(k,x,y,ease){const e=k==='a'?A:B;pos[k]=[Math.max(-e.offsetWidth*.5,Math.min(win.clientWidth-e.offsetWidth*.5,x)),Math.max(-20,Math.min(win.clientHeight-e.offsetHeight*.4,y))];e.style.transition=ease?'transform .9s cubic-bezier(.4,0,.2,1)':'';e.style.transform='translate('+pos[k][0]+'px,'+pos[k][1]+'px)';state()}
+function state(){const d=Math.hypot(pos.a[0]-pos.b[0],pos.a[1]-pos.b[1]);joined=d<.5;$('tog').textContent=joined?'Take them apart':'Put them together';$('say').textContent=joined?'Step back a little if you can’t read it.':''}
+function apart(ease){const w=win.clientWidth,h=win.clientHeight,sw=A.offsetWidth,sh=A.offsetHeight,wide=w>sw*2;put('a',wide?w*.25-sw/2:w*.05,h*.07,ease);put('b',wide?w*.75-sw/2:w*.95-sw,h*.93-sh,ease)}
+function together(ease){const x=(win.clientWidth-A.offsetWidth)/2,y=(win.clientHeight-A.offsetHeight)/2;put('a',x,y,ease);put('b',x,y,ease)}
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;A.style.left=A.style.top=B.style.left=B.style.top=0;
+[['a',A],['b',B]].forEach(([k,e])=>{let s=null;e.addEventListener('pointerdown',v=>{e.setPointerCapture(v.pointerId);s=[v.clientX-pos[k][0],v.clientY-pos[k][1]];A.style.zIndex=B.style.zIndex=2;e.style.zIndex=3});
+ e.addEventListener('pointermove',v=>{if(!s)return;let x=v.clientX-s[0],y=v.clientY-s[1];const o=pos[k==='a'?'b':'a'];if(Math.hypot(x-o[0],y-o[1])<7){x=o[0];y=o[1]}put(k,x,y)});
+ ['pointerup','pointercancel'].forEach(n=>e.addEventListener(n,()=>s=null));
+ e.addEventListener('keydown',v=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[v.key];if(!d)return;v.preventDefault();const q=v.shiftKey?1:16,o=pos[k==='a'?'b':'a'];let x=pos[k][0]+d[0]*q,y=pos[k][1]+d[1]*q;if(!v.shiftKey&&Math.hypot(x-o[0],y-o[1])<12){x=o[0];y=o[1]}put(k,x,y)})});
+$('tog').onclick=()=>joined?apart(!calm):together(!calm);$('mk').onclick=()=>{make();if(joined)apart(!calm);$('warn').textContent=thin?'Those letters are too thin to read. Try fewer or shorter words.':'';if(!thin)win.scrollIntoView({behavior:calm?'auto':'smooth',block:'center'})};addEventListener('resize',()=>joined?together():apart());
+function svg(m){let d='';m.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]){let e=x;while(e<r.length&&r[e])e++;d+='M'+x+' '+y+'H'+e+'V'+(y+1)+'H'+x+'Z';x=e}});const c=[[0,0,1,1],[2*W,0,-1,1],[0,2*H,1,-1],[2*W,2*H,-1,-1]].map(([x,y,a,b])=>'M'+(x-3*a)+' '+(y-1.5*b)+'h'+2*a+'M'+(x-1.5*a)+' '+(y-3*b)+'v'+2*b).join('');return '<svg viewBox="-3 -3 '+(2*W+6)+' '+(2*H+6)+'"><path d="'+d+'"/><path d="'+c+'" stroke="#000" stroke-width=".4" fill="none"/></svg>'}
+function print_(which){$('print').innerHTML=which.map(i=>'<div class="pg">'+svg(sheets[i])+'<p>'+(i?'Second':'First')+' sheet of two. Hold it against a window, on top of the other one.</p></div>').join('');window.print()}
+$('p2').onclick=()=>print_([0,1]);$('pa').onclick=()=>print_([0]);$('pb').onclick=()=>print_([1]);
+Promise.all([document.fonts.load('700 40px N'),document.fonts.load('400 40px N')]).finally(()=>{make();apart()});make();apart();
+window.WINDOW={get sheets(){return sheets},get msg(){return msg},svg};
+})();
+</script></body></html>

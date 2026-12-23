@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Out of order, the booklet</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1d2440;color:#fff3d6;font:18px/1.45 Futura,"Century Gothic","Trebuchet MS",sans-serif}
+.how{max-width:760px;margin:0 auto;padding:36px 22px 8px}.how h1{font-weight:400;font-size:38px;line-height:1.1;margin:0 0 14px}.how p{margin:0 0 .8em}
+button{font:inherit;color:inherit;background:none;border:2px solid;padding:8px 18px;cursor:pointer}button:hover{background:#fff3d6;color:#1d2440}a{color:inherit}:focus-visible{outline:3px solid #f3d64a;outline-offset:3px}
+#pp{padding:22px;display:grid;gap:22px;justify-items:center}
+.sp{width:297mm;height:210mm;background:#fff;color:#1d2440;display:grid;grid-template-columns:1fr 1fr;max-width:100%}
+@media screen{.sp{zoom:.62}}
+.pg{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}.pg svg{width:132mm;height:132mm;display:block}
+.pg i{position:absolute;bottom:9mm;font-style:normal;font-size:10pt}
+.cover{background:#c96f55;color:#fff3d6;flex-direction:column;gap:16mm}.cover svg{width:78mm;height:86mm}.cover b{font-weight:400;font-size:34pt;line-height:1}
+.back{background:#c96f55}
+@media print{@page{size:A4 landscape;margin:0}body{background:#fff}.how{display:none}#pp{display:block;padding:0}.sp{max-width:none;break-after:page;height:209.5mm}.sp:last-child{break-after:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body>
+<div class="how"><h1>Out of order, the booklet</h1>
+<p>Five sheets of A4 make a booklet of twenty pages. Print on both sides, landscape, and choose “flip on short edge”. Keep the sheets in the order they come out, fold the pile in half, and put two staples in the fold.</p>
+<p>Try the first two pages on one sheet to check the flip: with the cover facing you, the inside of the cover should be the right way up.</p>
+<p><button type="button" onclick="print()">Print the booklet</button> &nbsp; <a href="index.html">Read it on the screen</a></p></div>
+<div id="pp"></div>
+<script src="draw.js"></script><script src="story.js"></script>
+<script>
+(function(){
+// 20 pages: 1 cover, 2 empty, 3 to 19 the pictures, 20 the back
+const N=20,page=n=>{if(n===1)return '<div class="pg cover"><svg viewBox="-17 -21 34 42" aria-hidden="true"><path d="M-9 -9L0 -18L9 -9" fill="none" stroke="#1d2440" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="-14" y="-9" width="28" height="28" rx="1" fill="#fff" stroke="#1d2440" stroke-width="1.6"/><rect x="-6" y="-4" width="12" height="18" fill="none" stroke="#1d2440" stroke-width="1.4"/><path d="M0 -4V14" stroke="#1d2440" stroke-width="1.2"/><path d="M-10 15L10 -5" stroke="#e4573d" stroke-width="3.2" stroke-linecap="round"/></svg><b>Out of order</b></div>';
+  if(n===2)return '<div class="pg"></div>';if(n===N)return '<div class="pg back"></div>';return '<div class="pg">'+LIFT.plate(STORY[n-3])+'<i>'+(n-2)+'</i></div>'};
+const sides=[];for(let i=0;i<N/4;i++){sides.push([N-2*i,1+2*i],[2+2*i,N-1-2*i])}
+document.getElementById('pp').innerHTML=sides.map(([l,r])=>'<div class="sp">'+page(l)+page(r)+'</div>').join('');
+window.SIDES=sides;
+})();
+</script></body></html>
