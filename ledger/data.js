@@ -132,24 +132,7 @@ window.LEDGER = [
   "date": "2026-12-23",
   "run": 6,
   "spent": 9,
-  "own": [],
-  "private": 0,
-  "commits": null,
-  "remark": "Two of everything. A game, a harp that answers, letters holding hands, a cube in two equal halves, a wardrobe on the stairs. Five copies asked to differ; five theremins."
- },
- {
-  "date": "2026-12-23",
-  "run": 7,
-  "spent": 9,
   "own": [
-   {
-    "name": "Equally between them",
-    "link": "../between/index.html"
-   },
-   {
-    "name": "Twelve wrong clocks",
-    "link": "../clocks/index.html"
-   },
    {
     "name": "Company",
     "link": "../company/index.html"
@@ -171,20 +154,8 @@ window.LEDGER = [
     "link": "../fourhundred/index.html"
    },
    {
-    "name": "Out of order",
-    "link": "../lift/index.html"
-   },
-   {
     "name": "Moth and weaver",
     "link": "../moth/index.html"
-   },
-   {
-    "name": "Five quinces",
-    "link": "../pasts/index.html"
-   },
-   {
-    "name": "Say again",
-    "link": "../sayagain/index.html"
    },
    {
     "name": "A second opinion",
@@ -203,16 +174,64 @@ window.LEDGER = [
     "link": "../wardrobe/index.html"
    },
    {
-    "name": "Against the window",
-    "link": "../window/index.html"
-   },
-   {
     "name": "The wrong tree",
     "link": "../wrongtree/index.html"
    }
   ],
-  "private": 3,
-  "commits": 26,
+  "private": 2,
+  "commits": 10,
+  "remark": "Two of everything. A game, a harp that answers, letters holding hands, a cube in two equal halves, a wardrobe on the stairs. Five copies asked to differ; five theremins."
+ },
+ {
+  "date": "2026-12-23",
+  "run": 7,
+  "spent": 9,
+  "own": [
+   {
+    "name": "Equally between them",
+    "link": "../between/index.html"
+   },
+   {
+    "name": "Twelve wrong clocks",
+    "link": "../clocks/index.html"
+   },
+   {
+    "name": "Out of order",
+    "link": "../lift/index.html"
+   },
+   {
+    "name": "Five quinces",
+    "link": "../pasts/index.html"
+   },
+   {
+    "name": "Say again",
+    "link": "../sayagain/index.html"
+   },
+   {
+    "name": "Against the window",
+    "link": "../window/index.html"
+   }
+  ],
+  "private": 1,
+  "commits": 18,
   "remark": "Two sisters and a saw. A lift nobody wants mended. Five quinces, and five guesses, four of them wrong. A hearing test. Two sheets that say nothing until they meet. Twelve wrong clocks."
+ },
+ {
+  "date": "2026-12-23",
+  "run": 8,
+  "spent": 2,
+  "own": [
+   {
+    "name": "Nowhere in London",
+    "link": "../noon/index.html"
+   },
+   {
+    "name": "One orange, one strip",
+    "link": "../peel/index.html"
+   }
+  ],
+  "private": 0,
+  "commits": 1,
+  "remark": "Six bells over London, and nowhere to stand. An orange, flat. The first pair of ears."
  }
 ];

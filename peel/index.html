@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One orange, one strip</title><meta name="description" content="Peel an orange in a single ribbon, lay it flat, and hold it against this sheet.">
+<style>
+@font-face{font-family:Shr;src:url(fonts/shrikhand-latin-400-normal.woff2)}@font-face{font-family:Wrk;src:url(fonts/work-sans-latin-500-normal.woff2)}
+:root{--sky:#123a8c;--night:#0b2664;--skin:#ff8a1f;--pith:#fff1d6}
+*{box-sizing:border-box}body{margin:0;background:var(--sky);color:var(--pith);font:500 18px/1.5 Wrk,Verdana,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:34px 28px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,44%);grid-template-rows:auto 1fr;gap:0 56px;align-items:start}
+h1{font:400 clamp(46px,7vw,92px)/.95 Shr,Georgia,serif;margin:0 0 18px;color:var(--skin)}
+p{margin:0 0 16px;max-width:52ch}ol{padding-left:1.3em;margin:0 0 22px;max-width:52ch}li{margin-bottom:9px}li::marker{font-family:Shr,serif;color:var(--skin)}
+h2{font:400 27px/1.15 Shr,Georgia,serif;margin:28px 0 8px;color:var(--skin)}
+label{display:grid;grid-template-columns:9.5em 1fr 4.6em;gap:12px;align-items:center;max-width:470px;padding:5px 0}input{accent-color:var(--skin);width:100%;min-width:0}output{text-align:right;font-variant-numeric:tabular-nums}
+button{font:400 22px/1 Shr,Georgia,serif;background:var(--skin);color:var(--night);border:0;padding:15px 26px 14px;margin:14px 0 8px;cursor:pointer}button:hover{background:#ffa64f}button:disabled{background:#5871a8;color:var(--night);cursor:not-allowed}
+:focus-visible{outline:3px solid var(--pith);outline-offset:3px}
+#fig{display:block;width:100%;height:auto;max-height:920px;grid-column:2;grid-row:1/span 2}.how{grid-column:1}.fine{font-size:15px;margin-top:22px}
+.under{stroke:var(--night);opacity:.5}#sheet{display:none}
+@media(max-width:820px){main{grid-template-columns:1fr;padding:24px 18px 40px}#fig{max-height:78vh;margin:14px 0 26px}#fig,.how{grid-column:1;grid-row:auto}label{grid-template-columns:8em 1fr 4em}}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}main{display:none}#sheet{display:block;width:210mm;height:297mm}}
+</style></head><body><main>
+<div>
+<h1>One orange, one strip</h1>
+<p>If you peel an orange in a single ribbon of even width and press it flat, it doesn’t make a circle or a straight line. It makes an S with a curl at each end, and its size and shape depend only on the orange and the width of the ribbon. Here is how to check. I haven’t tried it on a real orange yet.</p>
+<label for="d"><span>Across the fruit</span><input type="range" id="d" min="55" max="82" value="74"><output id="dv"></output></label>
+<label for="w"><span>Ribbon width</span><input type="range" id="w" min="10" max="24" value="16"><output id="wv"></output></label>
+<p id="say" role="status" style="min-height:4.5em"></p>
+</div>
+<svg id="fig" role="img"></svg>
+<div class="how"><ol>
+<li>Wrap a strip of paper round the widest part of the orange. Divide that length by 3.14 and set it above.</li>
+<li>Print the sheet twice, at 100 %. On both, cut along the long dashed line and throw away the part below it. Turn one copy upside down and tape the two together, cross on cross. That’s the S.</li>
+<li>Cut out the gauge, the small paper strip on the sheet. It’s as wide as your ribbon, <span class="ww"></span> mm, and it bends round the fruit.</li>
+<li>Cut a cap off the top, <span class="ww"></span> mm across. Lay the gauge against the cut edge and score along its other side, through the skin only. Keep sliding it round, always against the last cut. On the side facing you the line should run downhill to the left, as in the picture. The other way gives the mirror image.</li>
+<li>Stop when all that’s left at the bottom is a cap the same size as the first.</li>
+<li>Lift the ribbon off with your thumb. Go slowly near the ends, where it’s tightest.</li>
+<li>Lay it on the S with the white side down, and press it flat without pulling.</li>
+</ol>
+<button id="print">Print the sheet</button>
+<h2>Why an S</h2>
+<p>Round the middle of the orange the ribbon runs nearly straight. The closer it gets to the top, the smaller the circle it follows and the harder it bends. Past the middle it bends the other way. Laid flat, the bend stays in the ribbon, so it curls up one way, runs through the middle, and curls up the other.</p>
+<p>On the fruit each turn touches the next. On the table they come apart, and the ribbon has room to lie flat without crossing itself.</p>
+<p class="fine">Laurent Bartholdi and André Henriques wrote about this in 2012, in “Orange Peels and Fresnel Integrals”: the thinner the ribbon, the closer the S comes to an Euler spiral, a curve also used to ease railway lines into bends. A ribbon this wide curls in tighter at the ends than that. The sheet assumes a perfectly round orange and a steady hand, and yours will have neither.</p>
+</div>
+</main>
+<svg id="sheet" viewBox="0 0 210 297" aria-hidden="true"></svg>
+<script src="peel.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), f = v => v.toFixed(2), path = p => 'M' + p.map(q => f(q[0]) + ' ' + f(-q[1])).join('L');
+const thin = (a, k) => a.filter((_, i) => i % k === 0 || i === a.length - 1);
+/* the fruit seen from the front, a little from above, with the cut line running round it */
+function fruit(R, w, cx, cy) {
+  const Z = PEEL.top(R, w), turnsAt = z => { let t = 0; const n = 400; for (let i = 0; i < n; i++) { const u = -Z + (z + Z) * (i + .5) / n; t += (z + Z) / n * R / (w * Math.sqrt(R * R - u * u)); } return t; };
+  const tilt = .42, segs = []; let cur = [];
+  for (let k = 0, N = 900; k <= N; k++) { const z = -Z + 2 * Z * k / N, r = Math.sqrt(R * R - z * z), a = 2 * Math.PI * turnsAt(z), x = r * Math.cos(a), y = r * Math.sin(a), d = y * Math.cos(tilt) + z * Math.sin(tilt), v = z * Math.cos(tilt) - y * Math.sin(tilt);
+    if (d > 0) cur.push([cx - x, -(cy - v)]);   // minus: seen from outside, the line must climb to the right, or the S comes out mirrored
+    else if (cur.length) { segs.push(cur); cur = []; } }
+  if (cur.length) segs.push(cur);
+  return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#ff8a1f"/><path d="${segs.map(path).join('')}" fill="none" stroke="#0b2664" stroke-width="1.5" stroke-linecap="round"/>`;
+}
+function draw() {
+  const D = +$('d').value, R = D / 2, w = +$('w').value, c = PEEL.laid(R, w, .5), half = Math.floor(c.pts.length / 2);
+  $('dv').textContent = D + ' mm'; $('wv').textContent = w + ' mm'; document.querySelectorAll('.ww').forEach(e => e.textContent = w);
+  const ribbon = [...thin(c.a, 3), ...thin(c.b, 3).reverse()], pad = 9, X0 = c.box[0] - pad, Y0 = -c.box[3] - pad;
+  // the fruit sits in the free corner beside the S, at the same scale
+  let spot = null; const pts = thin(c.pts, 8); for (let y = -c.box[3] + R; y <= -c.box[2] - R; y += 4) for (const x of [c.box[1] - R, c.box[0] + R]) { const m = Math.min(...pts.map(p => Math.hypot(p[0] - x, -p[1] - y))) - R - w / 2; if (!spot || m > spot.m) spot = { m, x, y }; }
+  let W = c.w + 2 * pad, x0 = X0; if (spot.m < 5) { const extra = 5 - spot.m + 2; W += extra; if (spot.x < (c.box[0] + c.box[1]) / 2) { x0 -= extra; spot.x -= extra; } else spot.x += extra; }
+  $('fig').setAttribute('viewBox', `${f(x0)} ${f(Y0)} ${f(W)} ${f(c.h + 2 * pad)}`);
+  $('fig').setAttribute('aria-label', `The flat ribbon, an S ${(c.h / 10).toFixed(0)} centimetres long with a curl at each end, beside the orange it came from.`);
+  $('fig').innerHTML = `<path d="${path(ribbon)}Z" fill="#fff1d6" stroke="#fff1d6" stroke-width="3" stroke-linejoin="round"/><path d="${path(ribbon)}Z" fill="#ff8a1f"/>` + fruit(R, w, spot.x, spot.y);
+  // one half, full size, for A4
+  const more = half - Math.round(14 / c.step), a = c.a.slice(more), b = c.b.slice(more), all = [...a, ...b], xs = all.map(p => p[0]), ys = all.map(p => -p[1]), x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys), fits = x2 - x1 <= 196 && y2 - y1 <= 262;
+  const tx = 105 - (x1 + x2) / 2, ty = 26 + (262 - (y2 - y1)) / 2 - y1;
+  // the gauge: a paper strip as wide as the ribbon, wherever the sheet has most room for it
+  const G = 90, mid = c.pts.slice(more).map(p => [p[0] + tx, -p[1] + ty]).filter((_, i) => i % 6 === 0); let g = null;
+  for (let gx = 6; gx <= 204 - w; gx += 3) for (let gy = 32; gy <= 288 - G; gy += 4) { if (gy < ty && gy + G > ty) continue; const m = Math.min(...mid.map(([x, y]) => Math.hypot(Math.max(gx - x, 0, x - gx - w), Math.max(gy - y, 0, y - gy - G)))) - w / 2; if (!g || m > g.m) g = { m, x: gx, y: gy }; }
+  $('print').disabled = !fits;
+  $('say').textContent = `The ribbon comes out ${(PEEL.length(R, w) / 10).toFixed(0)} cm long. Flat, the S measures ${(c.h / 10).toFixed(0)} by ${(c.w / 10).toFixed(0)} cm.` + (fits ? '' : ' Half of that is too big for a sheet of A4, so print a smaller fruit or a wider ribbon.');
+  $('sheet').innerHTML = `<g transform="translate(${f(tx)} ${f(ty)})" fill="none" stroke="#000"><path d="${path([...a, ...b.slice().reverse()])}Z" fill="#fff0de" stroke-width=".35"/><path d="${path(c.pts.slice(more))}" stroke-width=".2" stroke-dasharray="2 2"/><path d="M-5 0H5M0 -5V5" stroke-width=".5"/><path d="M-300 0H300" stroke-width=".25" stroke-dasharray="6 2"/></g>
+<rect x="${g.x}" y="${g.y}" width="${w}" height="${G}" fill="none" stroke="#000" stroke-width=".3"/><text transform="translate(${g.x + w / 2 + 1.2} ${g.y + G / 2}) rotate(-90)" text-anchor="middle" font-family="Wrk,Verdana,sans-serif" font-size="3.6">gauge: ${w} mm wide, cut me out</text>
+<g font-family="Wrk,Verdana,sans-serif" font-size="3.6"><text x="8" y="11">Half an orange peel. Fruit ${D} mm across, ribbon ${w} mm.</text><text x="8" y="26">Print two at 100 %, cut along the long dashed line, turn one round, join the crosses.</text><path d="M8 18H108M8 16V20M108 16V20" stroke="#000" stroke-width=".3" fill="none"/><text x="111" y="19.2">should measure 100 mm</text></g>`;
+  window.SHEET = { fits, gauge: g.m, w: x2 - x1, h: y2 - y1, top: y1 + ty, bottom: y2 + ty, left: x1 + tx, right: x2 + tx };
+}
+$('d').oninput = $('w').oninput = draw; $('print').onclick = () => window.print(); draw();
+})();
+</script></body></html>

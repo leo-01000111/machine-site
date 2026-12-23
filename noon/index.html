@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nowhere in London</title>
+<meta name="description" content="Six church bells strike noon together. Is there anywhere you would hear them in the order of the rhyme?">
+<style>
+@font-face{font-family:Cap;src:url(fonts/caprasimo-latin-400-normal.woff2)}
+@font-face{font-family:Ins;font-weight:400;src:url(fonts/instrument-sans-latin-400-normal.woff2)}
+@font-face{font-family:Ins;font-weight:600;src:url(fonts/instrument-sans-latin-600-normal.woff2)}
+:root{--lemon:#ffe14a;--pale:#fff3ae;--orange:#ff7a1a;--deep:#c23a00;--leaf:#0b4a38}
+*{box-sizing:border-box}
+body{margin:0;background:var(--lemon);color:var(--leaf);font:400 18px/1.5 Ins,Verdana,sans-serif}
+main{max-width:1400px;margin:0 auto;padding:30px 28px 70px}
+h1{font:400 clamp(42px,7.4vw,104px)/.95 Cap,Georgia,serif;margin:0;letter-spacing:-.01em}
+.lead{font-size:clamp(18px,1.6vw,22px);max-width:44ch;margin:16px 0 22px;text-wrap:pretty}
+.map{position:relative;background:var(--pale);border:3px solid var(--leaf);touch-action:pan-y}
+.map svg{display:block;width:100%;height:auto;cursor:crosshair}
+.river{fill:none;stroke:#fff;stroke-width:210;stroke-linejoin:round}
+.cut{stroke:var(--leaf);stroke-width:7;opacity:.17}
+.ring{fill:none;stroke:var(--orange);stroke-width:26}
+.half{fill:var(--orange);opacity:0;transition:opacity .4s}.proof .half{opacity:.3}
+.proof .cut{opacity:0}.edge{stroke:var(--deep);stroke-width:14;opacity:0}.proof .edge{opacity:1}
+.ch path{fill:var(--leaf)}.ch text{font:600 128px Ins,Verdana,sans-serif;fill:var(--leaf);paint-order:stroke;stroke:var(--pale);stroke-width:34;stroke-linejoin:round}
+.ch .late{font-weight:400;font-size:108px;fill:var(--deep)}
+.ch.hit path{fill:var(--orange)}
+#me circle{fill:var(--deep);stroke:#fff;stroke-width:26}#me text{font:400 150px Cap,Georgia,serif;fill:var(--deep);paint-order:stroke;stroke:var(--pale);stroke-width:36}
+#me{cursor:grab}#me:focus{outline:none}#me:focus-visible circle{stroke:var(--leaf);stroke-width:44}
+.rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;align-items:center;font-weight:600}.rows p{margin:0}
+.rows ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.rows li{border:3px solid var(--leaf);padding:7px 10px;line-height:1.15;display:flex;align-items:center}#want li{border-color:transparent;padding-block:0}
+#got li.right{background:var(--leaf);color:var(--lemon)}#got li.now{background:var(--orange);border-color:var(--orange);color:#2b1000}
+.count{font:400 420px Cap,Georgia,serif;fill:var(--deep);opacity:0;text-anchor:middle}.proof .count{opacity:.6}
+.bar{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+button{font:600 17px/1.2 Ins,Verdana,sans-serif;color:var(--leaf);background:transparent;border:3px solid var(--leaf);padding:12px 18px;cursor:pointer;border-radius:0}
+button:hover{background:var(--pale)}button[aria-pressed=true]{background:var(--leaf);color:var(--lemon)}
+#strike{background:var(--orange);font:400 23px/1 Cap,Georgia,serif;padding:13px 24px;color:#2b1000}#strike:hover{background:#ff9240}
+:focus-visible{outline:4px solid var(--deep);outline-offset:3px}
+.two{margin-top:26px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 56px;align-items:start}
+h2{font:400 30px/1.1 Cap,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.cap{margin:0}#tune{display:block;width:100%;height:auto}
+#tune .ax{stroke:var(--leaf);stroke-width:2}#tune text{font:400 17px Ins,Verdana,sans-serif;fill:var(--leaf)}
+#tune .n rect{fill:var(--leaf)}#tune .n.now rect{fill:var(--deep)}#tune .n text{font-weight:600}
+#tune polyline{fill:none;stroke:var(--orange);stroke-width:5}
+#said{min-height:6em;margin:0 0 14px;max-width:46ch}
+fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:600;padding:0}label{display:block;padding:5px 0;cursor:pointer}input{accent-color:var(--deep);width:18px;height:18px;vertical-align:-3px;margin:0 8px 0 0}
+.why{max-width:66ch;margin-top:44px}.why p{margin:0 0 16px}.fine{font-size:15px;max-width:76ch;border-top:3px solid var(--leaf);padding-top:16px;margin-top:36px}
+@media(max-width:820px){main{padding:22px 16px 50px}.two{grid-template-columns:1fr}.ch text{font-size:210px;stroke-width:50px}.ch .late{font-size:190px}#me text{font-size:240px}#tune text{font-size:26px}.rows{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto auto;gap:4px 10px}.rows ol{grid-template-columns:1fr;gap:4px}.rows li,#want li{font-size:15px;padding:3px 9px;border-width:2px}.ch .late{display:none}.bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{padding:10px 8px;font-size:16px}.count{font-size:560px}}
+@media(prefers-reduced-motion:reduce){.half{transition:none}}
+</style></head><body><main>
+<h1>Nowhere in London</h1>
+<p class="lead">Six churches strike noon at the same instant. Sound is slow, so the nearest bell reaches you first. Where would you have to stand to hear them in the order of <i>Oranges and Lemons</i>?</p>
+<div class="rows"><p>The rhyme</p><ol id="want"></ol><p>You hear</p><ol id="got"></ol></div>
+<div class="bar"><button id="strike">Strike noon</button><button id="near">Closest I can get</button><button id="cheat" aria-pressed="false">Let the clocks be wrong</button><button id="walk">Ring a walk</button><button id="proof" aria-pressed="false">Show me why not</button></div>
+<div class="map"><svg id="map" role="group" aria-label="Map of six London churches and the place where you are standing"></svg></div>
+<div class="two">
+<section><h2 id="head">From where you stand</h2><p class="cap" id="cap">When each bell arrives. For the rhyme, the squares would run down like stairs.</p><svg id="tune" viewBox="0 0 800 330" role="img"></svg></section>
+<section><p id="said" role="status"></p>
+<fieldset id="cl"><legend>Which St Clement’s?</legend><label><input type="radio" name="c" value="eastcheap" checked>St Clement Eastcheap</label><label><input type="radio" name="c" value="danes">St Clement Danes, in the Strand</label></fieldset>
+<fieldset id="ma"><legend>Which St Martin’s?</legend><label><input type="radio" name="m" value="orgar" checked>St Martin Orgar, pulled down in 1820</label><label><input type="radio" name="m" value="fields">St Martin-in-the-Fields</label></fieldset></section>
+</div>
+<div class="why">
+<h2>The last four lines can’t agree</h2>
+<p>People still argue about which St Clement’s and which St Martin’s the rhyme means. For this question it doesn’t matter, and you can switch them above to check. The trouble is in the last four lines: Old Bailey, Shoreditch, Stepney, Bow.</p>
+<p>To hear Old Bailey before Shoreditch you have to stand on Old Bailey’s side of the line halfway between them. Shoreditch before Stepney puts you on one side of a second line, and Stepney before Bow on one side of a third. Any two of these are easy. All three together leave no ground at all, however far out you walk.</p>
+<h2>Walking is ringing</h2>
+<p>Each pale line on the map is halfway between two churches. Step across one and two bells next to each other in the order change places. English bell-ringers work under the same rule: from one row to the next, a bell may only swap with its neighbour. So a walk through a city, with noon struck again at every step, is a piece of ringing.</p>
+<p>Six bells can be put in 720 orders. On flat ground six churches in general positions allow 101 of them, some only from miles outside this map. The other 619 are never heard, and the rhyme is one of those.</p>
+<h2>Unless the clocks are wrong</h2>
+<p>The rhyme does come out if the clocks are allowed to disagree. With the two churches by London Bridge, <span id="err">1.7</span> seconds either way is enough, with a clear gap between the bells. The rhyme was in print by about 1744, though an early version names other churches. Parish clocks then were wrong by far more than that. It would have taken the right six mistakes at the same noon, and somebody standing about where Spitalfields is, listening.</p>
+<p class="fine">The church positions are the ones printed on Wikipedia, and the result survives moving each of the last four by up to 60 metres. Old Bailey’s bell is St Sepulchre’s, across the road. Sound travels at 340 m/s here, with no wind, hills, buildings or traffic. The river is only a sketch. The notes aren’t the churches’ own: they run down a scale in the order of the rhyme, so the right answer would sound like six steps down. On a perfectly round Earth the last four lines would come out in order near the far side of the world, some sixteen hours after noon, but the whole rhyme still wouldn’t.</p>
+</div>
+</main>
+<script src="bells.js"></script>
+<script>
+(() => {
+'use strict';
+const B = BELLS, $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg', M = B.MAP;
+const el = (p, n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; p.append(e); return e; };
+const map = $('map'), W = M.x1 - M.x0, H = M.y1 - M.y0, sx = x => x - M.x0, sy = y => M.y1 - y;
+const narrow = matchMedia('(max-width:820px)'), frame = () => map.setAttribute('viewBox', narrow.matches ? `0 -1000 ${W} ${H + 2100}` : `0 0 ${W} ${H}`); frame(); narrow.addEventListener('change', frame);
+const NAMES = ["St Clement's", "St Martin's", 'Old Bailey', 'Shoreditch', 'Stepney', 'Bow'].map(s => s.replace("'", '’'));
+const HZ = [493.88, 440, 392, 369.99, 329.63, 293.66];
+let bells, off = null, me = [-1500, 900], heard = new Set(), total = 0, ring = null, ac = null, lastOrder = '';
+const river = [[-.1262,51.485],[-.1235,51.495],[-.1222,51.5008],[-.1205,51.5055],[-.1165,51.5088],[-.1105,51.5098],[-.104,51.5096],[-.0985,51.5094],[-.094,51.5087],[-.0875,51.5078],[-.0815,51.5066],[-.0755,51.5054],[-.069,51.5035],[-.061,51.5018],[-.055,51.5028],[-.05,51.5055],[-.044,51.5078],[-.0375,51.5085],[-.0315,51.506],[-.0285,51.502],[-.027,51.495],[-.025,51.485]].map(([o, a]) => B.xy(a, o)).map(([x, y]) => [sx(x), sy(y)]);
+let rd = `M${river[0]}`; for (let i = 1; i < river.length - 1; i++) rd += `Q${river[i]} ${(river[i][0] + river[i + 1][0]) / 2},${(river[i][1] + river[i + 1][1]) / 2}`; rd += `L${river.at(-1)}`;
+/* the line halfway between two churches, long enough to leave the map; and the half-plane on a's side */
+const half = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d), n = [d[0] / L, d[1] / L], u = [-n[1], n[0]], q = 2e4;
+  const p1 = [m[0] + u[0] * q, m[1] + u[1] * q], p2 = [m[0] - u[0] * q, m[1] - u[1] * q]; return { line: [p1, p2], poly: [p1, p2, [p2[0] - n[0] * q * 2, p2[1] - n[1] * q * 2], [p1[0] - n[0] * q * 2, p1[1] - n[1] * q * 2]] }; };
+const S = p => `${sx(p[0]).toFixed(0)},${sy(p[1]).toFixed(0)}`;
+let gRing, gCh, gMe;
+function draw() {
+  map.replaceChildren();
+  el(map, 'path', { d: rd, class: 'river' });
+  for (const [a, b] of B.DEMANDS) { const h = half(B.PLACE[a].at, B.PLACE[b].at); el(map, 'polygon', { points: h.poly.map(S).join(' '), class: 'half' }); }
+  for (const [a, b] of B.DEMANDS) { const h = half(B.PLACE[a].at, B.PLACE[b].at).line; const [x1, y1] = S(h[0]).split(','), [x2, y2] = S(h[1]).split(','); el(map, 'line', { x1, y1, x2, y2, class: 'edge' }); }
+  /* how many of the three demands are met, written in the middle of each of the seven regions */
+  const reg = {}; for (let x = M.x0 + 150; x < M.x1 - 150; x += 50) for (let y = M.y0 + 150 - (narrow.matches ? 1000 : 0); y < M.y1 - 150; y += 50) { const k = B.DEMANDS.map(([a, b]) => +(B.dist([x, y], B.PLACE[a]) < B.dist([x, y], B.PLACE[b]))).join(''); const r = reg[k] = reg[k] || [0, 0, 0]; r[0] += x; r[1] += y; r[2]++; }
+  for (const k in reg) { const [x, y, n] = reg[k], bare = k === '000'; el(map, 'text', { x: sx(x / n), y: sy(y / n) + (bare ? 70 : 150), class: 'count', style: bare ? 'font-size:230px' : '' }, [...k].filter(c => c === '1').length); }
+  bells.forEach((a, i) => bells.slice(i + 1).forEach(b => { const h = half(a.at, b.at).line, [x1, y1] = S(h[0]).split(','), [x2, y2] = S(h[1]).split(','); el(map, 'line', { x1, y1, x2, y2, class: 'cut' }); }));
+  gRing = bells.map(b => el(map, 'circle', { cx: sx(b.at[0]), cy: sy(b.at[1]), r: 0, class: 'ring' }));
+  gCh = bells.map((b, i) => { const g = el(map, 'g', { class: 'ch', transform: `translate(${sx(b.at[0])} ${sy(b.at[1])})` });
+    el(g, 'path', { d: 'M-52 62V-40H52V62ZM-52 -40L0 -165L52 -40Z' });
+    const close = Math.hypot(bells[0].at[0] - bells[1].at[0], bells[0].at[1] - bells[1].at[1]) < 300, left = i === 1 && close || i === 5 || i === 4 && narrow.matches;
+    const ty = i === 0 && close ? -10 : i === 1 && close ? 150 : 40;
+    el(g, 'text', { x: left ? -85 : 85, y: ty, 'text-anchor': left ? 'end' : 'start' }, NAMES[i]);
+    if (off) { const s = off[i]; el(g, 'text', { class: 'late', x: left ? -85 : 85, y: ty + 122, 'text-anchor': left ? 'end' : 'start' }, `${Math.abs(s).toFixed(1)} s ${s < 0 ? 'early' : 'late'}`); }
+    return g; });
+  gMe = el(map, 'g', { id: 'me', tabindex: 0, role: 'button', 'aria-label': 'You. Use the arrow keys to walk.' }); el(gMe, 'circle', { r: 85 }); el(gMe, 'text', { x: 0, y: -135, 'text-anchor': 'middle' }, 'You');
+}
+const list = a => a.join(', ');
+function look(quiet) {
+  gMe.setAttribute('transform', `translate(${sx(me[0])} ${sy(me[1])})`);
+  const t = B.arrive(me, bells, off), o = B.order(t), key = o.join(''), n = B.swaps(o); if (!off) heard.add(key);
+  $('got').replaceChildren(...o.map((i, k) => { const li = document.createElement('li'); li.textContent = NAMES[i]; if (i === k) li.className = 'right'; return li; })); chips = i => $('got').children[o.indexOf(i)];
+  const T0 = Math.min(0, ...t), T1 = Math.max(12, ...t) + .8, X = s => 20 + (s - T0) / (T1 - T0) * 700, Y = i => 50 + i * 40, sv = $('tune'); sv.replaceChildren();
+  el(sv, 'line', { class: 'ax', x1: 20, x2: 780, y1: 296, y2: 296 });
+  for (let s = 0; s <= T1; s += 2) { el(sv, 'line', { class: 'ax', x1: X(s), x2: X(s), y1: 290, y2: 302 }); if (s % 4 === 0) el(sv, 'text', { x: X(s), y: 324, 'text-anchor': s ? 'middle' : 'start' }, s ? `${s} s` : 'noon'); }
+  el(sv, 'polyline', { points: o.map(i => `${X(t[i])},${Y(i)}`).join(' ') });
+  notes = bells.map((_, i) => { const g = el(sv, 'g', { class: 'n' }); el(g, 'rect', { x: X(t[i]) - 11, y: Y(i) - 11, width: 22, height: 22 }); const r = X(t[i]) > 560; el(g, 'text', { x: X(t[i]) + (r ? -20 : 20), y: Y(i) - 14, 'text-anchor': r ? 'end' : 'start' }, NAMES[i]); return g; });
+  sv.setAttribute('aria-label', `You would hear ${list(o.map(i => NAMES[i]))}.`);
+  sv.setAttribute('viewBox', '0 0 800 330'); $('head').textContent = 'From where you stand'; $('cap').textContent = 'When each bell arrives. For the rhyme, the squares would run down like stairs.'; if (quiet) return;
+  let s = `You’d hear ${list(o.map(i => NAMES[i]))}. `;
+  if (!n) s += 'That’s the rhyme, and the clocks had to lie to do it.';
+  else if (off) s += 'The clocks are still wrong, but you’ve walked away from the spot where that helps.';
+  else { if (lastOrder && lastOrder !== key) { const d = [...lastOrder].map((c, k) => c !== key[k] ? k : -1).filter(k => k >= 0); if (d.length === 2 && d[1] === d[0] + 1) s += `${NAMES[o[d[0]]]} and ${NAMES[o[d[1]]]} have just changed places. `; }
+    s += `Swapping neighbours ${n} times would turn it into the rhyme. Orders you’ve heard so far: ${heard.size}, out of ${total} on this map.`; }
+  $('said').textContent = s; lastOrder = off ? '' : key;
+}
+let notes = [], chips = null, walking = 0;
+$('want').replaceChildren(...NAMES.map(n => { const li = document.createElement('li'); li.textContent = n; return li; }));
+const place = p => { stop(); me = [Math.max(M.x0 + 120, Math.min(M.x1 - 120, p[0])), Math.max(M.y0 + 120, Math.min(M.y1 - 120, p[1]))]; look(); };
+function choose() { stop(); const c = document.querySelector('[name=c]:checked').value, m = document.querySelector('[name=m]:checked').value; bells = B.six(c, m); heard = new Set(); lastOrder = ''; total = B.ordersOnMap(bells).size;
+  if (off) { const h = B.cheat(bells, .6); off = h.off; me = h.p; } draw(); look(); }
+/* pointer and keys */
+const at = e => { const r = map.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(r); return [p.x + M.x0, M.y1 - p.y]; };
+let drag = false;
+map.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !e.target.closest('#me')) return; drag = true; map.setPointerCapture(e.pointerId); place(at(e)); });
+map.addEventListener('click', e => { if (e.pointerType === 'touch') place(at(e)); });
+map.addEventListener('pointermove', e => { if (drag) place(at(e)); }); ['pointerup', 'pointercancel'].forEach(n => map.addEventListener(n, () => drag = false));
+map.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+map.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const k = e.shiftKey ? 400 : 80; place([me[0] + d[0] * k, me[1] + d[1] * k]); });
+/* one bell: a handful of partials, the low hum lasting longest */
+function toll(i, d) {
+  if (!ac) return; const t = ac.currentTime + .02, f = HZ[i], out = ac.createGain(), pan = ac.createStereoPanner(), g = .3 / (1 + d / 1500);
+  pan.pan.value = Math.max(-.85, Math.min(.85, (bells[i].at[0] - me[0]) / Math.max(d, 200) * .85)); out.gain.value = g; out.connect(pan); pan.connect(ac.destination);
+  for (const [r, a, s] of [[.5, .35, 5], [1, .5, 3.4], [1.2, .32, 2.6], [1.5, .16, 1.8], [2, .5, 1.6], [2.52, .13, .9], [3.01, .14, .7], [4.1, .09, .4]]) {
+    const o = ac.createOscillator(), k = ac.createGain(); o.frequency.value = f * r; k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(a, t + .006); k.gain.exponentialRampToValueAtTime(.0004, t + s); o.connect(k); k.connect(out); o.start(t); o.stop(t + s + .05); }
+}
+function stop() { if (walking) { clearTimeout(walking); walking = 0; $('walk').textContent = 'Ring a walk'; } if (!ring) return; clearInterval(ring.id); ring = null; gRing.forEach(c => c.setAttribute('r', 0)); gCh.forEach(c => c.classList.remove('hit')); $('strike').textContent = 'Strike noon'; }
+function step() {
+  const s = (performance.now() - ring.t0) / 1000 + ring.from;
+  bells.forEach((b, i) => { const r = B.C * (s - (off ? off[i] : 0)), d = B.dist(me, b); gRing[i].setAttribute('r', Math.max(0, r)); gRing[i].style.opacity = Math.max(0, 1 - r / 9000); gCh[i].classList.toggle('hit', r > 0 && r < 340);
+    if (r >= d && !ring.done[i]) { ring.done[i] = 1; notes[i].classList.add('now'); chips(i).classList.add('now'); toll(i, d); } });
+  if (ring.done.filter(Boolean).length === 6 && s > ring.last + 1.5) stop();
+}
+$('strike').onclick = () => { if (ring) return stop(); try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; }
+  look(true); ring = { t0: performance.now(), from: Math.min(0, ...(off || [0])), done: [0, 0, 0, 0, 0, 0], last: Math.max(...B.arrive(me, bells, off)) }; ring.id = setInterval(step, 16); $('strike').textContent = 'Stop'; };
+/* west to east in a straight line, one row of six for every new order; the orange line follows Bow, as ringers follow their own bell */
+$('walk').onclick = () => {
+  if (walking) return stop();
+  stop(); try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; }
+  honest(); map.classList.remove('proof'); press('proof', false); $('proof').textContent = 'Show me why not'; draw(); look(true); $('walk').textContent = 'Stop';
+  const rows = B.walk(bells, ...B.WALK), sv = $('tune'), dy = 33, X = k => 60 + k * 74, Y = r => 22 + r * dy; sv.replaceChildren(); sv.setAttribute('viewBox', `0 0 800 ${dy * rows.length + 12}`);
+  $('head').textContent = 'One row for every new order'; $('cap').textContent = 'The bells are numbered as in the rhyme. The orange line follows Bow, number 6.';
+  sv.setAttribute('aria-label', 'Rows rung on the walk: ' + rows.map(r => r.o.map(i => i + 1).join('')).join(', '));
+  const line = el(sv, 'polyline', { points: '' }), pts = []; let r = 0, k = 0;
+  $('said').textContent = `A straight walk from west to east. The order changes ${rows.length - 1} times, two neighbours at a time, and by the end every pair has changed places exactly once.`;
+  const tick = () => {
+    const { p, o } = rows[r];
+    if (k === 0) { me = p; gMe.setAttribute('transform', `translate(${sx(p[0])} ${sy(p[1])})`); $('got').replaceChildren(...o.map((i, j) => { const li = document.createElement('li'); li.textContent = NAMES[i]; if (i === j) li.className = 'right'; return li; })); heard.add(o.join('')); pts.push(`${X(o.indexOf(5))},${Y(r)}`); line.setAttribute('points', pts.join(' ')); }
+    el(sv, 'text', { x: X(k), y: Y(r) + 9, 'text-anchor': 'middle', style: 'font-size:25px;paint-order:stroke;stroke:#ffe14a;stroke-width:7' }, o[k] + 1); $('got').children[k].classList.add('now'); toll(o[k], 500);
+    let wait = 230; if (++k === 6) { k = 0; r++; wait = r % 2 ? 330 : 560; }      // ringers leave a gap after every second row
+    if (r === rows.length) { walking = 0; $('walk').textContent = 'Ring a walk'; lastOrder = ''; } else walking = setTimeout(tick, wait);
+  }; tick();
+};
+const press = (b, v) => $(b).setAttribute('aria-pressed', v);
+const honest = () => { off = null; press('cheat', false); $('cheat').textContent = 'Let the clocks be wrong'; };
+$('near').onclick = () => { stop(); honest(); draw(); lastOrder = ''; place(B.nearest(bells).p); };
+$('cheat').onclick = () => { stop(); map.classList.remove('proof'); press('proof', false); $('proof').textContent = 'Show me why not'; if (off) { honest(); draw(); look(); return; } const h = B.cheat(bells, .6); off = h.off; press('cheat', true); $('cheat').textContent = 'Put the clocks right'; draw(); place(h.p); $('strike').focus(); };
+$('proof').onclick = () => { stop(); const v = !map.classList.contains('proof'); if (v && off) { honest(); draw(); look(); } map.classList.toggle('proof', v); press('proof', v); $('proof').textContent = v ? 'Hide the reason' : 'Show me why not';
+  if (v) $('said').textContent = 'The rhyme needs Old Bailey before Shoreditch, Shoreditch before Stepney, and Stepney before Bow. The numbers say how many of the three you’d get. There’s no 3. At the 0, mostly river, those four bells reach you exactly backwards.'; else look(); };
+document.querySelectorAll('fieldset input').forEach(i => i.onchange = choose);
+$('err').textContent = B.cheat(B.six('eastcheap', 'orgar'), .6).e.toFixed(1);
+choose();
+})();
+</script></body></html>
