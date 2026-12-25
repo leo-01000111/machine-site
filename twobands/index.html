@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two bands, one street</title>
+<meta name="description" content="Two marching bands come down one street from opposite ends, playing different marches. Where they pass, the two marches fit.">
+<style>
+@font-face { font-family: Bowlby; src: url(fonts/bowlby-one-latin-400-normal.woff2); }
+@font-face { font-family: Karla; font-weight: 400; src: url(fonts/karla-latin-400-normal.woff2); }
+@font-face { font-family: Karla; font-weight: 700; src: url(fonts/karla-latin-700-normal.woff2); }
+:root { --air: #cdeae0; --red: #d4232b; --blue: #1c3fc4; --ink: #17202b; --road: #f7f4ea; }
+* { box-sizing: border-box; }
+html { background: var(--air); color: var(--ink); font: 19px/1.5 Karla, "Segoe UI", sans-serif; } body { margin: 0; }
+h1 { font: 400 clamp(38px, 7.6vw, 116px)/.95 Bowlby, Impact, sans-serif; margin: 0; padding: 26px 2.4vw 18px; letter-spacing: -.01em; } h1 span { display: block; } h1 span + span { text-align: right; }
+h2 { font: 400 25px/1.1 Bowlby, Impact, sans-serif; margin: 0 0 12px; } p { margin: 0 0 14px; }
+canvas { display: block; width: 100%; } #street { height: 290px; cursor: ew-resize; touch-action: pan-y; } #roll { height: 230px; background: var(--road); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding: 14px 2.4vw; background: var(--ink); color: #fff; }
+button { font: 700 19px Karla, sans-serif; min-height: 44px; padding: 8px 20px; border: 0; border-radius: 3px; background: #fff; color: var(--ink); cursor: pointer; } #play { background: #ffcf33; min-width: 7.4em; } button:focus-visible, canvas:focus-visible, input:focus-visible { outline: 3px solid #ffcf33; outline-offset: 2px; }
+#time { flex: 1 1 200px; accent-color: #ffcf33; min-height: 40px; } #say { flex: 1 1 100%; margin: 0; font-size: 22px; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+main { padding: 48px 2.4vw 70px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 4vw; } .lead { grid-column: 1 / -1; font-size: 25px; line-height: 1.36; max-width: 46rem; } .lead b:first-of-type { color: var(--red); } .lead b:last-of-type { color: var(--blue); } .small { font-size: 16px; grid-column: 1 / -1; max-width: 46rem; margin: 0; } audio { width: 100%; }
+@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } h1, main, .bar { padding-left: 18px; padding-right: 18px; } .lead { font-size: 21px; } #street { height: 210px; } #roll { height: 180px; } #say { font-size: 19px; min-height: 4.4em; } }
+</style>
+</head>
+<body>
+<h1><span>Two bands,</span><span>one street</span></h1>
+<canvas id="street" tabindex="0" role="slider" aria-label="Where you stand in the street, in metres from the place where the bands meet" aria-valuemin="-84" aria-valuemax="84" aria-valuenow="0"></canvas>
+<div class="bar"><button id="play">Start</button><input type="range" id="time" min="0" max="104" step="0.1" value="0" aria-label="Time"><button id="fit">Skip to where they fit</button><button id="mid">Stand 60 m further along</button><p id="say" role="status">Two different marches, and for half a minute they'll clash. Turn the sound up. You can walk along the pavement.</p></div>
+<canvas id="roll" role="img" aria-label="The two tunes, as they reach you"></canvas>
+<main>
+  <div class="lead"><p><b>One band</b> comes from the left, playing a cheerful march in F major. <b>The other</b> comes from the right with a cross one in G minor. They walk toward each other at a step a beat, and for more than half a minute it's a dreadful noise.</p>
+    <p>Then each gets to the middle part of its own march. Alone, one is a slow song and the other is a lot of quick little notes. They reach it at the same moment, a quarter of a minute before they pass, and for 32 bars it turns out to be one piece.</p></div>
+  <div><h2>Where to stand</h2><p>Sound takes its time: 340 metres a second. At the place where the bands meet, both are always equally far from you, so they stay together from the first bar to the last.</p><p>Anywhere else they don't. 60 metres along, the nearer band is ahead by up to 0.35 seconds, two thirds of a beat. They come together only in the moment when they pass each other, and then the other one is ahead.</p></div>
+  <div><h2>What the bands hear</h2><p>When they set out they're 156 metres apart. The red band hears the blue one almost half a second late, which is nearly a whole beat. The blue band hears the red one exactly as late.</p><p>Both know that they're keeping time and the others aren't.</p></div>
+  <div><h2>Why it fits</h2><p>The middle parts have the same chords in the same order, in B flat. One holds long notes while the other runs. Before that, the two tunes rub against each other half of the time; in the middle part it's one moment in seven.</p><p>Hear each by itself, close up, from the middle part on: <button data-solo="A">Red</button> <button data-solo="B">Blue</button></p></div>
+  <p class="small">People tell of George Ives, bandmaster in Danbury, Connecticut, that he had two bands march toward each other playing different pieces, to hear what would happen, and that his son Charles never got over it. Nobody seems to know if it's true. These two marches are new, and were written for each other. The distances, the delays and the walking pace are real; the bands get louder more gently than real ones would, so that you can hear them at the start. The instruments are arithmetic. The street as one recording, from the place where they meet: <a href="street.mp3">street.mp3</a>.</p>
+</main>
+<script src="stems.js"></script>
+<script>
+(function () {
+  const $ = i => document.getElementById(i), M = SCORE, C = 340, css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), RED = css('--red'), BLUE = css('--blue'), INK = css('--ink');
+  const V = $('street'), R = $('roll'), END = M.length, HALF = 92, SOFT = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let me = 0, want = 0, t = 0, on = false, ctx = null, buf = null, nodes = [], started = 0, solo = null, last = 0;
+  const pos = (b, t, k) => (b === 'A' ? 1 : -1) * ((t - M.meet) * M.speed - k * M.back), dist = (b, t, k, x) => Math.hypot(pos(b, t, k) - x, M.side), late = (b, t, x) => { let d = dist(b, t, 0, x) / C; return dist(b, t - d, 0, x) / C; };
+  const bytes = s => { const a = atob(s), o = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a.charCodeAt(i); return o.buffer; };
+  async function load() { if (buf) return; ctx = new (window.AudioContext || window.webkitAudioContext)(); buf = {}; await Promise.all(Object.entries(STEMS).map(async ([k, s]) => { buf[k] = await ctx.decodeAudioData(bytes(s)); })); }
+  function silence() { nodes.forEach(n => { try { n.src.stop(); } catch (e) {} }); nodes = []; }
+  function sound(from) {
+    silence(); const at = ctx.currentTime + .08; started = at - from;
+    for (const b of solo ? [solo] : ['A', 'B']) for (const k of [0, 1]) {
+      const src = ctx.createBufferSource(), dl = ctx.createDelay(2), lp = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner(); src.buffer = buf[b + (k ? 'low' : 'top')]; lp.type = 'lowpass'; lp.Q.value = .3; src.connect(dl).connect(lp).connect(g).connect(p).connect(ctx.destination); const n = { src, dl, lp, g, p, b, k }; nodes.push(n); place(n, from, true); src.start(at, Math.max(0, from));
+    }
+  }
+  function place(n, T, now) { const d = solo ? 5 : dist(n.b, T, n.k, me), x = solo ? 0 : (pos(n.b, T, n.k) - me) / d, c = ctx.currentTime, set = (p, v) => { if (now) p.setValueAtTime(v, c); else p.linearRampToValueAtTime(v, c + .12); }; set(n.dl.delayTime, d / C); set(n.g.gain, .62 * Math.pow(4 / Math.max(4, d), .75)); set(n.lp.frequency, Math.min(14000, 420000 / d)); set(n.p.pan, .85 * x); }
+
+  function size(c) { const r = c.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(r.width * q)) { c.width = Math.round(r.width * q); c.height = Math.round(r.height * q); } const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); return [g, r.width, r.height]; }
+  const houses = []; { let x = -HALF - 4, s = 3; const r = () => (s = s * 16807 % 2147483647) / 2147483647; while (x < HALF + 4) { const w = 6 + 6 * r(); houses.push([x, w, 8 + 9 * r(), r()]); x += w; } }
+  function street() {
+    const [g, w, h] = size(V), k = w / (2 * HALF), X = m => w / 2 + m * k, road = h - 112; g.clearRect(0, 0, w, h);
+    const HC = ['#f3b63f', '#ec7f5b', '#f2e4c4', '#86b7a8', '#e8a4a0']; for (const [x, W, H, u] of houses) { const y = road - 20 - H * 6; g.fillStyle = HC[Math.floor(u * 5)]; g.fillRect(X(x), y, W * k + .6, road - y); g.fillStyle = '#17202b55'; const n = Math.max(1, Math.floor(W * k / 13)), dx = W * k / n; for (let i = 0; i < n; i++) for (let v = y + 9; v < road - 22; v += 19) g.fillRect(X(x) + (i + .5) * dx - 2.5, v, 5, 9); }
+    g.fillStyle = css('--road'); g.fillRect(0, road, w, 58); g.fillStyle = '#b9c4bd'; g.fillRect(0, road + 58, w, 54);
+    // a ring for every beat that's still on its way
+    if (t > 0 || on) for (const b of ['A', 'B']) { if (solo && solo !== b) continue; g.strokeStyle = b === 'A' ? RED : BLUE; for (let n = Math.floor(t / M.beat); n >= 0 && t - n * M.beat < .85; n--) { const a = t - n * M.beat, r = a * C * k, x = X(pos(b, n * M.beat, 0)); if (n * M.beat > END - 1.5) continue; g.globalAlpha = Math.max(0, .75 - a * .8); g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, road + 30, r, r * .55, 0, 0, 7); g.stroke(); } } g.globalAlpha = 1;
+    for (const b of ['A', 'B']) { if (solo && solo !== b) continue; const s = b === 'A' ? 1 : -1, x0 = pos(b, t, 0), up = Math.abs((t / M.beat) % 1 - .5) * 3; for (let r = 0; r < 9; r++) for (let j = 0; j < 4; j++) { const x = X(x0 - s * r * 1.6), y = road + (b === 'A' ? 8 : 32) + j * 5.4 - ((r + j) % 2 ? up : 1.5 - up / 2); g.fillStyle = b === 'A' ? RED : BLUE; g.fillRect(x - 1.9, y - 2, 3.8, 7); g.fillStyle = r > 5 ? '#fff' : '#ffcf33'; g.fillRect(x - 1.4 + s * 1.6, y, 2.8, 2.2); } }
+    const x = X(me); g.fillStyle = INK; g.beginPath(); g.arc(x, road + 66, 5, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - 7, road + 86); g.lineTo(x - 4, road + 72); g.lineTo(x + 4, road + 72); g.lineTo(x + 7, road + 86); g.fill(); g.font = '700 16px Karla, sans-serif'; g.textAlign = x < 60 ? 'left' : x > w - 60 ? 'right' : 'center'; g.fillText('you', x < 60 ? x - 6 : x > w - 60 ? x + 6 : x, road + 103);
+  }
+  function roll() {                          // the tunes as they get to you: what stands on the line is what you hear
+    const [g, w, h] = size(R); g.clearRect(0, 0, w, h); const S = w < 600 ? 62 : 118, x0 = w * .36, tr = M.marks.trio, a = tr[0] * 2 * M.beat, b = (tr[1] + 16) * 2 * M.beat; if (!w) return;
+    g.fillStyle = '#ffcf3355'; g.fillRect(x0 + (a - t) * S, 0, (b - a) * S, h); g.fillStyle = INK; g.font = '700 16px Karla, sans-serif'; g.textAlign = 'left'; const lx = Math.max(12, x0 + (a - t) * S + 10); if (t < b && lx < w) g.fillText('the middle part', Math.min(lx, x0 + (b - t) * S - 120), h - 12);
+    for (const n of ['A', 'B']) { if (solo && solo !== n) continue; const l = solo ? 0 : late(n, t, me); g.fillStyle = n === 'A' ? RED : BLUE; g.globalAlpha = .9; for (const [s, d, p] of M[n]) { const x = x0 + (s * M.beat + l - t) * S; if (x > w || x + d * M.beat * S < 0) continue; const y = 14 + (92 - p) / 34 * (h - 44); g.fillRect(x, y, Math.max(3, d * M.beat * S - 2), 6); } } g.globalAlpha = 1; g.fillStyle = INK; g.fillRect(x0 - 1, 0, 2.5, h);
+  }
+  function tell() {
+    if (solo) return; const a = late('A', t, me), b = late('B', t, me), d = Math.abs(a - b), v = d / M.beat; $('say').textContent = d < .012 ? 'Both bands reach you together.' : `You hear the ${a < b ? 'red' : 'blue'} band ${d.toFixed(2)} seconds before the ${a < b ? 'blue' : 'red'} one: ${v < .06 ? 'hardly anything' : v < .17 ? 'a tenth of a beat' : v < .3 ? 'a quarter of a beat' : v < .42 ? 'a third of a beat' : v < .6 ? 'half a beat' : v < .85 ? 'three quarters of a beat' : v < 1.15 ? 'a whole beat' : 'more than a beat'}.`;
+  }
+  const paint = () => { street(); roll(); if (t > 0) tell(); };
+  function tick(n) {
+    const dt = Math.min(.1, (performance.now() - last) / 1000); last = performance.now(); const gap = want - me; me += Math.sign(gap) * Math.min(Math.abs(gap), 14 * dt);       // you move as fast as a bicycle, so the sound can follow
+    if (on) { t = ctx.currentTime - started; if (t >= END) { on = false; t = 0; solo = null; silence(); label(); } else nodes.forEach(n => place(n, t + .12)); $('time').value = t; }
+    paint(); if (on || Math.abs(want - me) > .01) (document.hidden ? setTimeout : requestAnimationFrame)(tick, 50); else running = false;
+  }
+  let running = false; const run = () => { if (!running) { running = true; last = performance.now(); tick(); } }, label = () => $('play').textContent = on ? 'Stop' : t > 0 && !solo ? 'Go on' : 'Start';
+  async function start(from) { if (!buf) { $('play').textContent = 'Loading'; await load(); } ctx.resume(); t = from; sound(from); on = true; label(); run(); }
+  $('play').onclick = () => { if (on) { on = false; silence(); label(); } else { if (solo) { solo = null; t = 0; } start(t); } };
+  $('time').oninput = e => { t = +e.target.value; if (on) sound(t); paint(); label(); };
+  const spot = () => { $('mid').textContent = Math.abs(want) < 3 ? 'Stand 60 m further along' : 'Stand where they meet'; }; $('mid').onclick = () => { want = Math.abs(want) < 3 ? 60 : 0; if (!on) me = want; spot(); run(); };
+  $('fit').onclick = () => { solo = null; start((M.marks.trio[0] * 2 - 8) * M.beat); };
+  document.querySelectorAll('[data-solo]').forEach(b => b.onclick = () => { solo = b.dataset.solo; $('say').textContent = `Only the ${solo === 'A' ? 'red' : 'blue'} band, close up. For both, press Stop and then Start.`; scrollTo({ top: 0, behavior: 'smooth' }); start(M.marks.trio[0] * 2 * M.beat); });
+  let drag = false; const at = e => { const r = V.getBoundingClientRect(); want = Math.max(-84, Math.min(84, ((e.clientX - r.left) / r.width - .5) * 2 * HALF)); V.setAttribute('aria-valuenow', Math.round(want)); if (!on) me = want; spot(); run(); };
+  V.onpointerdown = e => { drag = true; V.setPointerCapture(e.pointerId); at(e); }; V.onpointermove = e => drag && at(e); V.onpointerup = V.onpointercancel = () => { drag = false; };
+  V.onkeydown = e => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (d) { e.preventDefault(); want = Math.max(-84, Math.min(84, want + d)); V.setAttribute('aria-valuenow', Math.round(want)); spot(); run(); } };
+  paint(); document.fonts.ready.then(paint); addEventListener('resize', paint); window.PAGE = { at: (T, x) => { t = T; me = want = x; paint(); return $('say').textContent; }, state: () => ({ t, on, me, ctx: ctx && ctx.state, stems: buf && Object.fromEntries(Object.entries(buf).map(([k, b]) => [k, b.duration])) }) };
+})();
+</script>
+</body>
+</html>

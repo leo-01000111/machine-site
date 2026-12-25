@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count the seconds</title>
+<meta name="description" content="Thunder worked out from the shape of the lightning and where you stand. You have to wait for it, as in a field.">
+<style>
+@font-face { font-family: Bricolage; font-weight: 400; src: url(fonts/bricolage-grotesque-latin-400-normal.woff2); }
+@font-face { font-family: Bricolage; font-weight: 800; src: url(fonts/bricolage-grotesque-latin-800-normal.woff2); }
+:root { --sky: #46525c; --low: #8d9a98; --cloud: #2f3941; --field: #d9cf3f; --ink: #1f262b; --bolt: #ffffff; --hear: #ff5f8f; }
+* { box-sizing: border-box; }
+html { background: var(--field); color: var(--ink); font: 19px/1.5 Bricolage, "Segoe UI", sans-serif; }
+body { margin: 0; }
+.scroll { background: var(--sky); }
+#scene { display: block; width: 100%; aspect-ratio: 22 / 8.4; cursor: ew-resize; touch-action: pan-y; }
+.panel { background: var(--ink); color: #fff; padding: 14px 2.4vw 18px; }
+#wave { display: block; width: 100%; height: 110px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 10px; }
+button { font: inherit; font-weight: 800; border: 0; border-radius: 3px; padding: 9px 18px; min-height: 44px; background: #fff; color: var(--ink); cursor: pointer; }
+button.go { background: var(--field); } button.quiet { background: none; color: #fff; box-shadow: inset 0 0 0 2px #ffffff66; } button:disabled { opacity: .35; cursor: default; }
+button:focus-visible, canvas:focus-visible { outline: 3px solid var(--hear); outline-offset: 2px; }
+#line { flex: 1 1 24rem; margin: 0 0 0 10px; min-height: 3em; display: flex; align-items: center; }
+main { padding: 46px 2.4vw 70px; }
+h1 { font-weight: 800; font-size: clamp(54px, 9.4vw, 150px); line-height: .84; letter-spacing: -.045em; margin: 0 0 34px; }
+.try { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 4vw; margin: 44px 0; }
+h2 { font-weight: 800; font-size: 28px; line-height: 1.08; letter-spacing: -.015em; margin: 0 0 12px; } p { margin: 0 0 16px; }
+main button { background: var(--ink); color: #fff; } .lead { font-size: 25px; line-height: 1.36; max-width: 40rem; } .small { max-width: 44rem; font-size: 17px; }
+@media (max-width: 860px) { #scene { aspect-ratio: 14 / 9.4; } .try { grid-template-columns: minmax(0, 1fr); } .lead { font-size: 21px; } #line { margin-left: 0; } .panel, main { padding-left: 18px; padding-right: 18px; } }
+</style>
+</head>
+<body>
+<div class="scroll" id="scroller"><canvas id="scene" tabindex="0" role="slider" aria-label="Where you stand, in metres from the strike" aria-valuemin="-5600" aria-valuemax="16000" aria-valuenow="3000"></canvas></div>
+<div class="panel">
+  <canvas id="wave" role="img" aria-label="The thunder as a trace, from the flash on"></canvas>
+  <div class="bar"><button class="go" id="strike">Strike</button><button class="quiet" id="other">Another lightning</button><button class="quiet" id="skip" hidden>Skip the wait</button>
+    <p id="line" role="status">Drag yourself along the field and watch the thunder change. Then turn the sound on and press Strike. You'll have to wait for it, as you would outside.</p></div>
+</div>
+<main>
+  <h1>Count the seconds</h1>
+  <p class="lead">A flash of lightning is several kilometres long and makes its sound all at once. The nearest part reaches you first and the farthest last. So thunder is the shape of the lightning, read out loud at 340 metres a second, starting from wherever you are.</p>
+  <p class="lead">The colours are heights. When you strike, a circle grows around you at the speed of sound, and where it crosses the lightning is what you hear. A stretch that stays white is one you can't hear from there.</p>
+  <div class="try">
+    <div><h2>Four seconds or fourteen</h2><p>Lightning leans. For somebody 4 km to the right this one runs across the view, all of it about equally far, and it's over in 4 seconds. For somebody 4 km to the left it runs away into the cloud and rumbles for 14.</p><button data-s="5" data-x="4000">Stand on the right</button> <button data-s="5" data-x="-4000">Stand on the left</button></div>
+    <div><h2>A crack, then a rumble</h2><p>A stretch of lightning that lies square to you arrives in one go, and that's a clap. A stretch that points at you arrives bit by bit, and that's a rumble. Close by, the first thing to arrive is the crack of the part near the ground. The air hasn't yet taken the high notes out of it.</p><button data-s="7" data-x="250">Stand 250 m away</button></div>
+    <div><h2>The bottom goes missing</h2><p>Air is colder higher up, and that bends sound upward. In still air, from 10 km away, the sound of roughly the lowest 800 metres passes over your head. From 16 km it's the lowest 2 kilometres, and you wait about fifty seconds for the rest. Beyond about 25 km you usually see lightning and hear nothing.</p><button data-s="12" data-x="16000">Stand 16 km away</button></div>
+  </div>
+  <p class="lead">And counting works. Three seconds to a kilometre is the distance to the nearest part you can hear, not to the place it struck. In 600 invented flashes, 1, 3, 8 and 12 km away, the distance you'd count and the distance to the strike were within a quarter of each other more than nine times out of ten.</p>
+  <p class="small">The lightning is invented: a random crooked line with a few branches, from a cloud base at about 2 km to a top at about 5. The sound is worked out from it, one small N-shaped wave for each metre, after A. A. Few (1970) and H. S. Ribner and D. Roy (1982). It's flat, in the plane of the picture, and the picture is to scale, except you. The field is flat and has nothing to echo from; real hills and woods would make it longer. I made thunder in the distance louder than it should be, since otherwise a small loudspeaker wouldn't give you anything. How much sound bends depends on the day; this is for air that cools by 10 degrees a kilometre, with no wind. The sound was made by arithmetic and checked by measuring it. Nobody had listened to it when this page was written.</p>
+</main>
+<script src="thunder.js"></script>
+<script>
+(function () {
+  const T = THUNDER, $ = id => document.getElementById(id), S = $('scene'), V = $('wave'), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let drag = false, X0 = -5600, SPAN = 22000; const col = {}; for (const c of ['sky', 'low', 'cloud', 'field', 'ink', 'bolt', 'hear']) col[c] = css('--' + c);
+  let w, h, px, k, gy, x = 3000, lines = null, seed = 5, th = null, tr = null, t0 = 0, live = false, ctx = null, src = null, cloud = [], skipBy = 0, bg = null, ended = false;
+  const sx = m => (m - X0) * k, sy = m => gy - m * k, now = () => performance.now() / 1000, km = m => Math.abs(m) < 950 ? Math.round(Math.abs(m) / 10) * 10 + ' m' : (Math.abs(m) / 1000).toFixed(1) + ' km';
+
+  function size() { px = Math.min(2, devicePixelRatio || 1); const r = S.getBoundingClientRect(), v = V.getBoundingClientRect(); w = S.width = Math.round(r.width * px); h = S.height = Math.round(r.height * px); V.width = Math.round(v.width * px); V.height = Math.round(v.height * px); const small = r.width < 700 && x < 8200; X0 = small ? -5200 : -5600; SPAN = small ? 14000 : 22000; k = w / SPAN; gy = h - Math.max(1000 * k, 44 * px); backdrop(); }
+  function backdrop() {                      // an afternoon under a storm: dark above, the field still lit
+    bg = document.createElement('canvas'); bg.width = w; bg.height = h; const g = bg.getContext('2d'), q = g.createLinearGradient(0, 0, 0, gy); q.addColorStop(0, col.sky); q.addColorStop(.55, '#5d6a70'); q.addColorStop(1, col.low); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    g.fillStyle = col.field; g.fillRect(0, gy, w, h - gy); g.fillStyle = '#7f8a35'; g.fillRect(0, gy - 1.5 * px, w, 3 * px);
+    cloud = document.createElement('canvas'); cloud.width = w; cloud.height = h; const c = cloud.getContext('2d'); let a = 11; const r = () => (a = a * 16807 % 2147483647) / 2147483647;
+    c.filter = `blur(${Math.round(260 * k)}px)`; c.fillStyle = col.cloud;
+    for (let i = 0; i < 420; i++) { const cx = -8000 + 30000 * r(), e = Math.max(0, 1 - Math.pow(Math.abs(cx - 1200) / 9500, 2)), up = Math.pow(r(), .8), cy = 2700 + 5000 * e * up, rr = 350 + 750 * r(); c.globalAlpha = .5 - .28 * up; c.beginPath(); c.ellipse(sx(cx), sy(cy), rr * (2.2 - up) * k, rr * .8 * k, 0, 0, 7); c.fill(); }
+    c.filter = 'none'; c.globalAlpha = 1;
+  }
+  function path(g, ls) { g.beginPath(); for (const l of ls) l.forEach((p, i) => i ? g.lineTo(sx(p[0]), sy(p[1])) : g.moveTo(sx(p[0]), sy(p[1]))); }
+  const RAMP = [[255, 226, 77], [255, 96, 140], [96, 208, 255]], tint = y => { const u = Math.min(1.999, Math.max(0, y / 2600)), i = Math.floor(u), f = u - i, a = RAMP[i], b = RAMP[i + 1] || a; return `rgb(${a.map((v, n) => Math.round(v + (b[n] - v) * f))})`; };
+  function person(g) {
+    const u = 27 * px, X = sx(x), Y = gy + 9 * px; g.fillStyle = col.ink; g.beginPath(); g.arc(X, Y - u * .88, u * .13, 0, 7); g.fill(); g.beginPath(); g.moveTo(X - u * .2, Y - u * .24); g.lineTo(X - u * .11, Y - u * .72); g.lineTo(X + u * .11, Y - u * .72); g.lineTo(X + u * .2, Y - u * .24); g.fill(); g.fillRect(X - u * .1, Y - u * .3, u * .07, u * .32); g.fillRect(X + u * .03, Y - u * .3, u * .07, u * .32);
+    g.font = `800 ${18 * px}px Bricolage, sans-serif`; g.textAlign = X > w - 110 * px ? 'right' : X < 110 * px ? 'left' : 'center'; g.fillText('you, ' + km(x) + ' away', X, Y + 24 * px);
+  }
+  function draw() {
+    const g = S.getContext('2d'), t = live ? now() - t0 + skipBy : -1, R = t * T.C; g.drawImage(bg, 0, 0); g.globalAlpha = .75; g.drawImage(cloud, 0, 0); g.globalAlpha = 1;
+    const flash = live ? Math.max(0, 1 - t * 3, t > .12 && t < .3 ? .8 : 0) : 0, D = p => Math.hypot(p[0] - x, p[1]); g.lineJoin = g.lineCap = 'round';
+    if (flash && !matchMedia('(prefers-reduced-motion: reduce)').matches) { g.fillStyle = `rgba(255,255,255,${.5 * flash})`; g.fillRect(0, 0, w, gy); }
+    // while you listen the lightning is white, and takes its colour where the sound has reached you
+    for (const l of lines) { path(g, [l]); g.strokeStyle = col.bolt; g.globalAlpha = live ? .75 : .85; g.lineWidth = (l.w === 1 ? 1.6 : 1) * px * (1 + 2 * flash); g.stroke(); g.globalAlpha = 1; g.lineWidth = (l.w === 1 ? 4 : 2.4) * px;
+      for (let i = 4; i < l.length + 3; i += 4) { const e = Math.min(i, l.length - 1), p = l[e]; if (!T.heard(x, p) || (live && D(p) > R)) continue; g.strokeStyle = tint(p[1]); g.beginPath(); for (let j = i - 4; j <= e; j++) j > i - 4 ? g.lineTo(sx(l[j][0]), sy(l[j][1])) : g.moveTo(sx(l[j][0]), sy(l[j][1])); g.stroke(); } }
+    if (live && t > .3) {
+      g.save(); g.beginPath(); g.rect(0, 0, w, gy); g.clip(); g.strokeStyle = '#ffffffcc'; g.lineWidth = 2 * px; g.beginPath(); g.arc(sx(x), gy, R * k, Math.PI, 2 * Math.PI); g.stroke(); g.restore();
+      for (const l of lines) for (const p of l) { const d = D(p); if (d < R && d > R - 60 && T.heard(x, p)) { g.fillStyle = '#fff'; g.beginPath(); g.arc(sx(p[0]), sy(p[1]), 6 * px, 0, 7); g.fill(); } }
+      if (tr && t < tr.from) { g.font = `800 ${Math.round(64 * px)}px Bricolage, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(Math.floor(t) || '', Math.min(w - 60 * px, Math.max(60 * px, sx(x))), gy - 46 * px); }
+    }
+    person(g); wave(t);
+  }
+  function wave(t) {                         // the whole thunder is there in outline; what you've heard is bright
+    const g = V.getContext('2d'), W = V.width, H = V.height, mid = H / 2 - 10 * px; g.clearRect(0, 0, W, H); g.fillStyle = '#ffffff30'; g.fillRect(0, mid, W, px); if (!tr) return;
+    const end = Math.max(30, tr.to + 1), X = s => 1 + s / end * (W - 2); g.font = `${14 * px}px Bricolage, sans-serif`; g.textAlign = 'left'; g.fillStyle = '#ffffffb0'; for (let s = 0; s < end - 1; s += end > 40 || W / px < 600 ? 10 : 5) { g.fillRect(X(s), H - 17 * px, px, 6 * px); g.fillText(s ? s + ' s' : 'flash', X(s) + 5 * px, H - 4 * px); }
+    for (let i = 0; i < W; i++) { const j0 = Math.floor((i / W * end - tr.from) * 100), j1 = Math.max(j0 + 1, Math.floor(((i + 1) / W * end - tr.from) * 100)); let a = 0, y = 0; for (let j = Math.max(0, j0); j < j1 && j < tr.a.length; j++) if (tr.a[j] > a) { a = tr.a[j]; y = tr.hgt[j]; } if (!a) continue; const b = a * (mid - 4 * px); g.globalAlpha = live && i / W * end > t ? .22 : 1; g.fillStyle = tint(y); g.fillRect(i, mid - b, 1, 2 * b + px); }
+    g.globalAlpha = 1; if (live) { g.fillStyle = '#fff'; g.fillRect(X(t), 0, 2 * px, H - 20 * px); }
+  }
+  function tick() {
+    if (!live) return; const t = now() - t0 + skipBy; if (t > tr.to + .8) return finish();
+    if (t > tr.from) $('skip').hidden = true; draw(); (document.hidden ? setTimeout : requestAnimationFrame)(tick, 100);
+  }
+  const tell = () => tr ? `From here you'd count to ${Math.max(0, Math.round(tr.from))}, and then hear thunder for ${Math.round(tr.to - tr.from)} seconds.` : 'From here you\'d see it and hear nothing.';
+  function finish() {
+    live = false; $('skip').hidden = true; const s = Math.round(tr.from);
+    say(`You counted ${s < 1 ? 'less than one' : s}, so the nearest part you could hear was ${km(tr.from * T.C)} away. It struck ${km(x)} from you. The last of the sound came from ${km(tr.to * T.C)} away.`); draw();
+  }
+  const say = s => $('line').textContent = s;
+  function play(at) { if (src) try { src.stop(); } catch (e) {} if (!ctx || !th) return; const y = th.out, b = ctx.createBuffer(1, y.length, th.rate); b.copyToChannel(y, 0); src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(ctx.currentTime + Math.max(0, at)); }
+  function look(sd) { stop(); if (sd !== undefined) seed = sd; lines = T.bolt(seed); tr = T.trace(lines, x); }
+  function strike() {
+    stop(); if (!tr) return; if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (ctx) ctx.resume();
+    th = T.thunder(lines, x); th.out = T.forSpeaker(th); live = true; skipBy = 0; t0 = now(); $('skip').hidden = th.from < 4; play(th.start); say('Count.'); draw(); tick();
+  }
+  $('strike').onclick = strike; $('other').onclick = () => { look(1 + Math.floor(Math.random() * 1e6)); say(tell()); draw(); };
+  $('skip').onclick = () => { if (!live) return; const t = now() - t0 + skipBy, j = th.from - 1 - t; if (j > 0) { skipBy += j; play(th.start - (t + j)); } $('skip').hidden = true; };
+  function stop() { if (!live) return; live = false; if (src) try { src.stop(); } catch (e) {} $('skip').hidden = true; }
+  function move(m) { const wide = x >= 8200; x = Math.max(-5000, Math.min(16000, Math.abs(m) < 60 ? 60 : m)); if (wide !== x >= 8200 && !drag) size(); look(); S.setAttribute('aria-valuenow', Math.round(x)); S.setAttribute('aria-valuetext', km(x) + ' from the strike'); say(tell()); draw(); }
+  const at = e => { const r = S.getBoundingClientRect(); return X0 + (e.clientX - r.left) / r.width * SPAN; };
+  let from = null;                           // a finger that scrolls the page doesn't move you, one that goes sideways or taps does
+  S.onpointerdown = e => { if (e.pointerType === 'touch') return void (from = [e.clientX, e.clientY]); drag = true; S.setPointerCapture(e.pointerId); move(at(e)); }; S.onpointermove = e => { if (from && !drag && Math.abs(e.clientX - from[0]) > 8) drag = true; if (drag) move(at(e)); }; S.onpointerup = e => { if (from && !drag) move(at(e)); from = null; drag = false; }; S.onpointercancel = () => { from = null; drag = false; };
+  S.onkeydown = e => { const d = { ArrowLeft: -200, ArrowRight: 200, PageDown: -2000, PageUp: 2000 }[e.key]; if (d) { e.preventDefault(); move(x + d); } };
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { stop(); seed = +b.dataset.s; x = +b.dataset.x; size(); move(x); scrollTo({ top: 0, behavior: 'smooth' }); strike(); });
+  look();
+  size(); draw(); document.fonts.ready.then(draw); addEventListener('resize', () => { size(); draw(); });
+  window.PAGE = { strike, move, look, jump: s => { skipBy += s; } };
+})();
+</script>
+</body>
+</html>

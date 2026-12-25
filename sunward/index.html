@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toward the sun</title>
+<meta name="description" content="On New Year's Day everybody on Earth starts walking toward the sun. Forty years later, half of them stand in 31 places.">
+<style>
+@font-face { font-family: Overpass; font-weight: 400; src: url(fonts/overpass-latin-400-normal.woff2); }
+@font-face { font-family: Overpass; font-weight: 900; src: url(fonts/overpass-latin-900-normal.woff2); }
+@font-face { font-family: Overpass; font-weight: 400; src: url(fonts/overpass-latin-ext-400-normal.woff2); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+:root { --sea: #ffffff; --land: #ffc53d; --shade: #2a2478; --sun: #e2380f; --soft: #6a66a0; --pale: #eceaf6; }
+* { box-sizing: border-box; }
+html { background: var(--sea); color: var(--shade); font: 19px/1.5 Overpass, "Segoe UI", sans-serif; }
+body { margin: 0; }
+h1, h2 { font-weight: 900; margin: 0; letter-spacing: -.02em; }
+h1 { font-size: clamp(52px, 7.4vw, 124px); line-height: .84; }
+h2 { font-size: 34px; line-height: 1.05; margin-bottom: 16px; }
+p { margin: 0 0 16px; }
+a { color: inherit; }
+.top { position: relative; }
+.scroll { overflow-x: auto; }
+.sheet { position: relative; min-width: 940px; aspect-ratio: 360 / 142; }
+.sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#live { cursor: crosshair; }
+.top h1 { position: absolute; left: 2.2vw; bottom: 3.2vw; pointer-events: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; padding: 14px 2.2vw; background: var(--shade); color: #fff; }
+#date { font-weight: 900; font-size: 26px; min-width: 12.5em; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 6px 10px; border-radius: 4px; min-height: 40px; }
+button:focus-visible, canvas:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+#play { background: var(--land); color: var(--shade); font-weight: 900; min-width: 5.4em; }
+.jump { display: flex; flex-wrap: wrap; align-items: center; }
+.jump button:hover { background: #ffffff22; } .jump button[aria-pressed=true] { background: #fff; color: var(--shade); }
+.body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 5vw; padding: 44px 2.2vw 10px; }
+.lead { font-size: 25px; line-height: 1.36; }
+#you { background: var(--land); padding: 22px 2.2vw 24px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 210px; gap: 10px 5vw; align-items: start; min-height: 190px; }
+#you h2 { font-size: clamp(28px, 3.1vw, 46px); margin: 0; } #you p { margin: 0 0 8px; }
+#you figure { margin: 0; display: flex; gap: 14px; align-items: center; } #you svg { height: 120px; width: auto; max-width: 120px; } #you figcaption { font-size: 16px; line-height: 1.25; } .cap { font-size: 16px; color: var(--soft); line-height: 1.35; }
+.say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 36rem); gap: 10px 5vw; } .say h2 { font-size: clamp(34px, 5vw, 76px); line-height: .92; margin: 0; }
+section { padding: 60px 2.2vw 0; }
+.places { display: flex; flex-wrap: wrap; gap: 26px 26px; align-items: flex-end; padding: 0; margin: 26px 0 0; list-style: none; }
+.places li { width: min-content; min-width: 108px; font-size: 16px; line-height: 1.25; } .places canvas { display: block; margin-bottom: 8px; } .places b { font-weight: 900; font-size: 22px; display: block; }
+.stripes { margin-top: 24px; } .stripes .sheet { min-width: 760px; }
+#who { min-height: 3em; margin: 14px 0 0; }
+.pair { display: grid; grid-template-columns: minmax(0, 36rem) minmax(0, 1fr); gap: 20px 5vw; align-items: start; }
+.pair svg { width: 100%; height: auto; max-width: 720px; } svg text { font: 15px Overpass, sans-serif; fill: var(--shade); }
+footer { padding: 60px 2.2vw 70px; } footer div { max-width: 44rem; }
+@media (max-width: 900px) {
+  .body, .pair, .say, #you { grid-template-columns: minmax(0, 1fr); gap: 14px; } .top h1 { position: static; padding: 22px 18px 6px; } .body, section, footer, .bar, #you { padding-left: 18px; padding-right: 18px; }
+  #date { min-width: 0; width: 100%; } .lead { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="scroll" id="scroller"><div class="sheet"><canvas id="base"></canvas><canvas id="live" tabindex="0" role="img" aria-label="World map with 3,000 people walking toward the sun. Click on land to join them."></canvas></div></div>
+  <h1>Toward<br>the sun</h1>
+</header>
+<div class="bar">
+  <button id="play">Walk</button><span id="date"></span>
+  <span class="jump" id="jump">Skip to</span>
+</div>
+
+<div id="you" aria-live="polite"><h2>Click anywhere on land to join them.</h2><p>You'll be the orange dot, and you'll see where forty years of walking take you.</p></div>
+
+<div class="body">
+  <div>
+    <p class="lead">On New Year's Day 2027 everybody on Earth starts walking toward the sun. They walk for as long as it's up, at 5 km/h, and rest when it isn't.</p>
+    <p class="lead">Lakes and rivers don't stop them. The sea does. They stand on the shore until the sun has moved round to where there's land, and then they go on.</p>
+  </div>
+  <p>There are 3,000 shadows on the map, drawn from the world's towns in proportion to how many people live there. Each stands for about 2.7 million people. The orange line is where the sun passes straight overhead that day, and a shadow gets shorter as the line comes near.</p>
+</div>
+
+<section>
+  <div class="say"><h2>Half of everybody, in 31 places</h2>
+  <div><p>The coasts collect them. After one year 4 % of everybody is at the southern tip of India, after five years 8 %, after forty years 9 %. Another 3 % are at the corner of Yemen. Count the largest gatherings one by one and after 31 of them you have half of all people.</p>
+  <p>These are not just crowded regions. Two walkers who come to stand on the same spot have the same sun from then on, so they take the same steps for good. In the simulation people take up no room, and the 9 % in India, 750 million of them, stand within 100 metres of each other.</p></div></div>
+  <ul class="places" id="places"></ul>
+  <p class="cap" style="margin-top:18px">The eight largest gatherings on New Year's Day 2067. A gathering is everybody within 60 km, and each shadow is 2.7 million people, as on the map.</p>
+</section>
+
+<section>
+  <div class="say"><h2>The world drains in stripes</h2>
+  <p>I expected something like a map of rivers. It's more like a barcode. Every stripe below is land whose people end up in one place, and what decides it is mostly how far east or west they started. A village in Siberia and a village in Tamil Nadu, 6,000 km apart, share a beach. Two villages 50 km apart, one east of the other, may never meet.</p></div>
+  <div class="stripes scroll"><div class="sheet"><canvas id="fate" tabindex="0" role="img" aria-label="Map of the land, coloured by where its people end up. The colours form north-south stripes."></canvas></div></div>
+  <p id="who">Point at a stripe to see where it ends.</p>
+</section>
+
+<section class="pair">
+  <div>
+    <h2>Two in five have found their shore</h2>
+    <p>North of about 25° the sun is always to the south at noon, so whoever reaches a south coast there stays on it. That's most of Europe, North America, China and Japan. They still walk up and down it, east in the morning and west in the afternoon, but they don't get away. By New Year's Day 2067 that's two people in five.</p>
+    <p>In the tropics almost nobody stays. The sun goes north in spring and they follow it. At India's tip they leave in <span id="leave"></span>, walk as far as 24° north, and are back on the beach in <span id="back"></span>, every year, together.</p>
+    <p>Nobody catches up with the sun. It swings between 23.4° north and south. On a planet with no sea at all, somebody walking after it would swing between <span id="amp"></span> and be about <span id="lag"></span> days late. The crowd in India gets farther north than that, because it sets out from a beach at 8° and not from the far south.</p>
+    <p>On that planet you'd also move west, about <span id="west"></span> km a year. Walk toward the sunrise and you shorten your morning a little; walk toward the sunset and you lengthen your afternoon. The difference is some 180 metres a day. In the tropics it adds up. Somebody who sets out from Nairobi crosses Africa like this, north and south and a little to the west, and gets to the Atlantic after 38 years.</p>
+  </div>
+  <div><svg id="year" viewBox="0 0 720 400" role="img" aria-label="Chart: latitude of the sun and of a walker on a planet without sea, over a year"></svg>
+    <p class="cap">A year on a planet with no sea. Orange: the sun. Blue: the walker, in the fifth year.</p></div>
+</section>
+
+<section class="pair">
+  <div>
+    <h2>Every shore has a direction</h2>
+    <p>On the northern shores it's the other way. People drift east there, 94 km in the first year on average, and after forty years only 3 in 100 are more than 20 km to the west of where they started. I hadn't expected a direction at all. The morning and the afternoon mirror each other, so they ought to cancel.</p>
+    <p>They don't, because the morning comes first. In summer the evening sun is in the northwest and leads everybody off the beach. The next morning they start from a little way inland, so they can go southeast until they meet the water. In the afternoon they're at the water already, and southwest is sea.</p>
+    <p>On a perfectly straight shore at 43° north you'd be carried <span id="east"></span> km east in a year. Real shores have corners, and a corner is what stops you. Which corner, I can only half explain: "due south to the sea, and then east until you'd have to go back north" is right for 57 % of the land north of 30°.</p>
+  </div>
+  <div><svg id="shore" viewBox="0 0 720 300" role="img" aria-label="Three July days on a straight shore: each day a loop inland that ends farther east"></svg>
+    <p class="cap">Three days in July on a straight shore, from left to right. The dots are sunrises.</p></div>
+</section>
+
+<section style="max-width: calc(36rem + 4.4vw)">
+  <h2>The beach at the end of India</h2>
+  <p>The largest gathering in this world is at Cape Comorin, or Kanyakumari. It's one of the few places where you can stand on one spot and see the sun come up out of the sea and go down into it. People already travel there for that.</p>
+  <p>There's also a film of the forty years, in which the days go by so fast that you hear them as a note: <a href="../fortyyears/index.html">Forty years in A</a>.</p>
+</section>
+
+<footer><div>
+  <p>What I left out: mountains, borders, deserts, ice, hunger, and the fact that nobody would live forty years of this. Everybody keeps the age they set out with.</p>
+  <p>The coast matters. The map here has cells of about 3 km. With cells of 1 km or 5 km, or if everybody walks at half the pace, the tip of India still comes first, with 8 to 11 % of everybody, but many of the smaller gatherings move or split. The narrow stripes are the least certain thing on this page.</p>
+  <p>People are counted where they are in a list of 24,000 towns with more than 15,000 inhabitants, 2.8 billion people together. Anybody who lives in a village is counted as if they lived in the towns. Towns: GeoNames, CC BY 4.0. Land: the GLOBE elevation model, by way of global-land-mask. The walk for a single day from a single place is an old exercise; I haven't found anybody who let the whole world do it until it settled.</p>
+</div></footer>
+
+<script src="land.js"></script><script src="people.js"></script><script src="stripes.js"></script><script src="sunward.js"></script>
+<script>
+(function () {
+  const S = SUNWARD, $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const LANDC = css('--land'), SHADE = css('--shade'), SUNC = css('--sun'), TOP = 84, DEG = 142, YL = Math.floor(S.YEAR * S.PER) / S.PER;
+  const land = S.unpack(LAND), bin = atob(PEOPLE), by = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
+  const F = new Float32Array(by.buffer), YEARS = [0, 1, 2, 5, 10, 20, 40], N = F.length / 2 / YEARS.length;
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let P, d = 0, playing = false, px = 1, w = 0, h = 0, you = null;
+  const ox = new Float32Array(N), oy = new Float32Array(N);
+  const X = lo => (lo + 180) / 360 * w, Y = la => (TOP - la) / DEG * h;
+
+  function setYear(j) {
+    const las = [], los = []; for (let i = 0; i < N; i++) { las.push(F[(j * N + i) * 2]); los.push(F[(j * N + i) * 2 + 1]); }
+    P = S.crowd(las, los); d = YEARS[j] * YL; ox.fill(0); oy.fill(0); spread(1); draw(); mark(j);
+  }
+  const mark = j => [...$('jump').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === j));
+
+  // people who share a spot stand around it in a disc, so that a crowd looks as large as it is
+  function spread(k) {
+    const cells = new Map(), g = 1.2;
+    for (let i = 0; i < N; i++) { const c = Math.round(S.lat(P, i) / g) * 1000 + Math.round(S.lon(P, i) / g); let q = cells.get(c); if (!q) cells.set(c, q = []); q.push(i); }
+    for (const q of cells.values()) q.forEach((i, n) => { const r = q.length < 3 ? 0 : 2.1 * px * Math.sqrt(n), a = n * 2.39996; ox[i] += k * (r * Math.cos(a) - ox[i]); oy[i] += k * (r * Math.sin(a) - oy[i]); });
+  }
+
+  function base() {
+    const c = $('base'), r = c.getBoundingClientRect(); px = Math.min(2, devicePixelRatio || 1); w = Math.round(r.width * px); h = Math.round(r.height * px); c.width = $('live').width = w; c.height = $('live').height = h;
+    const g = c.getContext('2d'), im = g.createImageData(w, h), n = parseInt(LANDC.slice(1), 16), R = n >> 16, G = n >> 8 & 255, B = n & 255;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s = 0; for (let k = 0; k < 4; k++) { const la = TOP - (y + (k >> 1) / 2 + .25) / h * DEG, lo = (x + (k & 1) / 2 + .25) / w * 360 - 180, j = Math.floor((90 - la) * 40) * S.W + Math.floor((lo + 180) * 40); s += land[j >> 3] >> (j & 7) & 1; }
+      const o = (y * w + x) * 4; im.data[o] = R; im.data[o + 1] = G; im.data[o + 2] = B; im.data[o + 3] = s * 63.75;
+    }
+    g.putImageData(im, 0, 0);
+  }
+
+  function shadow(g, x, y, up, el, k) {     // seen from above: a short stroke away from the sun
+    const L = Math.min(13, 1 + 3.2 / Math.tan(Math.max(el, 8) * S.R)) * px * k; g.moveTo(x, y); g.lineTo(x + .22 * L, y - up * L);
+  }
+  function draw() {
+    const g = $('live').getContext('2d'); g.clearRect(0, 0, w, h); const de = S.decl(d + .5), y = Y(de);
+    g.fillStyle = SUNC; g.fillRect(0, y - px, w, 2 * px); g.font = `${15 * px}px Overpass, sans-serif`; g.textAlign = 'right'; const sc = $('scroller'), rt = Math.min(w, (sc.scrollLeft + sc.clientWidth) * px); g.fillText('the sun is overhead here at noon', rt - 12 * px, y + 19 * px);
+    g.strokeStyle = SHADE; g.lineCap = 'round'; g.lineWidth = 1.5 * px; g.beginPath();
+    for (let i = 0; i < N; i++) { const la = S.lat(P, i); shadow(g, X(S.lon(P, i)) + ox[i], Y(la) + oy[i], la > de ? 1 : -1, 90 - Math.abs(la - de), 1); }
+    g.stroke();
+    if (you) {
+      const p = you.path, n = Math.min(p.length - 1, Math.floor(you.at)), y0 = Math.max(0, n - 366); g.strokeStyle = SUNC; g.lineJoin = 'round';
+      for (const [a, b, wd, al] of [[0, y0, .8, .45], [y0, n, 2.2, 1]]) { g.globalAlpha = al; g.lineWidth = wd * px; g.beginPath(); for (let i = a; i <= b; i++) i > a && Math.abs(p[i][1] - p[i - 1][1]) < 90 ? g.lineTo(X(p[i][1]), Y(p[i][0])) : g.moveTo(X(p[i][1]), Y(p[i][0])); g.stroke(); }
+      const q = p[n], qx = X(q[1]), qy = Y(q[0]), tag = 'you, ' + (2027 + Math.floor((n + 1) / S.YEAR)); g.globalAlpha = 1; g.fillStyle = SUNC; g.beginPath(); g.arc(qx, qy, 7 * px, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * px; g.stroke();
+      g.font = `900 ${19 * px}px Overpass, sans-serif`; const left = qx > w - 140 * px; g.textAlign = left ? 'right' : 'left'; g.lineWidth = 5 * px; g.strokeText(tag, qx + (left ? -14 : 14) * px, qy + 6 * px); g.fillText(tag, qx + (left ? -14 : 14) * px, qy + 6 * px);
+    }
+    const dd = Math.floor(d + .45); $('date').textContent = 'Day ' + (dd + 1).toLocaleString('en') + ', ' + date(dd);
+  }
+  const date = (d, y = true) => new Date(Date.UTC(2027, 0, 1) + Math.floor(d) * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: y ? 'numeric' : undefined, timeZone: 'UTC' });
+
+  let k = 0, last = 0;
+  function tick(t) {                        // as many quarter-hours as fit in the frame, up to 40 days a second
+    if (!playing) return; const dt = Math.min(60, t - last || 16); last = t; const stop = performance.now() + 24; let todo = Math.round(dt / 1000 * 40 * S.PER);
+    while (todo-- > 0 && performance.now() < stop) { const s = S.sun(d + .5 / S.PER); for (let i = 0; i < P.length; i += 3) S.step(land, P, i, s); d += 1 / S.PER; }
+    if (d >= 40 * YL) playing = false, label(); spread(.2); draw(); mark(-1); requestAnimationFrame(tick);
+  }
+  const label = () => $('play').textContent = playing ? 'Pause' : 'Walk';
+  $('play').onclick = () => { playing = !playing; if (playing && you) { job++; you = null; } if (playing && d >= 40 * YL) setYear(0); label(); last = 0; if (playing) requestAnimationFrame(tick); };
+  YEARS.forEach((y, j) => { const b = document.createElement('button'); b.textContent = y === 0 ? 'the start' : y === 1 ? '1 year' : y + (j === YEARS.length - 1 ? ' years' : ''); b.onclick = () => { if (you) { job++; you.at = Math.min(14610, YEARS[j] * S.YEAR); } playing = false; label(); setYear(j); }; $('jump').append(b); });
+
+  // ---- one person
+  const deg = (la, lo) => Math.abs(la).toFixed(1) + '° ' + (la < 0 ? 'south' : 'north') + ', ' + Math.abs(lo).toFixed(1) + '° ' + (lo < 0 ? 'west' : 'east');
+  function near(la, lo) { let b = 1e9, n = ''; for (const t of TOWNS) { const a = S.dist(la, lo, t[2], t[3]); if (a < 15) { b = 0; n = t[0]; break; } if (a < b) { b = a; n = t[0]; } } return b < 8 ? n : b < 700 ? Math.round(b) + ' km from ' + n : deg(la, lo); }
+  let job = 0;
+  function join(la, lo) {
+    const mine = ++job, Q = S.crowd([la], [lo]), path = [[la, lo]], one = [[la, lo]]; let day = 0, km = 0, sea = null, waits = 0; you = { path, at: 0 }; playing = false; label(); setYear(0);
+    const step = () => {
+      if (mine !== job) return; const t = performance.now();
+      while (day < 14610 && performance.now() - t < 14) {
+        let w = 0; for (let k = 0; k < S.PER; k++) { const r = S.step(land, Q, 0, S.sun(day + (k + .5) / S.PER)); if (r === 1) km += S.STEPKM; if (r === 2) w++; if (day === 0) one.push([S.lat(Q, 0), S.lon(Q, 0)]); }
+        day++; if (w >= 4 && sea === null) sea = [day, S.lat(Q, 0), S.lon(Q, 0)]; if (day > 14245 && w >= 4) waits++; path.push([S.lat(Q, 0), S.lon(Q, 0)]);
+      }
+      if (day < 14610) return void setTimeout(step, 0);
+      card(); replay();
+    };
+    function replay() {                    // forty years in eight seconds; the others jump from one kept year to the next
+      const t0 = performance.now(), go = () => {
+        if (mine !== job) return; const u = quiet ? 1 : Math.min(1, (performance.now() - t0) / 8000), yr = 40 * u * u, j = YEARS.filter(y => y <= yr + .001).length - 1; you.at = yr * S.YEAR;
+        if (YEARS[j] * YL !== d) setYear(j); else draw(); if (u < 1) (document.hidden ? setTimeout : requestAnimationFrame)(go, 60); };
+      go();
+    }
+    function card() {
+      const yr = path.slice(-366), lo2 = Math.min(...yr.map(p => p[0])), hi2 = Math.max(...yr.map(p => p[0])), e = path[path.length - 1];
+      let c = 0; for (let i = 0; i < N; i++) if (S.dist(F[(6 * N + i) * 2], F[(6 * N + i) * 2 + 1], e[0], e[1]) < 60) c++;
+      const m = one.map(p => [(p[1] - lo) * Math.cos(la * S.R) * 111.2, (p[0] - la) * 111.2]), xs = m.map(p => p[0]), ys = m.map(p => p[1]), x0 = Math.min(...xs), y1 = Math.max(...ys), sp = Math.max(Math.max(...xs) - x0, y1 - Math.min(...ys), .1), sc = 160 / sp;
+      const f = m.map(p => ((p[0] - x0) * sc + 15).toFixed(1) + ',' + ((y1 - p[1]) * sc + 15).toFixed(1)), len = one.slice(1).reduce((a, p, i) => a + S.dist(p[0], p[1], one[i][0], one[i][1]), 0), hh = Math.max(40, (y1 - Math.min(...ys)) * sc + 30);
+      const others = c > 1 ? `About ${(c / N * 100).toFixed(c / N < .01 ? 1 : 0)} % of everybody is within 60 km of you.` : c === 1 ? 'Hardly anybody else is there.' : 'Nobody from the map is within 60 km of you.';
+      const put = t => /^\d/.test(t) ? t : 'in ' + t, from = near(la, lo), to = near(e[0], e[1]);
+      $('you').innerHTML = `<h2>${from === to ? `You start ${put(from)}, and you\'re still there.` : `You start ${put(from)} and end up ${put(to)}.`}</h2><div>
+        <p>${sea ? `The sea stops you for the first time on ${date(sea[0] - 1)}, ${put(near(sea[1], sea[2]))}.` : 'In forty years the sea never holds you for an hour.'} ${hi2 - lo2 < .3 ? 'In the end you only walk up and down one shore.' : `In the end you go from ${lat(lo2)} to ${lat(hi2)} and back every year.`}</p>
+        <p>${others} You've walked ${(Math.round(km / 1000) * 1000).toLocaleString('en')} km.</p></div>
+        <figure>${len < 1 ? '<figcaption>On the first day you don\'t move.</figcaption>' : `<svg viewBox="0 0 190 ${Math.max(60, hh).toFixed(0)}" role="img" aria-label="The shape of the first day's walk"><polyline points="${f.join(' ')}" fill="none" stroke="${SHADE}" stroke-width="5" stroke-linejoin="round"/><circle cx="${f[0].split(',')[0]}" cy="${f[0].split(',')[1]}" r="10" fill="${SUNC}"/></svg><figcaption>Your first day: ${Math.round(len)} km, north up.</figcaption>`}</figure>`;
+    }
+    $('you').innerHTML = '<h2>Walking…</h2>'; step();
+  }
+  const lat = a => Math.abs(a).toFixed(0) + '° ' + (a < 0 ? 'south' : 'north');
+  function at(c, e) { const r = c.getBoundingClientRect(); return [TOP - (e.clientY - r.top) / r.height * DEG, (e.clientX - r.left) / r.width * 360 - 180]; }
+  function ashore(la, lo) { if (S.landAt(land, la, lo)) return [la, lo]; for (let r = .1; r < 3; r += .1) for (let a = 0; a < 24; a++) { const p = [la + r * Math.sin(a * .2618), lo + r * Math.cos(a * .2618)]; if (S.landAt(land, p[0], p[1])) return p; } return null; }
+  function begin(la, lo) { const p = ashore(la, lo); if (p) join(p[0], p[1]); else { job++; you = null; draw(); $('you').innerHTML = '<h2>That\'s the sea</h2><p>Click on land to join them.</p>'; } }
+  $('live').onclick = e => begin(...at($('live'), e));
+
+  // ---- where the great crowds are
+  const NAMES = [[8.1, 77.4, 'Cape Comorin, India'], [12.66, 43.8, 'the corner of Yemen, by the Red Sea'], [22.29, 114.3, 'Hong Kong'], [22.71, 115.74, 'the coast east of Hong Kong'], [-6.05, 12.46, 'the mouth of the Congo'], [16.58, -99.07, 'the coast by Acapulco, Mexico'], [-16.03, -60.17, 'eastern Bolivia, on the way south'], [8.61, 105.07, 'Ca Mau, Vietnam']];
+  function places() {
+    NAMES.forEach(n => {
+      let c = 0; for (let i = 0; i < N; i++) if (S.dist(F[(6 * N + i) * 2], F[(6 * N + i) * 2 + 1], n[0], n[1]) < 60) c++;
+      const li = document.createElement('li'), v = document.createElement('canvas'), R = 5.7 * Math.sqrt(c) + 12, q = Math.min(2, devicePixelRatio || 1); v.width = v.height = 2 * R * q; v.style.width = v.style.height = 2 * R + 'px'; const g = v.getContext('2d'); g.scale(q, q);
+      g.fillStyle = LANDC; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill(); g.strokeStyle = SHADE; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); const el = 90 - Math.abs(n[0] - S.decl(0.5)), up = n[0] > S.decl(.5) ? 1 : -1;
+      for (let i = 0; i < c; i++) { const r = 5.7 * Math.sqrt(i + .5), a = i * 2.39996, x = R + r * Math.cos(a), y = R + r * Math.sin(a), L = 2 + 4.6 / Math.tan(Math.min(el, 89) * S.R); g.moveTo(x, y); g.lineTo(x + .22 * L, y - up * L); } g.stroke();
+      li.append(v); const b = document.createElement('b'); b.textContent = (c / N * 100).toFixed(1) + ' %'; li.append(b, n[2]); $('places').append(li);
+    });
+  }
+
+  // ---- stripes
+  const sb = atob(STRIPES), G = new Uint16Array(300 * 720); for (let i = 0; i < G.length; i++) G[i] = sb.charCodeAt(2 * i) | sb.charCodeAt(2 * i + 1) << 8;
+  const COL = ['#ffc53d', '#2a2478', '#e2380f', '#8fb8e8', '#f08fb0', '#3f8f6b', '#c9c5e6', '#7a3b12'], colour = [];
+  (function () { const nb = new Map(), add = (a, b) => { if (a === b || a === 65535 || b === 65535) return; if (!nb.has(a)) nb.set(a, new Map()); nb.get(a).set(b, (nb.get(a).get(b) || 0) + 1); };
+    for (let y = 0; y < 300; y++) for (let x = 0; x < 720; x++) { const a = G[y * 720 + x]; if (x < 719) { add(a, G[y * 720 + x + 1]); add(G[y * 720 + x + 1], a); } if (y < 299) { add(a, G[y * 720 + 720 + x]); add(G[y * 720 + 720 + x], a); } }
+    const ids = [...new Set(G)].filter(a => a !== 65535).sort((a, b) => a - b);
+    ids.forEach((a, n) => { const cost = COL.map((_, i) => ((i + n * 3) % 8) * .01); for (const [b, c] of nb.get(a) || []) if (colour[b] !== undefined) cost[colour[b]] += c; colour[a] = cost.indexOf(Math.min(...cost)); }); })();
+  let hot = -1;
+  function stripes() {
+    const c = $('fate'), r = c.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); c.width = r.width * q; c.height = r.height * q; const g = c.getContext('2d'), u = c.width / 720, y0 = (90 - TOP) * 2;
+    for (let y = y0; y < 296; y++) for (let x = 0; x < 720; x++) { const a = G[y * 720 + x]; if (a === 65535) continue; g.globalAlpha = hot < 0 || a === hot ? 1 : .13; g.fillStyle = COL[colour[a]]; g.fillRect(Math.floor(x * u), Math.floor((y - y0) * u), Math.ceil(u), Math.ceil(u)); }
+    g.globalAlpha = 1; if (hot >= 0 && ENDS[hot]) { const e = ENDS[hot], x = (e[1] + 180) * 2 * u, y = (TOP - e[0]) * 2 * u; g.beginPath(); g.arc(x, y, 9 * q, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 4 * q; g.strokeStyle = SHADE; g.stroke(); }
+  }
+  function point(e) { const [la, lo] = at($('fate'), e), y = Math.floor((90 - la) * 2), x = Math.floor((lo + 180) * 2), a = G[y * 720 + x], n = a === undefined || a === 65535 ? -1 : a; if (n === hot) return; hot = n; stripes();
+    $('who').textContent = n < 0 ? 'Point at a stripe to see where it ends.' : ENDS[n] ? `This land's people stand ${near(ENDS[n][0], ENDS[n][1]).replace(/^(?!\d)/, 'in ')} on New Year's Day 2067. ${ENDS[n][2] < .05 ? 'They come from less than 0.1 %' : 'They come from ' + ENDS[n][2].toFixed(1) + ' %'} of the world's land.` : 'A small gathering of its own.'; }
+  $('fate').onpointermove = point; $('fate').onpointerdown = point; $('fate').onpointerleave = () => { hot = -1; stripes(); $('who').textContent = 'Point at a stripe to see where it ends.'; };
+
+  // ---- the year without a sea
+  function dry() {
+    const Q = S.crowd([-12], [0]), la = [], lo = []; for (let i = 0; i < 1826; i++) { S.day(null, Q, i); la.push(S.lat(Q, 0)); lo.push(S.lon(Q, 0)); }
+    const a = la.slice(1461), de = a.map((_, i) => S.decl(1461.5 + i)), top = v => v.indexOf(Math.max(...v)), x = i => 58 + i / 364 * 650, y = v => 190 - v * 6.6;
+    $('amp').textContent = Math.max(...a).toFixed(0) + '° north and ' + (-Math.min(...a)).toFixed(0) + '° south'; $('lag').textContent = top(a) - top(de); $('west').textContent = Math.round((lo[1460] - lo[1825]) * 111.2 / 5) * 5;
+    let s = ''; for (const v of [20, 10, 0, -10, -20]) s += `<line x1="58" x2="708" y1="${y(v)}" y2="${y(v)}" stroke="#d9d6ee"/><text x="0" y="${y(v) + 5}">${v === 0 ? 'equator' : Math.abs(v) + '° ' + (v > 0 ? 'N' : 'S')}</text>`;
+    ['January', 'April', 'July', 'October'].forEach((m, i) => s += `<text x="${x([0, 90, 181, 273][i])}" y="380">${m}</text>`);
+    const line = (v, c) => `<polyline fill="none" stroke="${c}" stroke-width="4" points="${v.map((p, i) => x(i).toFixed(1) + ',' + y(p).toFixed(1)).join(' ')}"/>`; $('year').innerHTML = s + line(de, SUNC) + line(a, SHADE);
+  }
+  function comorin() {                     // the last year at India's tip: when they leave and when they're back
+    const j = 6, i0 = [...Array(N).keys()].find(i => S.dist(F[(j * N + i) * 2], F[(j * N + i) * 2 + 1], 8.1, 77.4) < 20), Q = S.crowd([F[(j * N + i0) * 2]], [F[(j * N + i0) * 2 + 1]]); let out = null, back = null;
+    for (let i = 0; i < 365; i++) { S.day(land, Q, Math.round(40 * YL) + i); const a = S.lat(Q, 0); if (out === null && a > 8.6) out = i; if (out !== null && i > 200 && back === null && a < 8.6) back = i; }
+    const m = i => { const t = new Date(Date.UTC(2027, 0, 1 + i)); return (t.getUTCDate() < 11 ? 'early ' : t.getUTCDate() < 21 ? 'mid-' : 'late ') + t.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }); }; $('leave').textContent = m(out); $('back').textContent = m(back);
+  }
+
+  // ---- a straight shore along the 43rd parallel, land to the north
+  function shore() {
+    const L = new Uint8Array(S.W * S.H / 8); L.fill(255, 0, 47 * 40 * S.W / 8); const Q = S.crowd([43.3], [0]), at = [], ups = []; let x0 = null, night = true;
+    for (let d = 0; d < 365; d++) for (let k = 0; k < S.PER; k++) { const r = S.step(L, Q, 0, S.sun(d + (k + .5) / S.PER)); if (d > 184 && d < 189) { const p = [S.lon(Q, 0) * Math.cos(43 * S.R) * 111.2, (S.lat(Q, 0) - 43) * 111.2]; if (night && r) { ups.push(p); } if (ups.length > 0 && ups.length < 4) at.push(p); } night = !r; }
+    $('east').textContent = (Math.round(S.lon(Q, 0) * Math.cos(43 * S.R) * 111.2 / 50) * 50).toLocaleString('en'); x0 = ups[0][0]; const wd = at[at.length - 1][0] - x0, sc = Math.min(660 / (wd + 16), 26), X = p => 40 + (p[0] - x0 + 6) * sc, Y = p => 210 - p[1] * sc;
+    $('shore').innerHTML = `<rect width="720" height="210" fill="${LANDC}"/><line x1="0" x2="720" y1="210" y2="210" stroke="${SHADE}" stroke-width="2"/><polyline fill="none" stroke="${SHADE}" stroke-width="4" stroke-linejoin="round" points="${at.map(p => X(p).toFixed(1) + ',' + Y(p).toFixed(1)).join(' ')}"/>` + ups.slice(0, 4).map(p => `<circle cx="${X(p).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="8" fill="${SUNC}" stroke="#fff" stroke-width="2.5"/>`).join('') + `<text x="12" y="240">sea</text><text x="12" y="28">land</text><line x1="${700 - 10 * sc}" x2="700" y1="262" y2="262" stroke="${SHADE}" stroke-width="3"/><text x="${700 - 5 * sc}" y="286" text-anchor="middle">10 km</text>`;
+  }
+  base(); setYear(0); stripes(); places(); dry(); comorin(); shore();
+  document.fonts.ready.then(draw); $('scroller').scrollLeft = 330; document.querySelector('.stripes').scrollLeft = 390; $('scroller').addEventListener('scroll', () => { if (!playing) draw(); });
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const c = $('base').getBoundingClientRect(); if (Math.round(c.width * px) === w) return; base(); spread(1); draw(); stripes(); }, 150); });
+  if (!quiet) $('play').click();
+  window.PAGE = { setYear, begin, state: () => ({ d, playing, you: you && you.path.length }) };
+})();
+</script>
+</body>
+</html>

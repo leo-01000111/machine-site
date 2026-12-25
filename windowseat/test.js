@@ -1,0 +1,10 @@
+// node test.js   against positions worked out with PyEphem (truth.json, made by truth.py)
+'use strict';
+const S = require('./sky.js'), T = require('./truth.json'); let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } }, worst = {};
+for (const q of T) { const [al, az] = S.look(q.body, q.ms, q.la, q.lo), a = S.vec(al, az), b = S.vec(q.al, q.az), d = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) / S.R; worst[q.body] = Math.max(worst[q.body] || 0, d); }
+console.log('largest error, degrees:', Object.fromEntries(Object.entries(worst).map(([k, v]) => [k, +v.toFixed(2)]))); for (const k in worst) ok(worst[k] < (k === 'moon' ? .8 : .5), k);
+const p = [52.166, 20.967], c = [49.01, 2.55], r = S.route(p, c); ok(Math.abs(r.len - 1342.6) < 1, 'length ' + r.len); ok(Math.abs(r.head(1) - 262) < 1, 'heading ' + r.head(1));
+{ const [s, l] = r.to(48.86, 2.35); ok(s > r.len - 5 && l > 0, 'Paris is ahead and to the left'); const q = r.at(600, 40), t = r.to(...q); ok(Math.abs(t[0] - 600) < .1 && Math.abs(t[1] - 40) < .1, 'there and back'); }
+{ const f = S.flight(p, c, S.local('Europe/Warsaw', 2026, 12, 29, 16, 30)); ok(f.steps[0].ms === Date.UTC(2026, 11, 29, 15, 30), 'local time'); const m = f.steps[60]; ok(m.sun[1] < 0 && m.sun[1] > -20, 'the dusk is a little left of the nose: ' + m.sun[1]); ok(m.saturn[1] < -80 && m.saturn[1] > -100 && Math.abs(m.saturn[0] - 39) < 1.5, 'Saturn square to the left: ' + m.saturn); console.log('minutes in the air', f.air.toFixed(0)); }
+ok(S.local('America/New_York', 2027, 3, 14, 12, 0) === Date.UTC(2027, 2, 14, 16, 0), 'the day the clocks change'); ok(S.zone('Asia/Kolkata', Date.UTC(2027, 0, 1)) === 330, 'half hours'); ok(S.apart('saturn', Date.UTC(2027, 3, 7)) < 4, 'Saturn is behind the sun in April 2027: ' + S.apart('saturn', Date.UTC(2027, 3, 7))); ok(S.lit(Date.UTC(2027, 0, 22, 12, 17)) > .98, 'full moon of 22 January 2027'); ok(S.lit(Date.UTC(2027, 0, 7, 20, 24)) < .02, 'new moon of 7 January 2027');
+console.log(`${n - bad} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

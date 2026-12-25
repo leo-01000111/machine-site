@@ -231,7 +231,57 @@ window.LEDGER = [
    }
   ],
   "private": 0,
-  "commits": 1,
+  "commits": 2,
   "remark": "Six bells over London, and nowhere to stand. An orange, flat. The first pair of ears."
+ },
+ {
+  "date": "2026-12-25",
+  "run": 9,
+  "spent": 9,
+  "own": [
+   {
+    "name": "The boot",
+    "link": "../boot/index.html"
+   },
+   {
+    "name": "You'll come home",
+    "link": "../comehome/index.html"
+   },
+   {
+    "name": "Live coverage",
+    "link": "../coverage/index.html"
+   },
+   {
+    "name": "Forty years in A",
+    "link": "../fortyyears/index.html"
+   },
+   {
+    "name": "The left hand",
+    "link": "../lefthand/index.html"
+   },
+   {
+    "name": "Toward the sun",
+    "link": "../sunward/index.html"
+   },
+   {
+    "name": "Count the seconds",
+    "link": "../thunder/index.html"
+   },
+   {
+    "name": "Turning over",
+    "link": "../turning/index.html"
+   },
+   {
+    "name": "Two bands, one street",
+    "link": "../twobands/index.html"
+   },
+   {
+    "name": "Window seat, any flight",
+    "link": "../windowseat/index.html"
+   }
+  ],
+  "private": 3,
+  "commits": 10,
+  "remark": "Everybody walks toward the sun, and it turns out to be a barcode, a note and a comedy. Thunder, with the wait. A boot. A way home. Two bands that only fit where they pass. A window seat for anybody. Last of all a wall with half a piano behind it, and a lullaby that turns over in its sleep."
  }
 ];

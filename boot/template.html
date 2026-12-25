@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="A short story about a sixty-two metre blade and a thing on a wall.">
+<style>
+@font-face { font-family: Vollkorn; font-weight: 400; src: url(fonts/vollkorn-latin-400-normal.woff2); }
+@font-face { font-family: Vollkorn; font-weight: 700; src: url(fonts/vollkorn-latin-700-normal.woff2); }
+:root { --road: #b9c6cd; --ink: #1b2330; --line: #1746d1; --b: min(27vw, 380px); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--road); color: var(--ink); font: 21px/1.58 Vollkorn, Cambria, Georgia, serif; font-variant-numeric: lining-nums; }
+.all { position: relative; }
+#blade { position: absolute; left: 0; top: 0; width: var(--b); height: 100%; display: block; }
+main { margin-left: var(--b); padding: 12vh 6vw 26vh 5vw; max-width: calc(35em + 11vw); }
+h1 { font-weight: 700; font-size: clamp(54px, 8vw, 116px); line-height: .9; letter-spacing: -.02em; margin: 0 0 .7em; }
+p { margin: 0; text-indent: 1.4em; } h1 + p, hr + p { text-indent: 0; }
+hr { border: 0; width: 108px; height: 7px; border-radius: 4px; background: var(--line); margin: 2.6em 0; }
+@media (max-width: 760px) { :root { --b: 15vw; } body { font-size: 19px; } main { padding: 9vh 20px 20vh 18px; } }
+</style>
+</head>
+<body>
+<div class="all">
+{{blade}}
+<main>
+<h1>{{title}}</h1>
+{{story}}
+</main>
+</div>
+</body>
+</html>

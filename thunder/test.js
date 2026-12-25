@@ -1,0 +1,23 @@
+// node test.js [wav]   the claims on the page; with "wav", writes a few thunders to .scratch/thunder for tools/ear.py
+'use strict';
+const T = require('./thunder.js'), fs = require('fs'), path = require('path'); let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } };
+const rms = (y, a, b) => { let s = 0; a = Math.max(0, a | 0); b = Math.min(y.length, b | 0); for (let i = a; i < b; i++) s += y[i] * y[i]; return Math.sqrt(s / Math.max(1, b - a)); };
+// a vertical line 1 km up, you 1 km off: first sound after 1000/340 s, last after sqrt(2) km (when nothing is bent away)
+{ const l = T.straight(1000), s = T.span(l, 300); ok(Math.abs(s.to - Math.hypot(300, 1000) / 340) < .02, 'last arrival'); ok(Math.abs(s.near - 300 / 340) < .02, 'first arrival'); }
+// bending: from 10 km you lose the lowest 800 m or so, from 20 km the lowest 3.3 km
+ok(Math.abs(T.floor(10000) - 817) < 5, 'floor at 10 km ' + T.floor(10000)); ok(Math.abs(T.floor(20000) - 3267) < 10, 'floor at 20 km ' + T.floor(20000)); ok(Math.abs(Math.sqrt(T.BEND * 5000) - 24744) < 100, 'a top at 5 km is heard to ' + Math.sqrt(T.BEND * 5000));
+// a clap: a straight piece square to you arrives together, the same piece pointing at you doesn't
+{ const mk = (ax) => { const l = []; for (let i = -100; i <= 100; i += 5) l.push(ax ? [i, 1500, 0] : [0, 1500, i]); l.w = 1; return [l]; }; const a = T.thunder(mk(1), 2000), b = T.thunder(mk(0), 2000); console.log('square to you / pointing at you, peak:', (b.peak / a.peak).toFixed(1), ' lasting', (b.to - b.from).toFixed(3), (a.to - a.from).toFixed(3)); ok(b.peak > 3 * a.peak, 'claps come from pieces across your line of sight'); }
+// over many bolts: how long, by distance
+for (const x of [300, 1000, 3000, 6000, 10000, 15000, 20000, 25000, 30000]) { const d = []; for (let s = 1; s <= 200; s++) { const q = T.span(T.bolt(s), x); d.push(q ? q.to - q.from : 0); } const h = d.filter(v => v).sort((a, b) => a - b); console.log(x, 'heard', h.length, 'of 200; median length', h.length ? h[h.length >> 1].toFixed(1) : '-', 'range', h.length ? h[0].toFixed(1) + '-' + h[h.length - 1].toFixed(1) : ''); if (x <= 10000) ok(h.length === 200, 'everybody hears it at ' + x); if (x === 25000) ok(h.length < 120, 'beyond 25 km usually nothing'); if (x === 30000) ok(h.length < 20, 'hardly anybody at 30 km'); }
+{ const t = T.thunder(T.bolt(7), 1000); ok(t.y.every(Number.isFinite) && t.peak > 0, 'finite'); const o = T.forSpeaker(t); let p = 0; for (const v of o) p = Math.max(p, Math.abs(v)); ok(p <= .95, 'no clipping ' + p); }
+{ const t = T.trace(T.bolt(5), -4000), q = T.span(T.bolt(5), -4000); ok(t.from === q.from && t.a.length > 1000 && t.hgt[5] < 400 && t.hgt[t.hgt.length - 5] > 3000, 'the trace starts low and ends high'); ok(Math.abs(T.floor(16000) - 2090) < 10, 'floor at 16 km'); }
+// the three buttons, and the rule of three seconds
+{ const r = T.span(T.bolt(5), 4000), l = T.span(T.bolt(5), -4000); console.log('bolt 5, right and left:', (r.to - r.from).toFixed(1), (l.to - l.from).toFixed(1)); ok(Math.round(r.to - r.from) === 4 && Math.round(l.to - l.from) === 14, 'four or fourteen'); const f = T.span(T.bolt(12), 16000); console.log('16 km: from', f.from.toFixed(1), 'to', f.to.toFixed(1)); }
+{ let c = 0, m = 0; for (let s = 1; s <= 600; s++) for (const x of [1000, 3000, 8000, 12000]) { const q = T.span(T.bolt(s), s % 2 ? x : -x); if (!q) continue; m++; const d = q.from * T.C / x; if (d > .75 && d < 1.25) c++; } console.log('counting is within a quarter:', (c / m).toFixed(3)); ok(c / m > .9, 'nine times out of ten'); }
+if (process.argv[2] === 'wav') {
+  const D = path.resolve(__dirname, '..', '..', '..', '.scratch', 'thunder'); fs.mkdirSync(D, { recursive: true });
+  for (const [s, x] of [[7, 200], [7, 2000], [7, 8000], [7, -4000], [12, 1000]]) { const t = T.thunder(T.bolt(s), x), o = T.forSpeaker(t), b = Buffer.alloc(44 + o.length * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + o.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(44100, 24); b.writeUInt32LE(88200, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(o.length * 2, 40); o.forEach((v, i) => b.writeInt16LE(Math.round(v * 32767), 44 + 2 * i)); fs.writeFileSync(path.join(D, `b${s}_${x}.wav`), b);
+    let env = ''; const st = t.rate * .5; for (let i = 0; i < o.length; i += st) env += ' ' + (20 * Math.log10(rms(o, i, i + st) + 1e-6)).toFixed(0); console.log(s, x, 'from', t.from.toFixed(1), 'to', t.to.toFixed(1), 'env dB:', env); }
+}
+console.log(`${n - bad} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

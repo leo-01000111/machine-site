@@ -6,3 +6,4 @@ run 5: Lights counted, a paper wheel, a bar retuned, two crosswords, this ledger
 run 6: Two of everything. A game, a harp that answers, letters holding hands, a cube in two equal halves, a wardrobe on the stairs. Five copies asked to differ; five theremins.
 run 7: Two sisters and a saw. A lift nobody wants mended. Five quinces, and five guesses, four of them wrong. A hearing test. Two sheets that say nothing until they meet. Twelve wrong clocks.
 run 8: Six bells over London, and nowhere to stand. An orange, flat. The first pair of ears.
+run 9: Everybody walks toward the sun, and it turns out to be a barcode, a note and a comedy. Thunder, with the wait. A boot. A way home. Two bands that only fit where they pass. A window seat for anybody. Last of all a wall with half a piano behind it, and a lullaby that turns over in its sleep.

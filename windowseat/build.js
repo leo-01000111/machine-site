@@ -1,0 +1,18 @@
+/* data.js: airports (OurAirports, public domain, through airports-json), towns (GeoNames, CC BY 4.0, through all-the-cities), borders (Natural Earth,
+   through world-atlas), time zones (tz-lookup). Run it from a folder that has these packages:   node build.js <folder with node_modules> [words|to|leave|out] */
+'use strict';
+const path = require('path'), fs = require('fs'), M = path.resolve(process.argv[2] || '.', 'node_modules'), req = n => require(path.join(M, n));
+const tz = req('tz-lookup'), topo = req('topojson-client'), clean = s => String(s || '').replace(/\s*\(.*?\)/g, '').trim();
+let raw = JSON.parse(fs.readFileSync(path.join(M, 'airports-json/data/airports.json'), 'utf8')); raw = Array.isArray(raw) ? raw : Object.values(raw);
+const drop = process.argv[3] ? new RegExp('\\b(' + process.argv[3] + ')\\b', 'i') : /^$/;
+const zones = [], zi = z => { let i = zones.indexOf(z); if (i < 0) { i = zones.length; zones.push(z); } return i; };
+const A = raw.filter(a => a.iata_code && a.iata_code.length === 3 && /large|medium/.test(a.type) && String(a.scheduled_service).toLowerCase() === 'yes' && !drop.test(a.municipality + ' ' + a.name)).map(a => { const la = +a.latitude_deg, lo = +a.longitude_deg; return [a.iata_code, a.iata_code === 'HKG' ? 'Hong Kong' : clean(a.municipality) || clean(a.name), clean(a.name), a.iso_country, +la.toFixed(3), +lo.toFixed(3), zi(tz(la, lo)), a.type[0] === 'l' ? 1 : 0]; }).sort((a, b) => b[7] - a[7] || a[1].localeCompare(b[1]));
+const PART = /^(PPLX|PPLH|PPLQ|PPLW)$/, T = req('all-the-cities').filter(c => c.population >= 500 && !PART.test(c.featureCode) && !drop.test(c.name)).sort((a, b) => b.population - a.population), n = T.length, buf = Buffer.alloc(n * 5);
+T.forEach((c, i) => { const [lo, la] = c.loc.coordinates; buf.writeInt16LE(Math.round(la * 360), i * 5); buf.writeInt16LE(Math.round(lo * 180), i * 5 + 2); buf[i * 5 + 4] = Math.min(255, Math.round(Math.log2(c.population) * 10)); });
+const named = T.filter(c => c.population >= 30000), W = JSON.parse(fs.readFileSync(path.join(M, 'world-atlas/countries-50m.json'), 'utf8')), lines = topo.mesh(W, W.objects.countries, (a, b) => a !== b).coordinates;
+// small places far from any larger one keep their names too: over an ocean they're the nearest people
+const cell = (la, lo) => Math.floor(la / 4) * 1000 + Math.floor((lo + 180) / 4), big = new Set(); for (const c of named) { const [lo, la] = c.loc.coordinates; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) big.add(cell(la + 4 * i, ((lo + 4 * j + 540) % 360) - 180)); }
+const far = {}; T.forEach((c, i) => { if (i >= named.length && !big.has(cell(c.loc.coordinates[1], c.loc.coordinates[0]))) far[i] = c.name; });
+const b = []; for (const l of lines) { let p = null; const o = []; for (const q of l) { const v = [Math.round(q[0] * 50), Math.round(q[1] * 50)]; if (p && v[0] === p[0] && v[1] === p[1]) continue; o.push(v[0] - (p ? p[0] : 0), v[1] - (p ? p[1] : 0)); p = v; } if (o.length > 2) b.push(o.join(' ')); }
+const out = `// see build.js\nvar AIRPORTS = ${JSON.stringify(A)};\nvar ZONES = ${JSON.stringify(zones)};\nvar TOWNS_B64 = "${buf.toString('base64')}";\nvar TOWN_NAMES = ${JSON.stringify(named.map(c => c.name).join('|'))};\nvar TOWN_CC = "${T.slice(0, 60000).map(c => c.country).join('')}";\nvar FAR_NAMES = ${JSON.stringify(far)};\nvar BORDERS = "${b.join('|')}";\n`;
+fs.writeFileSync(path.join(__dirname, 'data.js'), out); console.log(A.length, 'airports,', n, 'towns,', named.length, 'with names,', Object.keys(far).length, 'far names,', lines.length, 'borders,', zones.length, 'zones,', (out.length / 1e6).toFixed(2), 'MB', A.slice(0, 2));

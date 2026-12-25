@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live coverage</title>
+<meta name="description" content="A radio play. Everybody on Earth walks toward the sun, and somebody has to do the commentary.">
+<style>
+@font-face { font-family: Overpass; font-weight: 400; src: url(../sunward/fonts/overpass-latin-400-normal.woff2); }
+@font-face { font-family: Overpass; font-weight: 900; src: url(../sunward/fonts/overpass-latin-900-normal.woff2); }
+:root { --sea: #0d6f78; --land: #ffc53d; --ink: #fff; --a: #ffffff; --g: #ffb3d1; --c: #b9f28a; }
+* { box-sizing: border-box; } html { background: var(--sea); color: var(--ink); font: 21px/1.4 Overpass, "Segoe UI", sans-serif; } body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+#map { display: block; width: 100%; height: 100vh; position: sticky; top: 0; }
+main { padding: 34px 3vw 60px 3vw; } h1 { font-weight: 900; font-size: clamp(52px, 7.4vw, 118px); line-height: .86; letter-spacing: -.025em; margin: 0 0 22px; } p { margin: 0 0 14px; }
+.bar { display: flex; gap: 16px; align-items: center; margin: 22px 0; } button { font: 900 21px Overpass, sans-serif; border: 0; border-radius: 3px; background: var(--land); color: #17303a; min-height: 48px; min-width: 6.4em; padding: 10px 20px 7px; cursor: pointer; } #seek { flex: 1; min-height: 40px; accent-color: var(--land); } button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#now { min-height: 9.2em; font-weight: 900; font-size: clamp(26px, 2.9vw, 42px); line-height: 1.12; } #now div { margin-bottom: .5em; } #now .old { opacity: .45; } #now i { display: block; font-style: normal; font-weight: 400; font-size: .58em; line-height: 1.3; } .A { color: var(--a); } .G { color: var(--g); } .C { color: var(--c); }
+a { color: var(--land); } .small { font-size: 17px; line-height: 1.45; max-width: 36rem; } details { margin-top: 18px; } summary { cursor: pointer; } details p { font-size: 18px; margin: 6px 0; }
+@media (max-width: 820px) { body { grid-template-columns: minmax(0, 1fr); } #map { height: 58vh; position: static; } main { padding: 18px 18px 50px; } }
+</style>
+</head>
+<body>
+<canvas id="map" role="img" aria-label="Map of Europe and Africa with Alan, Grace and Claire on it, and the way they've walked"></canvas>
+<main>
+  <h1>Live coverage</h1>
+  <p>Everybody on Earth walks toward the sun, and somebody has to do the commentary. Three and a half minutes, for the ears.</p>
+  <div class="bar"><button id="play">Listen</button><input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Position in the play"></div>
+  <div id="now" aria-live="off"></div>
+  <p class="small">Alan sets out from Geneva, Grace from Lausanne and Claire from Nairobi, and the map shows where the rules of <a href="../sunward/index.html">Toward the sun</a> really take them: how far they get on the first day, when they come to the sea, who ends up in Italy, and in which year. The distances to the sun are right as well. The voices are synthetic, and they aren't trying to hide it.</p>
+  <details><summary>Read it instead</summary><div id="text"></div></details>
+</main>
+<audio id="au" src="coverage.mp3" preload="metadata"></audio>
+<script src="../sunward/land.js"></script><script src="../sunward/sunward.js"></script><script src="paths.js"></script><script src="timings.js"></script>
+<script>
+(function () {
+  const $ = i => document.getElementById(i), au = $('au'), M = $('map'), land = SUNWARD.unpack(LAND), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const EN = { "Bonjour, Alain. Tout le monde marche.": "Hello, Alan. Everybody's walking.", "Non. Ici, il y a de l'herbe.": "No. There's grass here.", "Je suis au Soudan.": "I'm in Sudan.", "C'est un autre bout du Soudan.": "It's another bit of Sudan.", "Alain. Il y a la mer.": "Alan. There's the sea.", "C'est la mer! Elle est énorme!": "It's the sea! It's enormous!", "Elle est bleue. Et elle bouge. Elle bouge tout le temps!": "It's blue. And it moves. It moves all the time!", "Oui! Qu'est-ce que je fais, maintenant?": "Yes! What do I do now?", "Et après?": "And then?" };
+  const NAME = { A: 'Alan', G: 'Grace', C: 'Claire' }, g0 = PLAY.gongs, DAY = [0, 1, 9, 550, 3866, 13968];
+  const dayAt = t => { let k = g0.filter(g => g <= t).length; if (!k) return 0; const u = Math.min(1, (t - g0[k - 1]) / 2.4); return DAY[k - 1] + (DAY[k] - DAY[k - 1]) * u * u * (3 - 2 * u); };
+  let base, w, h, q, S, X, Y, cap = [];
+  function size() {
+    const r = M.getBoundingClientRect(); q = Math.min(2, devicePixelRatio || 1); w = M.width = Math.round(r.width * q); h = M.height = Math.round(r.height * q); S = Math.max(h / 94, w / 78); const lon0 = 20 - w / S / 2, lat0 = 57; X = o => (o - lon0) * S; Y = a => (lat0 - a) * S;
+    base = document.createElement('canvas'); base.width = w; base.height = h; const g = base.getContext('2d'), im = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const la = lat0 - (y + .5) / S, lo = lon0 + (x + .5) / S, j = Math.floor((90 - la) * 40) * 14400 + Math.floor((lo + 180) * 40), o = (y * w + x) * 4; if (land[j >> 3] >> (j & 7) & 1) { im.data[o] = 255; im.data[o + 1] = 197; im.data[o + 2] = 61; im.data[o + 3] = 255; } } g.putImageData(im, 0, 0);
+  }
+  function draw(t) {
+    const g = M.getContext('2d'), d = dayAt(t); g.clearRect(0, 0, w, h); g.drawImage(base, 0, 0); const now = PLAY.lines.find(l => t >= l.t && t < l.t + l.d);
+    for (const k of ['C', 'A', 'G']) {
+      const P = PATHS[k]; let n = 0; while (n < P.length - 1 && P[n + 1][0] <= d) n++; g.strokeStyle = '#17303a'; g.lineWidth = (k === 'C' ? 1 : 2.4) * q; g.globalAlpha = k === 'C' ? .6 : .9; g.beginPath(); for (let i = 0; i <= n; i++) i ? g.lineTo(X(P[i][2]), Y(P[i][1])) : g.moveTo(X(P[0][2]), Y(P[0][1])); g.stroke(); g.globalAlpha = 1;
+      const a = P[n], x = X(a[2]), y = Y(a[1]), on = now && now.who === k, R = (on ? 11 : 8) * q; g.fillStyle = css('--' + k.toLowerCase()); g.strokeStyle = '#17303a'; g.lineWidth = 3 * q; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.stroke();
+      g.font = `900 ${(on ? 26 : 21) * q}px Overpass, sans-serif`; g.lineWidth = 5 * q; g.lineJoin = 'round'; const left = k === 'A', dy = k === 'A' ? 8 : k === 'G' ? 6 : 7; g.textAlign = left ? 'right' : 'left'; const tx = x + (left ? -17 : 17) * q; g.strokeText(NAME[k], tx, y + dy * q); g.fillText(NAME[k], tx, y + dy * q);
+    }
+    const dt = new Date(Date.UTC(2027, 0, 1) + Math.round(d) * 864e5); g.textAlign = 'left'; g.fillStyle = '#fff'; g.strokeStyle = '#17303a'; g.lineWidth = 6 * q; g.font = `900 ${30 * q}px Overpass, sans-serif`; g.strokeText(dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), 24 * q, h - 26 * q); g.fillText(dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), 24 * q, h - 26 * q);
+  }
+  const row = (l, old) => { const e = document.createElement('div'); e.className = l.who + (old ? ' old' : ''); e.textContent = l.text; if (EN[l.text]) { const i = document.createElement('i'); i.textContent = EN[l.text]; e.append(i); } return e; };
+  function words(t) { const k = PLAY.lines.filter(l => l.t <= t + .05).length - 1; let gone = 0; if (k >= 0) gone = g0.some(g => g > PLAY.lines[k].t && g <= t); const show = k < 0 || gone ? [] : PLAY.lines.slice(Math.max(0, k - 1), k + 1).filter(l => !g0.some(g => g > l.t && g <= PLAY.lines[k].t)); const key = show.map(l => l.t).join(); if (key === cap) return; cap = key; $('now').replaceChildren(...show.map((l, i) => row(l, i < show.length - 1))); }
+  const label = () => $('play').textContent = au.paused ? (au.currentTime > 0 && !au.ended ? 'Go on' : 'Listen') : 'Pause';
+  function tick() { draw(au.currentTime); words(au.currentTime); $('seek').value = au.currentTime / PLAY.length * 100; if (!au.paused) (document.hidden ? setTimeout : requestAnimationFrame)(tick, 100); }
+  $('play').onclick = () => { au.paused ? au.play() : au.pause(); }; au.onplay = () => { label(); tick(); }; au.onpause = au.onended = label; $('seek').oninput = e => { au.currentTime = e.target.value / 100 * PLAY.length; draw(au.currentTime); words(au.currentTime); }; au.onseeked = tick;
+  PLAY.lines.forEach(l => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = NAME[l.who] + ': '; p.className = l.who; p.append(b, l.text + (EN[l.text] ? ' (' + EN[l.text] + ')' : '')); $('text').append(p); });
+  size(); draw(0); document.fonts.ready.then(() => draw(au.currentTime)); addEventListener('resize', () => { size(); draw(au.currentTime); }); window.PAGE = { at: t => { draw(t); words(t); } };
+})();
+</script>
+</body>
+</html>

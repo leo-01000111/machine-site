@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You'll come home</title>
+<meta name="description" content="A rule for walking through any town without a map, and why it always brings you back to your own door.">
+<style>
+@font-face { font-family: Atkinson; font-weight: 400; src: url(fonts/atkinson-hyperlegible-latin-400-normal.woff2); }
+@font-face { font-family: Atkinson; font-weight: 700; src: url(fonts/atkinson-hyperlegible-latin-700-normal.woff2); }
+:root { --block: #234a86; --street: #fbeef1; --walk: #f2431f; --tree: #15a05a; --ink: #14284a; }
+* { box-sizing: border-box; }
+html { background: var(--street); color: var(--ink); font: 19px/1.5 Atkinson, "Segoe UI", sans-serif; } body { margin: 0; }
+.rule { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px 5vw; padding: 30px 2.6vw 26px; align-items: end; }
+h1 { font-size: clamp(50px, 8.2vw, 128px); line-height: .88; letter-spacing: -.045em; margin: 0; } h2 { font-size: 34px; line-height: 1.05; letter-spacing: -.02em; margin: 0 0 14px; } p { margin: 0 0 14px; }
+.rule p { font-size: 23px; line-height: 1.38; margin: 0; } .l { color: var(--walk); } .t { color: #0b7a42; }
+#map { display: block; width: 100%; aspect-ratio: 3335 / 1700; background: var(--street); cursor: pointer; touch-action: manipulation; }
+.bar { background: var(--ink); color: #fff; padding: 14px 2.6vw; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+button { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 22px; background: #fff; color: var(--ink); cursor: pointer; } #go { background: var(--walk); color: #fff; } button.in { background: var(--ink); color: #fff; margin-left: 6px; } button.q { background: none; color: #fff; box-shadow: inset 0 0 0 2px #ffffff80; } button.q[aria-pressed=true] { background: #fff; color: var(--ink); }
+button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
+label { display: flex; align-items: center; gap: 12px; } input { width: 170px; accent-color: #2fd07f; } #how { min-width: 13.5em; }
+.town { position: relative; } #near { position: absolute; right: 2.6vw; top: 1.6vw; width: 216px; height: 216px; pointer-events: none; opacity: 0; transition: opacity .3s; } #near.on { opacity: 1; }
+#say { background: var(--ink); color: #fff; margin: 0; padding: 0 2.6vw 18px; font-size: 25px; min-height: 58px; }
+main { padding: 54px 2.6vw 70px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 54px 6vw; } main > div { max-width: 37rem; } svg { width: 100%; height: auto; } svg text { font: 16px Atkinson, sans-serif; fill: var(--ink); }
+.card { background: #fff; padding: 26px 28px 14px; align-self: start; } .small { font-size: 16px; }
+@media (max-width: 860px) { .rule, main { grid-template-columns: minmax(0, 1fr); } .rule, main, .bar { padding-left: 18px; padding-right: 18px; } #say { padding-left: 18px; padding-right: 18px; font-size: 20px; min-height: 92px; } .rule p { font-size: 20px; } #map { aspect-ratio: 1 / 1; } #how { min-width: 0; } #near { width: 150px; height: 150px; right: 8px; top: 8px; } }
+</style>
+</head>
+<body>
+<div class="rule"><h1>You’ll come home</h1>
+<p>Go out without a map. At every junction take <span class="l">the leftmost street</span>. If there's a tree at the junction, take <span class="t">the rightmost</span>. At a dead end, turn round. That's all, and wherever the trees stand, you'll come back to your own door.</p></div>
+<div class="bar"><button id="go">Go for a walk</button><label>Trees <input type="range" id="n" min="0" max="7" value="3" step="1"><span id="how"></span></label><button class="q" id="all" aria-pressed="false">Show everybody's walk</button><button class="q" id="coin">Toss a coin instead</button></div>
+<p id="say" role="status">Or click any junction to plant a tree there or cut it down. You can try to get lost.</p>
+<div class="town"><canvas id="map" tabindex="0" role="img" aria-label="Plan of a town. The house is in the middle. Click a junction to plant a tree or take it away."></canvas><canvas id="near" aria-hidden="true"></canvas></div>
+<main>
+  <div><h2>Why</h2>
+    <p>Think of every street as two lanes, one each way. At a junction, each lane that comes in goes on into one lane that goes out. And no lane going out is ever given to two: whoever comes from another street has another leftmost street. If there's a tree, it's there for all of them.</p>
+    <p>So the lanes of the whole town are tied together, end to end, into closed rings. You live on one of the rings. There's no place where you could slip onto another, because nowhere do two lanes run into one. And you can't go round your own ring without passing every bit of it, including the bit outside your door.</p>
+    <p>Press "Show everybody's walk" to see the rings. At the end you'll be facing the way you set out. You may pass your own door before that, going the other way, and nobody minds if you go in.</p></div>
+  <div><h2>What would strand you</h2>
+    <p>The tree has to be a tree. It can be a bakery, a post box, a blue door, anything that's either there or not. It can't be something that changes while you're out.</p>
+    <p>And the choice between left and right can't depend on where you've come from. "Leftmost if I'm heading east, otherwise rightmost" sounds just as harmless. In this town it leaves you going round a ring that your street isn't on from 96 doors out of 100. <button class="in" id="strand">Try that one</button></p>
+    <p>If you toss a coin at each junction you do get home in the end, but only by accident. And there are rules under which people run together and never part again: always walking <a href="../sunward/index.html">toward the sun</a> is one.</p></div>
+  <div><h2>How long it takes</h2>
+    <p>The proof says you'll be home. It doesn't say when. So I made three towns 22 km across and walked from every door in the middle of them.</p>
+    <svg viewBox="0 0 620 400" id="chart" role="img" aria-label="Chart of the length of the walk against how many junctions have a tree"></svg>
+    <p class="small">Dot: half of all walks are shorter. Bar: from the shortest tenth to the longest tenth. Each step on the scale is ten times as far.</p>
+    <p>With few trees you go round the block. With a tree at one junction in five, half of all walks are home within 3 km. Then it tips over, and with a tree at every second junction the usual walk is over a thousand kilometres. You're still going to come home. With more trees than that it gets shorter again, since rightmost everywhere is as short as leftmost everywhere.</p>
+    <p>Physicists know this walk as a particle among fixed rotators. On an endless honeycomb of streets, with about 46 trees to 100 junctions, walks come in every size, and the longest one keeps growing with the town. The same goes for 54, its mirror image. One group found that everything between the two is like that as well. Another thought it was only those two points, and said they weren't certain.</p>
+    <p>I walked honeycombs of up to 5 million junctions and they agreed with the first group. Then I made larger ones, up to 537 million. With 48 trees in 100 the longest walk had taken a third of a small town, and it took 3 % of the largest. So it does seem to have a size, only an enormous one, and it looks as if it's the two points.</p></div>
+  <div class="card"><h2>To take outside</h2>
+    <p>Choose your tree before you leave. It should be at about one junction in ten: half of those walks are under a kilometre, and nine in ten are under five. One in five if you have the afternoon.</p>
+    <p>Leftmost street. At a tree, rightmost. Leftmost means the first one going round clockwise from the street you came by: sharp left comes before left, and if nothing goes left, it's straight on, and if nothing goes straight on either, it's right. Never back, except at a dead end. A path counts as a street if you decide so now and keep to it. A roundabout is one junction.</p>
+    <p>If you're not back by dark, look at a map. The rule will still have been right.</p>
+    <p class="small">The town here is invented too, with streets of 75 m on average. A real one with long streets makes longer walks in the same proportion. The rotators are in papers by Catalá and others, and by Wang and Cohen (1995). Carnegie Mellon once set a puzzle about a toad who gets home by turning left and right in turn.</p></div>
+</main>
+<script src="city.js"></script><script src="home.js"></script>
+<script>
+(function () {
+  const $ = i => document.getElementById(i), T = HOME.town(CITY.x, CITY.e), M = $('map'), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), C = { block: css('--block'), street: css('--street'), walk: css('--walk'), tree: css('--tree'), ink: css('--ink') };
+  const ONE = [0, 20, 10, 5, 4, 3, 2, 1], X = T.X, order = X.map((_, i) => i); let s = 77; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; const luck = X.map(() => rnd());
+  let tree, W, H, q, k, ox, oy, cur = null, anim = 0, every = false, base = null;
+  // the house: in the middle of a street near the middle
+  let door = 0, bd = 1e9; for (let e = 0; e < T.E.length; e++) { const [a, b] = T.E[e], x = (X[a][0] + X[b][0]) / 2, y = (X[a][1] + X[b][1]) / 2, d = Math.hypot(x - 1640, y - 900); if (T.len[2 * e] > 90 && d < bd) { bd = d; door = 2 * e; } }
+  const plant = () => { const n = ONE[+$('n').value]; tree = luck.map(u => n > 0 && u < 1 / n); $('how').textContent = n === 0 ? 'at no junction' : n === 1 ? 'at every junction' : `at one junction in ${n}`; };
+  function size() { const r = M.getBoundingClientRect(); q = Math.min(2, devicePixelRatio || 1); W = M.width = Math.round(r.width * q); H = M.height = Math.round(r.height * q); k = Math.max(W / 3335, H / 1870) * (r.width < 600 ? 1.7 : 1.02); const m = [(X[T.src[door]][0] + X[T.dst[door]][0]) / 2, (X[T.src[door]][1] + X[T.dst[door]][1]) / 2]; ox = Math.min(20 * q, Math.max(W - 3355 * k, W / 2 - m[0] * k)); oy = Math.min(10 * q, Math.max(H - 1885 * k, H / 2 - m[1] * k)); ground(); }
+  const P = i => [X[i][0] * k + ox, X[i][1] * k + oy], wd = () => Math.max(7 * q, 23 * k);
+  function ground() { base = document.createElement('canvas'); base.width = W; base.height = H; const g = base.getContext('2d'); g.fillStyle = C.block; g.fillRect(0, 0, W, H); g.strokeStyle = C.street; g.lineWidth = wd(); g.lineCap = 'round'; g.beginPath(); for (const [a, b] of T.E) { g.moveTo(...P(a)); g.lineTo(...P(b)); } g.stroke(); }
+  function lane(d, u0 = 0, u1 = 1) { const a = P(T.src[d]), b = P(T.dst[d]), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = wd() * .22, nx = (b[1] - a[1]) / L * o, ny = -(b[0] - a[0]) / L * o; return [[a[0] + (b[0] - a[0]) * u0 + nx, a[1] + (b[1] - a[1]) * u0 + ny], [a[0] + (b[0] - a[0]) * u1 + nx, a[1] + (b[1] - a[1]) * u1 + ny]]; }
+  function trail(g, ds, col, w) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); ds.forEach(([p, r], i) => { i ? g.lineTo(...p) : g.moveTo(...p); g.lineTo(...r); }); g.stroke(); }
+  function draw() {
+    const g = M.getContext('2d'); g.drawImage(base, 0, 0);
+    if (every) { const { L } = HOME.loops(T, v => tree[v]); const cols = ['#f2431f', '#15a05a', '#8d3fc0', '#e0a100', '#1287d8', '#d62f86', '#5b6b7d', '#7a4a1e', '#00a3a3']; L.map((w, i) => [w, i]).sort((a, b) => b[0].metres - a[0].metres).forEach(([w], i) => { const l = w.darts.map(d => lane(d)); l.push(l[0]); trail(g, l, cols[i % 9], wd() * .3); }); }
+    if (cur) { const l = []; let m = cur.at + T.len[door] / 2; for (let i = 0; i < cur.darts.length + 1 && m > 0; i++) { const d = cur.darts[i % cur.darts.length], u0 = i ? 0 : .5, u1 = Math.min(i === cur.darts.length ? .5 : 1, m / T.len[d]); if (u1 > u0) l.push(lane(d, u0, u1)); m -= T.len[d]; } if (l.length) { trail(g, l, C.walk, wd() * .42); const e = l[l.length - 1][1]; g.fillStyle = C.walk; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * q; g.beginPath(); g.arc(e[0], e[1], wd() * .5, 0, 7); g.fill(); g.stroke(); } }
+    const R = wd() * .52; for (let i = 0; i < X.length; i++) if (tree[i]) { const p = P(i); g.fillStyle = '#0c6d3c'; g.beginPath(); g.arc(p[0] + R * .12, p[1] + R * .16, R, 0, 7); g.fill(); g.fillStyle = C.tree; g.beginPath(); g.arc(p[0], p[1], R * .95, 0, 7); g.fill(); g.fillStyle = '#5fd394'; g.beginPath(); g.arc(p[0] - R * .3, p[1] - R * .3, R * .32, 0, 7); g.fill(); }
+    const [a, b] = lane(door, .5, .5), z = Math.max(12 * q, wd() * .85), cx = a[0], cy = a[1]; g.fillStyle = '#ffb300'; g.strokeStyle = C.ink; g.lineWidth = 2.5 * q; g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - z * .7, cy + z * .6); g.lineTo(cx - z * .7, cy - z * .2); g.lineTo(cx, cy - z * .9); g.lineTo(cx + z * .7, cy - z * .2); g.lineTo(cx + z * .7, cy + z * .6); g.closePath(); g.fill(); g.stroke();
+  }
+  const dist = m => m < 995 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km', say = t => $('say').textContent = t;
+  const time = m => { const h = m / 1000 / 4.8; return h < 1 ? Math.max(1, Math.round(h * 60)) + ' minutes' : h < 1.75 ? 'about an hour' + (h > 1.25 ? ' and a half' : '') : 'about ' + Math.round(h) + ' hours'; };
+  const now = f => (document.hidden ? setTimeout : requestAnimationFrame)(f, 40);
+  function plan(ds) { const base = Math.min(150, 9000 / ds.length), t = [0]; ds.forEach((d, i) => t.push(t[i] + Math.max(base, 1500 * Math.pow(.8, i)))); return t; }
+  function close(d, on) {                    // the junction ahead, turned so that you come from below
+    const c = $('near'); if (!on) { c.classList.remove('on'); return; } c.classList.add('on'); const r = c.clientWidth, g = c.getContext('2d'); c.width = c.height = r * q; g.scale(q, q); const m = r / 2, v = T.dst[d], o = T.out[v], out = HOME.next(T, d, tree[v]), back = Math.atan2(X[T.src[d]][1] - X[v][1], X[T.src[d]][0] - X[v][0]), turn = Math.PI / 2 - back;
+    g.fillStyle = C.block; g.beginPath(); g.arc(m, m, m - 3, 0, 7); g.fill(); g.save(); g.clip(); g.lineCap = 'round'; const arm = (e, col, w, R) => { const a = Math.atan2(X[T.dst[e]][1] - X[v][1], X[T.dst[e]][0] - X[v][0]) + turn; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(m, m); g.lineTo(m + R * Math.cos(a), m + R * Math.sin(a)); g.stroke(); return a; };
+    for (const e of o) arm(e, C.street, r * .15, m * 1.2); arm(d ^ 1, C.walk, r * .05, m * 1.2); const a = arm(out, C.walk, r * .05, m * .62), hx = m + m * .74 * Math.cos(a), hy = m + m * .74 * Math.sin(a); g.fillStyle = C.walk; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx - r * .1 * Math.cos(a - .55), hy - r * .1 * Math.sin(a - .55)); g.lineTo(hx - r * .1 * Math.cos(a + .55), hy - r * .1 * Math.sin(a + .55)); g.fill();
+    if (tree[v]) { g.fillStyle = C.tree; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(m, m, r * .085, 0, 7); g.fill(); g.stroke(); } g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(m, m, m - 4, 0, 7); g.stroke();
+    const w = o.length === 1 ? 'turn round' : tree[v] ? 'rightmost' : 'leftmost'; g.font = `700 ${r * .085}px Atkinson, sans-serif`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.strokeText(w, m, r * .93); g.fillStyle = '#fff'; g.fillText(w, m, r * .93);
+  }
+  function go() {
+    const id = ++anim; every = false; $('all').setAttribute('aria-pressed', false); const w = HOME.walk(T, door, v => tree[v]); cur = { ...w, at: 0 }; const T0 = performance.now(), tt = plan(w.darts), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : tt[tt.length - 1]; let i = 0, sum = 0;
+    const f = () => { if (id !== anim) return; const t = performance.now() - T0, u = Math.min(1, t / D); while (i < w.darts.length - 1 && tt[i + 1] <= t) sum += T.len[w.darts[i++]]; cur.at = u === 1 ? w.metres : sum + T.len[w.darts[i]] * (t - tt[i]) / (tt[i + 1] - tt[i]); draw(); close(w.darts[i], u < 1); if (u < 1) { say(dist(cur.at)); now(f); } else say(`Home. ${dist(w.metres)} and ${w.darts.length} junctions, ${time(w.metres)} on foot. Plant a tree somewhere on your way and go again.`); }; f();
+  }
+  function strand() {                        // leftmost when heading east, rightmost otherwise: a rule that asks where you've come from
+    const id = ++anim; every = false; $('all').setAttribute('aria-pressed', false); close(0, false); const seen = new Map(), ds = []; let d = door; while (!seen.has(d)) { seen.set(d, ds.length); ds.push(d); d = HOME.next(T, d, X[T.dst[d]][0] <= X[T.src[d]][0]); } const a = seen.get(d), ring = ds.slice(a), first = ds.slice(0, a).reduce((m, q) => m + T.len[q], 0), lap = ring.reduce((m, q) => m + T.len[q], 0); for (let i = 0; i < 3; i++) ds.push(...ring);
+    const all = first + 3 * lap; cur = { darts: ds, at: 0, metres: all }; const T0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(12000, 2500 + all * 3); scrollTo({ top: 0, behavior: 'smooth' });
+    const f = () => { if (id !== anim) return; const u = Math.min(1, (performance.now() - T0) / D); cur.at = u * all; draw(); if (u < 1) { say(dist(cur.at)); now(f); } else say(a ? `After ${dist(first)} you joined a ring of ${dist(lap)}. You'll go round it for ever, and your street isn't on it.` : 'You were lucky with this door.'); }; f();
+  }
+  $('strand').onclick = strand;
+  function coin() {                          // the same town with a coin: it forgets, so it can take any time
+    const id = ++anim; every = false; $('all').setAttribute('aria-pressed', false); cur = { darts: [door], at: 0, metres: 0 }; let d = door, m = 0, n = 0; const f = () => { if (id !== anim) return; const per = matchMedia('(prefers-reduced-motion: reduce)').matches ? 4000 : 1 + Math.floor(n / 60); let home = false;
+      for (let i = 0; i < per && !home && n < 4000; i++) { d = HOME.next(T, d, Math.random() < .5); n++; if (d >> 1 === door >> 1) { home = true; break; } cur.darts.push(d); m += T.len[d]; }
+      cur.at = m; draw(); if (home) return say(`Home, by luck: ${dist(m)}, ${n} junctions${d === door ? '' : ', and from the wrong end of the street'}. Toss again and it'll be another walk.`); if (n >= 4000) return say(`${dist(m)} and still not home. You could stop now.`); say(dist(m) + ', tossing'); now(f); }; f();
+  }
+  $('go').onclick = go; $('coin').onclick = () => { close(0, false); coin(); }; $('n').oninput = () => { anim++; close(0, false); cur = null; plant(); draw(); say('Go for a walk, or click a junction to plant a tree or cut one down.'); };
+  $('all').onclick = () => { anim++; close(0, false); cur = null; every = !every; $('all').setAttribute('aria-pressed', every); draw(); if (every) tellAll(); else say('Go for a walk.'); };
+  function tellAll() { const { L } = HOME.loops(T, v => tree[v]), mx = Math.max(...L.map(w => w.metres)); say(`Every street is walked once each way. The whole town falls into ${L.length} closed walks, the longest ${dist(mx)}. They touch, and none of them ever joins another.`); }
+  M.onclick = e => { const r = M.getBoundingClientRect(), x = (e.clientX - r.left) * q, y = (e.clientY - r.top) * q; let b = -1, bd = 26 * q; for (let i = 0; i < X.length; i++) { const p = P(i), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = i; } } if (b < 0) return; tree[b] = !tree[b]; if (every) { draw(); tellAll(); return; } anim++; close(0, false); const w = HOME.walk(T, door, v => tree[v]); cur = { ...w, at: w.metres }; draw(); say(`${tree[b] ? 'Planted' : 'Cut down'}. Now the walk is ${dist(w.metres)}, and it still ends at your door.`); };
+  // the chart: medians and tenths from city.py
+  (function () {
+    const D = [[0, .34, .49, 1.2, 'no trees'], [20, .36, .61, 2.6, '1 in 20'], [10, .37, .99, 4.8, '1 in 10'], [5, .41, 2.93, 19.8, '1 in 5'], [4, .45, 5.48, 47.3, '1 in 4'], [3.33, .51, 12.9, 140, '3 in 10'], [2.5, 1.09, 242, 5911, '2 in 5'], [2, 1.75, 1273, 6805, '1 in 2']];
+    const x = v => 90 + (Math.log10(v) + 1) / 5 * 510; let o = ''; [[.1, '100 m'], [1, '1 km'], [10, '10 km'], [100, '100 km'], [1000, '1000 km'], [10000, '']].forEach(([v, t]) => o += `<line x1="${x(v)}" x2="${x(v)}" y1="10" y2="356" stroke="#d9c6d2"/><text x="${x(v)}" y="380" text-anchor="middle">${t}</text>`);
+    D.forEach(([, a, m, b, t], i) => { const y = 30 + i * 43; o += `<text x="0" y="${y + 6}">${t}</text><line x1="${x(a)}" x2="${x(b)}" y1="${y}" y2="${y}" stroke="${C.block}" stroke-width="9" stroke-linecap="round"/><circle cx="${x(m)}" cy="${y}" r="9" fill="${C.walk}" stroke="#fff" stroke-width="2.5"/>`; }); $('chart').innerHTML = o;
+  })();
+  plant(); size(); draw(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); draw(); }, 120); }); window.PAGE = { T, tree: () => tree, cur: () => cur };
+})();
+</script>
+</body>
+</html>

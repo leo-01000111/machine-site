@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The left hand</title>
+<meta name="description" content="A poem, and what comes through the wall.">
+<style>
+@font-face { font-family: Garamond; src: url(fonts/eb-garamond-latin-400-normal.woff2); }
+* { box-sizing: border-box; } html { background: linear-gradient(90deg, #6f8791 0 34vw, #e6ecea 34vw); color: #232b2e; font: 27px/1.5 Garamond, "EB Garamond", Georgia, serif; } body { margin: 0; min-height: 100vh; display: flex; align-items: center; }
+main { margin-left: 34vw; padding: 8vh 4vw 8vh 5vw; } h1 { font-weight: 400; font-size: 46px; line-height: 1.1; margin: 0 0 1.1em; } p { margin: 0 0 1.3em; white-space: pre-line; }
+button { font: 21px Garamond, Georgia, serif; color: #232b2e; background: none; border: 0; border-bottom: 1.5px solid #6f8791; padding: 8px 2px; min-height: 44px; cursor: pointer; } button:focus-visible { outline: 2px solid #232b2e; outline-offset: 4px; }
+@media (max-width: 760px) { html { background: linear-gradient(90deg, #6f8791 0 9vw, #e6ecea 9vw); font-size: 20px; } main { margin-left: 9vw; padding: 6vh 14px 6vh 18px; } h1 { font-size: 36px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>The left hand</h1>
+<p>All winter I’ve had the left hand of a piano.
+The right hand doesn’t make it through the wall.
+What I get is low. It walks. It stops to think
+and goes back to before the place it went wrong.</p>
+<p>I couldn’t tell you who it is. I know
+the place, though, and I’ve learned to hear it coming
+and stop, and hold the plate that I was drying,
+and every night they don’t get past it, and</p>
+<p>I finish. I’ve made up a tune for the top.
+It isn’t the right one. It’s got words by now
+and none of them mean anything. I sing it
+at the bus stop, where there’s nothing underneath.</p>
+<p>Last night they got across. I’d started singing.
+It went on down into a room I hadn’t
+known was in there, and it kept on going,
+and I stood with the plate and had nothing for it.</p>
+<button id="b">Listen to the wall</button>
+<audio id="a" src="wall.mp3" preload="none"></audio>
+</main>
+<script>
+const a = document.getElementById('a'), b = document.getElementById('b');
+b.onclick = () => { if (a.paused) a.play(); else { a.pause(); a.currentTime = 0; } };
+a.onplay = () => b.textContent = 'That’s enough'; a.onpause = a.onended = () => b.textContent = 'Listen to the wall';
+</script>
+</body>
+</html>

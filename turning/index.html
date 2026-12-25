@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turning over</title>
+<meta name="description" content="A lullaby for a music box, on a loop of paper with a half twist.">
+<style>
+@font-face { font-family: Garamond; src: url(fonts/eb-garamond-latin-400-normal.woff2); }
+* { box-sizing: border-box; } html { background: #4a3a52; color: #f3e6dc; font: 25px/1.5 Garamond, "EB Garamond", Georgia, serif; } body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 5vh; padding: 5vh 0; }
+canvas { display: block; width: 100%; height: 300px; } .t { padding: 0 6vw; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 33rem); gap: 10px 7vw; align-items: start; } h1 { font-weight: 400; font-size: 54px; line-height: 1.05; margin: 0; } p { margin: 0 0 .8em; }
+button { font: 25px Garamond, Georgia, serif; color: #f3e6dc; background: none; border: 0; border-bottom: 1.5px solid #d9a58c; padding: 6px 2px; min-height: 46px; cursor: pointer; } a { color: inherit; text-decoration-color: #d9a58c; text-underline-offset: 5px; } :focus-visible { outline: 2px solid #f3e6dc; outline-offset: 5px; }
+@media (max-width: 760px) { html { font-size: 21px; } .t { grid-template-columns: minmax(0, 1fr); } canvas { height: 230px; } h1 { font-size: 42px; } }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A strip of paper with holes. A hole sounds when it passes the mark"></canvas>
+<div class="t">
+  <div><h1>Turning over</h1><button id="b">Wind it up</button></div>
+  <div><p>A lullaby on a strip of paper. The ends are glued together with a half twist, so when it comes round again it’s the other way up. What was high is low, and it’s another tune. The time after that it’s the first one again.</p>
+  <p>It goes slower and slower, and it stops when the spring has run down.</p>
+  <p>You can try to make it, on thin card, if you have one of those little boxes with a crank: <a href="strip.pdf">the strip, at its real size</a>.</p></div>
+</div>
+<script src="tune.js"></script>
+<script>
+(function () {
+  const T = TUNE, c = document.getElementById('c'), g = c.getContext('2d'), b = document.getElementById('b'), ROUNDS = 5, A = [];
+  // the spring: 50 beats a minute's worth of thirds at first, and slower all the time
+  const beatAt = []; { let t = 0; for (let i = 0; i <= ROUNDS * T.BEATS; i++) { beatAt.push(t); const u = i / (ROUNDS * T.BEATS); t += .50 * (1 + .9 * u ** 3 + (u > .97 ? (u - .97) * 40 : 0)); } }
+  const when = q => { const i = Math.min(beatAt.length - 2, Math.floor(q)); return beatAt[i] + (q - i) * (beatAt[i + 1] - beatAt[i]); };
+  for (let r = 0; r < ROUNDS; r++) for (const n of T.notes) A.push({ q: r * T.BEATS + n.t, n: r % 2 ? T.over(n.n) : n.n, r });
+  let ctx = null, t0 = 0, on = false, stop = null, pos = -2.2;
+  function tine(f, at, v, out) {              // a steel tooth: a pure note, a high clink that's gone at once
+    for (const [k, a, d] of [[1, 1, 2.6], [2.003, .16, 1.1], [5.4, .11, .22], [9.1, .04, .09]]) { if (f * k > 15000) continue; const o = ctx.createOscillator(), e = ctx.createGain(); o.frequency.value = f * k; e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(v * a, at + .003); e.gain.exponentialRampToValueAtTime(.0001, at + d * (700 / (f + 300)) ** .35); o.connect(e).connect(out); o.start(at); o.stop(at + d + .2); }
+  }
+  function play() {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); const out = ctx.createGain(); out.gain.value = .23; const dl = ctx.createDelay(), fb = ctx.createGain(); dl.delayTime.value = .043; fb.gain.value = .22; out.connect(ctx.destination); out.connect(dl).connect(fb).connect(ctx.destination); stop = out; t0 = ctx.currentTime + 1.1; on = true; b.textContent = 'Stop'; let i = 0;
+    const feed = () => { if (!on || stop !== out) return; while (i < A.length && t0 + when(A[i].q) < ctx.currentTime + 1.2) { const n = A[i++]; tine(2 * T.hz(n.n), t0 + when(n.q) + Math.random() * .008, .62 + .25 * (n.n > 6) - .2 * (n.q / A[A.length - 1].q), out); } if (i < A.length) setTimeout(feed, 300); }; feed(); loop();
+  }
+  function end() { on = false; if (stop && ctx) { stop.gain.setTargetAtTime(0, ctx.currentTime, .12); stop = null; } b.textContent = 'Wind it up'; }
+  function where(t) { if (t < 0) return t / .5; let i = 0; while (i < beatAt.length - 2 && beatAt[i + 1] <= t) i++; return Math.min(ROUNDS * T.BEATS + .5, i + (t - beatAt[i]) / (beatAt[i + 1] - beatAt[i])); }
+  function draw() {
+    const r = c.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), w = r.width, h = r.height; if (c.width !== Math.round(w * q)) { c.width = Math.round(w * q); c.height = Math.round(h * q); } g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h); const B = w < 700 ? 34 : 54, x0 = w * .36, X = z => x0 + (z - pos) * B, R = 48, half = h * .36, mid = h / 2;
+    for (let k = Math.max(0, Math.floor((pos - x0 / B) / R) - 0); k <= Math.floor((pos + (w - x0) / B) / R) + 0; k++) { if (k < 0 || k >= ROUNDS) continue; }
+    // the paper, with its half twist at every join; the two sides aren't quite the same colour
+    const from = Math.max(-1.2, pos - x0 / B - 1), to = Math.min(ROUNDS * R + .8, pos + (w - x0) / B + 1), tw = z => { const j = Math.round(z / R), d = z - j * R; return j <= 0 || j >= ROUNDS || Math.abs(d) > .95 ? 1 : Math.sin(Math.abs(d) / .95 * Math.PI / 2); }; for (let z = from; z < to; z += 2 / B) { const s = tw(z + .5), back = Math.floor((z + .5) / R) % 2 !== 0, y = half * s; g.fillStyle = back ? '#e3b9a0' : '#f3e6dc'; g.fillRect(X(z), mid - y, 2.6, 2 * y); }
+    g.fillStyle = '#4a3a52'; for (const n of A) { const x = X(n.q); if (x < -20 || x > w + 20) continue; const y = mid + half * .82 * (1 - n.n / 7), d = pos - n.q; if (on && d > 0 && d < 1.4) { g.fillStyle = '#c4552d'; g.beginPath(); g.arc(x, y, 7.5 + 5 * (1 - d / 1.4), 0, 7); g.fill(); g.fillStyle = '#4a3a52'; } else { g.beginPath(); g.arc(x, y, w < 700 ? 5 : 7, 0, 7); g.fill(); } }
+    g.strokeStyle = '#c4552d'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, mid - half - 12); g.lineTo(x0, mid - half - 2); g.moveTo(x0, mid + half + 2); g.lineTo(x0, mid + half + 12); g.stroke();
+  }
+  function loop() { if (!on) return; const t = ctx.currentTime - t0; pos = where(t); draw(); if (t > when(A[A.length - 1].q) + 3.5) { end(); return; } (document.hidden ? setTimeout : requestAnimationFrame)(loop, 60); }
+  b.onclick = () => { if (on) { end(); } else play(); }; draw(); addEventListener('resize', draw); window.PAGE = { at: z => { pos = z; draw(); }, len: when(A[A.length - 1].q) };
+})();
+</script>
+</body>
+</html>
