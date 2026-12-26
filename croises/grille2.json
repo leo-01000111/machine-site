@@ -1,0 +1,177 @@
+{
+ "fichier": "deux.html",
+ "cle": "fr2",
+ "titre": "Vite, âne",
+ "sous": "Mots croisés cryptiques, à l’anglaise, en français, nº 2. Accents et cédilles ne comptent pas.",
+ "lignes": [
+  "FAIRE#GAGNA",
+  "A#N#X#A#L#U",
+  "CHAMPIGNONS",
+  "O#L#R###B#S",
+  "NAIVETE#AMI",
+  "##E#S#X#L##",
+  "NON#SITUEES",
+  "I#A###R#M#E",
+  "AMBASSADEUR",
+  "N#L#U#I#N#I",
+  "TUEUR#TITRE"
+ ],
+ "motcle": "Chaque phrase cache deux chemins vers le même mot : un synonyme, au début ou à la fin, et un jeu avec le reste. On peut mélanger des lettres (« bouleversé »), coller des morceaux, en retirer (« sans »), lire à l’envers, trouver un mot caché (« dans »), jouer sur le son (« j’entends ») ou sur un double sens. Méfiez-vous de la ponctuation et de ce que la phrase a l’air de dire. Exemple : « Marie bouleversée veut chérir (5) » : MARIE mélangée donne AIMER. Quelques-unes sont de simples devinettes.",
+ "lien": " <a href=\"index.html\">Grille nº 1</a> · <a href=\"trois.html\">Grille nº 3, à la française</a>",
+ "defs": {
+  "FAIRE": [
+   "Fabriquer du métal, à ce que j’entends",
+   "Se prononce comme « fer ». Définition : fabriquer.",
+   {}
+  ],
+  "GAGNA": [
+   "Plaisanterie, puis « na ! » : l’emporta",
+   "GAG + NA. Définition : l’emporta.",
+   {
+    "suite": [
+     "GAG",
+     "NA"
+    ]
+   }
+  ],
+  "CHAMPIGNONS": [
+   "Le petit de George Sand et des coups, dans l’omelette",
+   "CHAMPI (François le Champi, roman de George Sand) + GNONS (des coups). Définition : dans l’omelette.",
+   {
+    "suite": [
+     "CHAMPI",
+     "GNONS"
+    ]
+   }
+  ],
+  "NAIVETE": [
+   "« Vite, âne ! » crié n’importe comment : quelle candeur",
+   "Anagramme (crié n’importe comment) de VITE ÂNE. Définition : candeur.",
+   {
+    "anagramme": "vite ane"
+   }
+  ],
+  "AMI": [
+   "À moitié, un proche",
+   "À + MI (moitié). Définition : un proche.",
+   {
+    "suite": [
+     "A",
+     "MI"
+    ]
+   }
+  ],
+  "NON": [
+   "Refus, même à l’envers",
+   "Un refus qui se lit dans les deux sens.",
+   {
+    "envers": 1
+   }
+  ],
+  "SITUEES": [
+   "Si assassinées, localisées",
+   "SI + TUÉES (assassinées). Définition : localisées.",
+   {
+    "suite": [
+     "SI",
+     "TUEES"
+    ]
+   }
+  ],
+  "AMBASSADEUR": [
+   "Il est chez lui à l’étranger",
+   "Définition de travers : on croit souvent que l’ambassade est un morceau de son pays.",
+   {}
+  ],
+  "TUEUR": [
+   "Sous contrat, il ne revoit jamais ses clients",
+   "Une devinette. Ce n’est pas un contrat de travail.",
+   {}
+  ],
+  "TITRE": [
+   "On le lit avant l’article, et le baron y tient",
+   "Deux sens : le titre du journal et le titre de noblesse.",
+   {}
+  ],
+  "FACON": [
+   "Une note, puis un idiot : c’est une manière",
+   "FA (une note) + CON. Définition : une manière. Pardon.",
+   {
+    "suite": [
+     "FA",
+     "CON"
+    ]
+   }
+  ],
+  "NIANT": [
+   "Tanin trafiqué, en disant non",
+   "Anagramme (trafiqué) de TANIN. Définition : en disant non.",
+   {
+    "anagramme": "tanin"
+   }
+  ],
+  "INALIENABLE": [
+   "À la mode, un extraterrestre et un petit poisson qu’on ne peut pas vendre",
+   "IN (à la mode) + ALIEN (un extraterrestre) + ABLE (un petit poisson d’eau douce). Définition : qu’on ne peut pas vendre.",
+   {
+    "suite": [
+     "IN",
+     "ALIEN",
+     "ABLE"
+    ]
+   }
+  ],
+  "EXPRESS": [
+   "Petit noir qui ne s’arrête pas partout",
+   "Deux sens : le café et le train.",
+   {}
+  ],
+  "SUR": [
+   "Certain d’être au-dessus",
+   "Deux sens : sûr et sur.",
+   {}
+  ],
+  "GAG": [
+   "Il fait rire dans les deux sens",
+   "Il se lit dans les deux sens. Définition : il fait rire.",
+   {
+    "envers": 1
+   }
+  ],
+  "EXTRAIT": [
+   "Ancienne ligne : c’est un morceau choisi",
+   "EX (ancienne) + TRAIT (ligne). Définition : morceau choisi.",
+   {
+    "suite": [
+     "EX",
+     "TRAIT"
+    ]
+   }
+  ],
+  "GLOBALEMENT": [
+   "La mondiale raconte des histoires, en gros",
+   "GLOBALE (mondiale) + MENT (raconte des histoires). Définition : en gros.",
+   {
+    "suite": [
+     "GLOBALE",
+     "MENT"
+    ]
+   }
+  ],
+  "AUSSI": [
+   "À, puis Russie sans frontières : pareillement",
+   "À + rUSSIe sans ses deux bouts. Définition : pareillement.",
+   {
+    "suite": [
+     "A",
+     "USSI"
+    ]
+   }
+  ],
+  "SERIE": [
+   "Noire pour les romans, B pour les films",
+   "La Série noire et la série B.",
+   {}
+  ]
+ }
+}

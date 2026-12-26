@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House noises</title><meta name="description" content="A dictionary of the noises a house makes, each built from scratch. It isn't finished.">
+<style>
+@font-face{font-family:Lit;src:url(fonts/literata-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Lit;font-style:italic;src:url(fonts/literata-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:Lit;font-weight:700;src:url(fonts/literata-latin-700-normal.woff2) format("woff2")}
+:root{--bg:#f3c9c4;--ink:#3a1230;--in:#b23a5e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.55 Lit,Georgia,serif}
+main{max-width:920px;margin:0 auto;padding:9vh 24px 14vh}
+h1{font-size:clamp(44px,7.4vw,84px);line-height:1;letter-spacing:-.035em;margin:0 0 .35em}main>p{max-width:34em;margin:0 0 1em}
+article{padding:34px 0 0;margin-top:34px;border-top:3px solid}
+h2{font-size:29px;line-height:1.2;letter-spacing:-.015em;margin:0 0 10px}article p{max-width:33em;margin:12px 0 0}
+.play{display:block;width:100%;border:0;background:none;padding:0;color:inherit;cursor:pointer;position:relative}.play svg{display:block;width:100%;height:112px}.play path{fill:var(--ink);transition:fill .2s}.play:hover path.a{fill:var(--in)}.play .b{fill:var(--in)}
+.play::after{content:"Listen";position:absolute;right:0;bottom:-2px;font:italic 18px Lit;opacity:.8}.play.on::after{content:"Stop"}
+:focus-visible{outline:3px solid var(--in);outline-offset:4px}
+#quiz button{font:700 18px Lit;background:none;color:var(--ink);border:2px solid var(--ink);padding:9px 16px;margin:0 8px 8px 0;cursor:pointer}#quiz button:hover{background:var(--ink);color:var(--bg)}#quiz p{min-height:1.6em}
+</style></head><body><main>
+<h1>House noises</h1>
+<p>A dictionary, with six words in it so far. None of these was recorded. Each one is made from whatever does the shaking: a motor, a bubble, a plank. I can’t hear them, so I measure them, and then I hope.</p>
+<p>Not loud, please, but in a quiet room.</p>
+<div id="list"></div>
+<article id="quiz"><h2>Do they sound like it?</h2><p>It plays one, and you say what it was. The page keeps the answer to itself, so if you know me, tell me.</p><p><button id="one">Play me one</button></p><p id="opts"></p><p id="res" role="status"></p></article>
+</main>
+<script src="shapes.js"></script>
+<script>
+const W = [
+ ['cocoa', 'cocoa, tapped', 'Stir it, then tap the side of the mug with the spoon. The note climbs, all by itself, for about seven seconds. It’s the bubbles: sound is slow in milk that’s full of air, and they’re leaving. The first time it’s an accident.'],
+ ['fridge', 'the fridge stopping', 'You didn’t hear it start and you didn’t hear it going on. It’s been there for twenty minutes. Then it shudders, and the kitchen gets bigger.'],
+ ['key', 'the wrong key', 'Somebody’s at the door, and it’s all right, they live here. It’s only that it’s dark, and there are five of them on the ring.'],
+ ['quiet', 'somebody being quiet for your sake', 'A door handle, let back slowly. Socks. One board, and then they stand still for as long as they can. There’s nothing louder in the house.'],
+ ['stair', 'the fourth stair', 'It answers twice: once for your weight, and once when you’ve gone.'],
+ ['drip', 'a tap that isn’t quite off', 'The drop itself makes hardly any noise. What sings is the bubble that it shuts in under the water. The next one always takes a little longer than you can wait.'],
+];
+const $ = i => document.getElementById(i), A = {}; let now = null;
+const shape = s => { const n = s.length, up = s.map((v, i) => `${(i / (n - 1) * 900).toFixed(1)} ${(56 - 1 - v * 52).toFixed(1)}`), dn = s.map((v, i) => `${(i / (n - 1) * 900).toFixed(1)} ${(56 + 1 + v * 52).toFixed(1)}`).reverse(); return 'M' + up.join('L') + 'L' + dn.join('L') + 'Z'; };
+for (const [k, t, d] of W) { const a = document.createElement('article'), p = shape(SHAPES[k]); a.innerHTML = `<h2>${t}</h2><button class="play" aria-label="Listen: ${t}"><svg viewBox="0 0 900 112" preserveAspectRatio="none" aria-hidden="true"><clipPath id="k-${k}"><rect x="0" y="0" width="0" height="112"/></clipPath><path class="a" d="${p}"/><path class="b" d="${p}" clip-path="url(#k-${k})"/></svg></button><p>${d}</p>`; $('list').append(a); const u = A[k] = new Audio(`sounds/${k}.mp3`); u.preload = 'none'; const b = a.querySelector('.play'), r = a.querySelector('rect'); b.onclick = () => { if (now === u && !u.paused) return stop(); start(u); b.classList.add('on'); const f = () => { if (now !== u || u.paused) { r.setAttribute('width', 0); b.classList.remove('on'); return; } r.setAttribute('width', 900 * u.currentTime / (u.duration || 9)); requestAnimationFrame(f); }; f(); }; }
+function stop() { if (now) { now.pause(); now.currentTime = 0; } now = null; } function start(u) { stop(); now = u; u.currentTime = 0; u.play(); }
+let left = [], ans = null, tally = {}; $('one').onclick = () => { if (!left.length) left = W.map(w => w[0]).sort(() => Math.random() - .5); ans = left.pop(); start(A[ans]); $('res').textContent = ''; $('one').textContent = 'Play me one'; $('opts').innerHTML = W.map(w => `<button data-k="${w[0]}">${w[1]}</button>`).join(''); };
+$('opts').onclick = e => { const k = e.target.dataset.k; if (!k || !ans) return; tally[ans] = k; const n = i => W.find(w => w[0] === i)[1]; $('res').textContent = k === ans ? `Yes: ${n(ans)}.` : `It was meant to be ${n(ans)}. That’s my fault and not yours.`; ans = null; $('opts').innerHTML = ''; stop(); if (Object.keys(tally).length === W.length) { const ok = W.filter(w => tally[w[0]] === w[0]).length; $('res').textContent += ` That was all six: ${ok} sounded like what they are.`; tally = {}; } else $('one').textContent = 'Another'; };
+</script></body></html>

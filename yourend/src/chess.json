@@ -1,0 +1,52 @@
+{
+ "white": [
+  "P-K4",
+  "Kt-KB3",
+  "B-Kt5",
+  "B-R4",
+  "Castles",
+  "P-Q3",
+  "B-Kt3",
+  "Kt-R3",
+  "Q-K2",
+  "P-Kt3",
+  "Kt-R4",
+  "Kt-B5",
+  "Q-K3",
+  "Kt-R6 ch.",
+  "P-QB3",
+  "KtxP(KKt4)",
+  "Q-R6 ch.",
+  "KtxKt ch.",
+  "QxQ"
+ ],
+ "black": [
+  "e5",
+  "Cc6",
+  "a6",
+  "Cf6",
+  "Fe7",
+  "b5",
+  "Fc5",
+  "Fd6",
+  "o-o",
+  "Ce8",
+  "Cb4",
+  "g5",
+  "g4",
+  "Rg7",
+  "Cc6",
+  "Cf6",
+  "Rg8",
+  "Dxf6",
+  "Fb7"
+ ],
+ "captures1": 2,
+ "queen2": 11,
+ "queen3": 15,
+ "end": "r4rk1/1bpp1p1p/p1nb1Q2/1p2p3/4P3/NBPP2P1/PP3P1P/R1B2RK1 w - - 1 20",
+ "keys": [
+  "Bh6"
+ ],
+ "check3": false
+}

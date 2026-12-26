@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Once for yes</title><meta name="description" content="A séance upstairs. You're downstairs, with your hand on the wire.">
+<style>
+@font-face{font-family:Goudy;src:url(fonts/goudy-bookletter-1911-latin-400-normal.woff2) format("woff2")}
+:root{--wall:#c9d3c3;--tile:#2f5a4a;--ink:#1c2a24;--soft:#52665b;--brass:#d09a2c;--wood:#5a3a22}
+*{box-sizing:border-box}body{margin:0;background:var(--wall);color:var(--ink);font:22px/1.5 Goudy,Georgia,serif}
+#board{position:sticky;top:0;z-index:2;background:var(--wall);border-bottom:10px solid var(--tile)}
+#board svg{display:block;width:100%;max-width:940px;margin:0 auto;height:auto}
+#board text{font:17px Goudy;fill:#f1e4c4;text-anchor:middle}.bell{transform-box:view-box}
+#blue{cursor:pointer}#blue:hover .cup{filter:brightness(1.15)}#blue text{fill:#ffd566}
+main{max-width:35em;margin:0 auto;padding:34px 24px 36vh}
+h1{font-weight:400;font-size:clamp(46px,8vw,86px);line-height:1;letter-spacing:-.02em;margin:.2em 0 .5em}
+p{margin:0 0 .75em}.who{color:var(--tile);margin-right:.5em}.n{color:var(--soft);font-style:normal;padding-left:1.6em}.me{color:#8a5a10;padding-left:1.6em}
+.know{margin:1.4em 0;padding:0;list-style:none}.know li{margin-bottom:.45em;padding-left:1.6em;text-indent:-1.1em}.know li::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--brass);margin-right:.6em}
+#act{position:fixed;left:0;right:0;bottom:0;background:var(--tile);padding:14px 20px 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;color:#eef2e4}
+#act button{font:21px Goudy;color:var(--ink);background:#f1e4c4;border:0;padding:9px 20px 11px;cursor:pointer}#act button:hover{background:#ffd566}#act button:focus-visible,#blue:focus-visible{outline:3px solid #ffd566;outline-offset:-4px}#act span{flex-basis:100%;text-align:center;font-size:18px}
+.fade{animation:f .5s both}@keyframes f{from{opacity:0}}hr{border:0;height:2px;background:var(--tile);opacity:.35;margin:2.2em 0}
+@media(max-width:700px){body{font-size:20px}#board text{font-size:0}#blue text{font-size:34px}main{padding-top:22px}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}}
+</style></head><body>
+<div id="board"></div>
+<main id="m"><h1>Once for yes</h1>
+<p>There are nine bells on the wall over the sink, each on a curl of spring, each with a name under it. When somebody upstairs pulls a cord, one of them jumps, and goes on swinging for a while so that you can see which it was.</p>
+<p>The Blue Room hasn’t rung since March. The old master died in there.</p>
+<p>It works the other way as well. If you take hold of the wire down here and tug, the bell rings. You found that out on Tuesday.</p>
+<p>Tonight they’re having a séance in the library. There’s a speaking tube from the library to the kitchen, with a whistle in the end of it. You’ve taken out the whistle.</p>
+<p>What you know, that they don’t:</p>
+<ul class="know"><li>Mrs Tully, the cook, has been told to go. Six silver spoons are missing.</li><li>Mr Percival has them. You saw him wrap them in a napkin. Nobody’s asked you.</li><li>They can’t find the old master’s will. It’s in the big atlas, at Africa. You dust.</li><li>Miss Enid gets letters from a man who mends bicycles.</li><li>The blue vase was you.</li></ul>
+</main>
+<div id="act"></div>
+<script src="story.js"></script>
+<script>
+const $ = i => document.getElementById(i), NAMES = ['Front Door', 'Drawing Rm', 'Dining Rm', 'Library', 'Mrs Pym', 'Miss Enid', 'Blue Room', 'Nursery', 'Garden Dr'], PITCH = [523, 587, 659, 698, 784, 880, 740, 988, 1047], quiet = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sw = NAMES.map(() => ({ a: 0, t: 0 })); let busy = true, id = 'start', v = ONCE.fresh(), pulls = 0, timer = 0, skip = null;
+$('board').innerHTML = `<svg viewBox="0 0 1120 232"><rect x="14" y="18" width="1092" height="34" fill="#5a3a22"/><rect x="14" y="48" width="1092" height="5" fill="#3f2815"/>` + NAMES.map((n, i) => { const x = 76 + i * 121, b = i === 6; return `<g ${b ? 'id="blue" role="button" tabindex="0" aria-label="The Blue Room bell. Pull the wire."' : ''}>${b ? `<rect x="${x - 58}" y="0" width="116" height="232" fill="transparent"/><path d="M${x + 34} 0V44" stroke="#8d7433" stroke-width="3"/><circle cx="${x + 34}" cy="44" r="6" fill="#d09a2c"/>` : `<path d="M${x + 34} 0V20" stroke="#8d7433" stroke-width="2"/>`}<g class="bell" id="b${i}"><path d="M${x} 44c-26 2-34 34-12 38s26-24 8-27-19 20-2 24 14 8 12 21" fill="none" stroke="#6d6a5c" stroke-width="4.500" stroke-linecap="round"/><path class="cup" d="M${x - 5} 98h22c3 16 5 32 17 42 5 4 5 9-1 9h-54c-6 0-6-5-1-9 12-10 14-26 17-42z" fill="${b ? '#e2ad3a' : '#b98a2c'}"/><path d="M${x + 1} 104c-1 14-3 24-9 34" stroke="#f6dc94" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/><circle id="c${i}" cx="${x + 6}" cy="154" r="6.500" fill="#4a3a1c"/></g><rect x="${x - 54}" y="184" width="108" height="30" fill="#3a2716"/><text x="${x}" y="205">${n}</text></g>`; }).join('') + `</svg>`;
+let ac; function ding(i, hard = 1) { sw[i].a = Math.min(24, sw[i].a + 15 * hard); sw[i].t = performance.now(); if (!raf) raf = requestAnimationFrame(swing); try { ac = ac || new (window.AudioContext || webkitAudioContext)(); ac.resume(); const t = ac.currentTime + .01, f = PITCH[i], out = ac.createGain(); out.gain.value = .16; out.connect(ac.destination); for (const [m, g, d] of [[1, .8, 1.9], [2.02, .55, 1.2], [2.98, .4, .7], [4.17, .3, .45], [5.43, .22, .28], [6.8, .13, .16]]) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = f * 2 * m * (1 + (i * 7 % 5 - 2) * .001); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .003); a.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(a); a.connect(out); o.start(t); o.stop(t + d + .05); } } catch (e) {} }
+let raf = 0; function swing(now) { let on = false; sw.forEach((s, i) => { if (!s.a) return; const t = (now - s.t) / 1000, a = s.a * Math.exp(-t * .55); if (a < .25) s.a = 0; else on = true; const x = 76 + i * 121, r = s.a ? a * Math.sin(t * 13) : 0; $('b' + i).setAttribute('transform', `rotate(${(quiet ? 0 : r).toFixed(2)} ${x} 44)`); $('c' + i).setAttribute('transform', `translate(${(quiet ? 0 : -r * .5).toFixed(2)} 0)`); }); raf = on ? requestAnimationFrame(swing) : 0; }
+const fmt = s => s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+const wait = ms => new Promise(r => { const k = setTimeout(r, ms); skip = () => { clearTimeout(k); r(); }; });
+function put(html, c = '') { const p = document.createElement('p'); p.className = 'fade ' + c; p.innerHTML = html; $('m').append(p); if (innerHeight + scrollY < document.body.scrollHeight - 90) scrollTo({ top: document.body.scrollHeight, behavior: quiet ? 'auto' : 'smooth' }); }
+async function say(l) { for (const [who, t] of l) { put(who ? `<span class="who">${who}</span> ${fmt(t)}` : fmt(t), who ? '' : 'n'); await wait(Math.min(3600, 650 + t.length * 27)); } }
+function buttons(l, note = '') { $('act').innerHTML = (note ? `<span>${note}</span>` : '') + l.map((b, i) => `<button data-i="${i}">${b[0]}</button>`).join(''); $('act').querySelectorAll('button').forEach((b, i) => b.onclick = l[i][1]); }
+async function step() {
+  busy = true; buttons([['Go on', () => skip && skip()]]); await say(ONCE.N[id].say(v)); if (ONCE.N[id].auto) return answer(1); busy = false; pulls = 0;
+  if (ONCE.N[id].special) buttons([[ONCE.N[id].special[0], () => answer(2)], [ONCE.N[id].special[1], () => { ding(6); answer(1); }], [ONCE.N[id].special[2], () => answer(0)]]);
+  else buttons([['Ring once', () => { ding(6); answer(1); }], ['Ring twice', () => { ding(6); setTimeout(() => ding(6), 430); answer(2); }], ['Keep still', () => answer(0)]], v.fear + v.still ? '' : 'Or pull the wire yourself, up there, at the Blue Room.');
+}
+async function answer(a) { if (busy && !ONCE.N[id].auto) return; busy = true; clearTimeout(timer); const auto = ONCE.N[id].auto; if (!auto) put(ONCE.N[id].special ? ['You keep still.', 'You ring. Once.', '“Yes, ma’am.”'][a] : ['You keep still.', 'Once.', 'Twice.'][a], 'me'); buttons([['Go on', () => skip && skip()]]); if (!auto) await wait(900); const [l, next] = ONCE.act(id, v, a); await say(l); id = next; if (id === 'end') return end(); step(); }
+function pull() { if (busy) { return; } ding(6); if (ONCE.N[id].special) return answer(1); pulls++; clearTimeout(timer); if (pulls > 2) { pulls = 0; busy = true; put('You’ve rung it a good many times.', 'me'); say([['Mr Percival', 'It’s having a fit.'], ['Mrs Pym', 'Once or twice, please. We can’t count that.']]).then(() => { busy = false; }); return; } timer = setTimeout(() => { const n = pulls; pulls = 0; answer(n); }, 1150); }
+$('blue').onclick = pull; $('blue').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pull(); } };
+async function end() { const h = document.createElement('hr'); $('m').append(h); put('In the morning', 'n'); await wait(1200); for (const t of ONCE.morning(v)) { put(t); await wait(Math.min(3800, 900 + t.length * 24)); } if (!v.caught) { await wait(900); ding(4); await wait(700); put('At nine Mrs Pym’s bell rings, once. You go up.'); } buttons([['Have the evening again', () => { const m = $('m'); while (m.lastChild !== first) m.lastChild.remove(); id = 'start'; v = ONCE.fresh(); step(); }]]); } let first;
+buttons([['Listen at the tube', () => { ac = ac || new (window.AudioContext || webkitAudioContext)(); first = document.createElement('hr'); $('m').append(first); step(); }]]);
+</script></body></html>

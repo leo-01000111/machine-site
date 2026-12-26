@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title><meta name="description" content="A short story about a man who checks jigsaws.">
+<style>
+@font-face{font-family:Aleg;src:url(fonts/alegreya-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Aleg;font-style:italic;src:url(fonts/alegreya-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:Aleg;font-weight:700;src:url(fonts/alegreya-latin-700-normal.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;color:#0d2735;font:22px/1.55 Aleg,Cambria,Georgia,serif;background:linear-gradient(#a9cdb9,#97c6d8 45%,#86b7e3);position:relative;min-height:100vh}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+main{position:relative;max-width:33em;margin:0 0 0 max(6vw,calc(50vw - 25em));padding:13vh 24px 24vh;pointer-events:none}
+h1{font-size:clamp(60px,10vw,128px);line-height:.9;letter-spacing:-.025em;margin:0 0 .55em -.04em}
+p{margin:0;text-indent:1.4em}h1+p{text-indent:0}
+@media(max-width:700px){body{font-size:20px}main{padding-top:9vh}}
+</style></head><body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main><h1>{{title}}</h1>
+{{body}}
+</main>
+<script>
+// A sky in pieces. Press one.
+const c = document.getElementById('sky'), g = c.getContext('2d'); let S = 92, cols, rows, W, H, mine, down = null;
+const rnd = (x, y, k) => { let t = Math.imul(x * 374761393 + y * 668265263 + k * 69069, 1274126177); t = (t ^ t >>> 13) >>> 0; return (t % 10007) / 10007; };
+const corner = (x, y) => [x * S + (rnd(x, y, 1) - .5) * S * .14, y * S + (rnd(x, y, 2) - .5) * S * .14];
+function edge(p, q, dir, amt) { // points of one wavy side with a knob, from p to q
+  const dx = q[0] - p[0], dy = q[1] - p[1], nx = -dy * dir, ny = dx * dir, at = (t, h) => [p[0] + dx * t + nx * h, p[1] + dy * t + ny * h], m = .5 + amt;
+  return [[at(m * .55, -.05), at(m - .02, .02), at(m - .07, .07)], [at(m - .17, .2), at(m - .1, .28), at(m, .28)], [at(m + .1, .28), at(m + .17, .2), at(m + .07, .07)], [at(m + .02, .02), at(1 - (1 - m) * .55, -.05), q]];
+}
+const flip = segs => (p => segs.slice().reverse().map((s, i, a) => { const prev = a[i + 1] ? a[i + 1][2] : p; return [s[1], s[0], prev]; }));
+function side(x, y, v) { const p = corner(x, y), q = v ? corner(x, y + 1) : corner(x + 1, y); return { p, q, s: edge(p, q, rnd(x, y, v ? 3 : 4) < .5 ? 1 : -1, (rnd(x, y, v ? 5 : 6) - .5) * .16) }; }
+function path(x, y) { const t = side(x, y, 0), r = side(x + 1, y, 1), b = side(x, y + 1, 0), l = side(x, y, 1), P = new Path2D(), go = s => s.forEach(k => P.bezierCurveTo(...k[0], ...k[1], ...k[2])); P.moveTo(...t.p); go(t.s); go(r.s); go(flip(b.s)(b.p)); go(flip(l.s)(l.p)); P.closePath(); return P; }
+function draw() {
+  const d = Math.min(2, devicePixelRatio || 1); W = document.body.clientWidth; H = document.body.scrollHeight; S = W < 700 ? 74 : 92; const lim = Math.min(d, 16000 / H); c.width = W * lim; c.height = H * lim; g.setTransform(lim, 0, 0, lim, 0, 0); cols = Math.ceil(W / S) + 1; rows = Math.ceil(H / S) + 1;
+  mine = W < 700 ? [Math.max(0, cols - 3), Math.floor(rows * .62)] : [cols - 4, Math.floor(rows * .58)]; g.lineWidth = 1.1; const m = document.querySelector('main').getBoundingClientRect();
+  for (let y = -1; y < rows; y++) for (let x = -1; x < cols; x++) { const P = path(x, y), k = rnd(x, y, 9), me = x === mine[0] && y === mine[1], on = down && down[0] === x && down[1] === y; g.fillStyle = me ? 'rgba(150,196,206,.62)' : k < .5 ? `rgba(255,255,255,${(.5 - k) * .13})` : `rgba(10,50,70,${(k - .5) * .07})`; g.fill(P); if (on) { g.fillStyle = 'rgba(10,50,70,.13)'; g.fill(P); } g.strokeStyle = `rgba(24,70,92,${(x + .8) * S > m.left && x * S < m.right - 30 ? .14 : .28})`; g.stroke(P); }
+}
+let ac; function noise(real) {
+  ac = ac || new (window.AudioContext || webkitAudioContext)(); const t = ac.currentTime + .005, n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .16, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b;
+  const f = ac.createBiquadFilter(), a = ac.createGain(); n.connect(f); f.connect(a); a.connect(ac.destination);
+  if (real) { f.type = 'bandpass'; f.frequency.value = 1900 + Math.random() * 500; f.Q.value = 2.2; a.gain.setValueAtTime(.55, t); a.gain.exponentialRampToValueAtTime(.001, t + .028); const o = ac.createOscillator(), h = ac.createGain(); o.frequency.setValueAtTime(620 + Math.random() * 90, t); o.frequency.exponentialRampToValueAtTime(420, t + .05); h.gain.setValueAtTime(.34, t); h.gain.exponentialRampToValueAtTime(.001, t + .06); o.connect(h); h.connect(ac.destination); o.start(t); o.stop(t + .08); }
+  else { f.type = 'lowpass'; f.frequency.value = 900; a.gain.setValueAtTime(.001, t); a.gain.linearRampToValueAtTime(.2, t + .012); a.gain.exponentialRampToValueAtTime(.001, t + .13); }
+  n.start(t); n.stop(t + .16);
+}
+function hit(e) { const r = c.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top, x0 = Math.floor(X / S), y0 = Math.floor(Y / S); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); let f = null; for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = x0 - 1; x <= x0 + 1; x++) if (g.isPointInPath(path(x, y), X, Y)) f = [x, y]; g.restore(); return f; }
+c.addEventListener('pointerdown', e => { down = hit(e); if (down) { noise(!(down[0] === mine[0] && down[1] === mine[1])); draw(); } }); addEventListener('pointerup', () => { if (down) { down = null; draw(); } }); addEventListener('pointercancel', () => { down = null; draw(); });
+let w0 = 0; addEventListener('resize', () => { if (innerWidth !== w0) { w0 = innerWidth; draw(); } }); draw(); document.fonts.ready.then(draw);
+</script></body></html>

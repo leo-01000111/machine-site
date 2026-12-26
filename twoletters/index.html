@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two letters, one shadow at a time</title><meta name="description" content="Cut an object out of card whose shadow is one letter, and a different letter when you turn it round.">
+<style>
+@font-face{font-family:Bric;src:url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2");font-weight:200 800}
+*{box-sizing:border-box}body{margin:0;background:#3a1f1a;color:#ffe9c2;font:400 19px/1.5 Bric,"Segoe UI",sans-serif}
+#room{position:relative;height:min(76vh,760px);min-height:430px;overflow:hidden;touch-action:pan-y;cursor:grab}#room:active{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#top{position:absolute;left:5vw;right:5vw;top:26px;display:flex;flex-wrap:wrap;gap:12px 40px;align-items:flex-start;pointer-events:none;color:#3a1408}
+h1{font-size:clamp(26px,3.2vw,42px);line-height:1.08;font-weight:700;letter-spacing:-.02em;margin:0;max-width:11em}
+#pick{pointer-events:auto;margin-left:auto;display:flex;gap:10px}#pick label{display:block;font-size:16px}#pick select{font:700 30px Bric,sans-serif;color:#3a1408;background:#ffd98a;border:2px solid #3a1408;border-radius:0;padding:2px 8px;display:block}
+#lamp{position:absolute;left:5vw;right:5vw;bottom:20px;display:flex;gap:18px;align-items:center}#lamp label{white-space:nowrap}input[type=range]{flex:1;max-width:560px;accent-color:#ffc04d}
+:focus-visible{outline:3px solid #ffc04d;outline-offset:3px}
+main{max-width:1100px;margin:0 auto;padding:44px 5vw 70px}main p{max-width:62ch;margin:0 0 1em}h2{font-size:28px;line-height:1.2;margin:1.6em 0 .5em;letter-spacing:-.01em}ol{max-width:62ch;padding-left:1.3em}li{margin-bottom:.5em}
+#ok{font-size:23px;line-height:1.35;font-weight:600;max-width:34em}.go{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle}.go button{font:700 19px Bric,sans-serif;background:none;color:#ffc04d;border:1.5px solid #ffc04d;width:40px;height:40px;cursor:pointer}.go button:hover{background:#ffc04d;color:#3a1408}
+#print{font:700 20px Bric,sans-serif;background:#ffc04d;color:#3a1408;border:0;padding:13px 24px;cursor:pointer}#print[disabled]{opacity:.35;cursor:default}
+#sheets svg{display:block;width:100%;max-width:560px;background:#fff;margin:22px 0}#sheets{columns:2 340px;column-gap:26px}#sheets svg{break-inside:avoid}
+@media (max-width:620px){#lamp label{white-space:normal;font-size:16px;line-height:1.2}#top{top:16px}}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}#room,main>*:not(#sheets){display:none}main{padding:0;max-width:none;margin:0}#sheets{columns:1}#sheets svg{width:210mm;max-width:none;height:297mm;margin:0;break-after:page}}
+</style></head><body>
+<div id="room"><canvas id="c" aria-label="A lamp throws the shadow of a paper object on the wall"></canvas>
+<div id="top"><h1>Two letters, one shadow at a time</h1><div id="pick"><label>From here <select id="a"></select></label><label>From there <select id="b"></select></label></div></div>
+<div id="lamp"><label for="t">Turn it</label><input type="range" id="t" min="0" max="90" step="0.5" value="0"></div></div>
+<main>
+<p id="ok"></p>
+<p><button id="print">Print the pieces</button></p>
+<p>It’s made of card and nothing else. Flat slats stand in two directions and hold each other by slots. Turn it a quarter of the way round and one letter becomes the other. In between it’s a sort of scaffolding.</p>
+<h2>How to make it</h2>
+<ol id="how"></ol>
+<h2>Why not every pair</h2>
+<p>Any two of these letters can share an object. For each height, both letters have ink somewhere, and that’s all the shadows ask for. I had expected that to be the end of it. But an object also has to be put together, and on the way down one card may have to pass through another. I went through all 351 pairs: <span id="count"></span> can be slotted. Nearly all the rest are perfectly good shapes that can’t be built this way, and two of them would come out with a loose piece in the air.</p>
+<p>Nobody has cut one out yet, as far as I know. A program has checked the shadows, that it all hangs together, that it won’t tip over, and that every piece can reach its place. It has never held a piece of card.</p>
+<div id="sheets"></div>
+</main>
+<script src="model.js"></script><script src="sheets.js"></script>
+<script>
+const $ = i => document.getElementById(i), L = Object.keys(TWO.FONT), cv = $('c'), g = cv.getContext('2d'); let o, th = 0, flip = false;
+const best = {}; // for each pair, the order of directions that can be built
+function pair(a, b) { const k = a + b; if (!(k in best)) { const p = TWO.make(a, b); if (!p.blocked) best[k] = [p, false]; else { const q = TWO.make(b, a); best[k] = q.blocked ? [p, false] : [q, true]; } } return best[k]; }
+for (const s of [$('a'), $('b')]) for (const l of L) s.add(new Option(l, l));
+let n = 0, all = 0; L.forEach((a, i) => L.slice(i).forEach(b => { all++; if (!pair(a, b)[0].blocked) n++; })); $('count').textContent = n;
+const h = location.hash.slice(1).toUpperCase(); $('a').value = L.includes(h[0]) ? h[0] : 'Y'; $('b').value = L.includes(h[1]) ? h[1] : 'O';
+function set() {
+  const a = $('a').value, b = $('b').value; [o, flip] = pair(a, b); history.replaceState(null, '', '#' + a + b); const good = !o.blocked, t = o.P.filter(p => p.loose).length;
+  const mates = L.filter(l => !pair(a, l)[0].blocked);
+  $('ok').innerHTML = good ? `${a} and ${b}: ${o.slats} slats${t ? `, ${t} of them with a loose piece or in small pieces` : ''}, ${TWO.sheets(o).length} sheets of A4 card.` : `${a} and ${b} make a shape, but it can’t be slotted together. ` + (mates.length ? `${a} can be built with <span class="go">${mates.map(m => `<button data-m="${m}">${m}</button>`).join('')}</span>` : `Nor can ${a} with anything else. Sorry, ${a}.`);
+  if (good) $('ok').textContent = `${a} and ${b}: ${o.P.length} pieces of card` + (t ? `, ${t} of them small ones to thread in at the end` : '') + `. ${TWO.sheets(o).length} sheets of A4.`;
+  $('print').disabled = !good; $('sheets').innerHTML = good ? TWO.sheets(o).join('') : '';
+  const A = o.a + (o.a === o.b ? '′' : ''), B = o.b + (o.a === o.b ? '″' : ''), la0 = o.P.filter(p => p.loose && p.set === 'A'), lb0 = o.P.filter(p => p.loose && p.set === 'B'), la = la0.map(p => o.a + p.tag), lb = lb0.map(p => o.b + p.tag), how = l => l.every(p => p.top) ? 'They drop on from above.' : l.some(p => p.top) ? 'Those at the top drop on from above. The others go in edgeways through the gap beside their place, and are then pushed onto their slots. Tweezers help.' : 'They go in edgeways through the gap beside their place, and are then pushed onto their slots. Tweezers help.';
+  $('how').innerHTML = [`Print on card of 160 to 200 g, at 100 %. The letter should come out 90 mm tall without its plinth.`, `Cut out the pieces, then cut each slot from the edge to where the line stops. One cut is enough for card of this weight; for anything thicker, cut a sliver.`, `Take the pieces marked ${B} that have a number and no small letter. Stand them in a row, 1 on the left, printed side to the right. Three strips of modelling clay or putty will hold them up while you work.`, `Lower the pieces marked ${A}, again the ones without a small letter, onto them from above, crossways. 1 goes nearest to you, printed side towards you. Now it stands up by itself.`, ...(lb.length ? [`Now the small ones marked ${B}: ${lb.join(', ')}. The number says which row it belongs to. ${how(lb0)}`] : []), ...(la.length ? [`Last, the small ones marked ${A}: ${la.join(', ')}. ${how(la0)}`] : []), `Darken the room. Put it half a metre from a pale wall, and one small lamp two metres behind it, at the same height. Then turn it, slowly, a quarter of the way round.`].map(x => `<li>${x}</li>`).join(''); draw();
+}
+document.addEventListener('click', e => { if (e.target.dataset.m) { $('b').value = e.target.dataset.m; set(); } });
+$('a').onchange = $('b').onchange = set; $('print').onclick = () => print();
+$('t').oninput = () => { th = +$('t').value; draw(); };
+let drag = null; $('room').addEventListener('pointerdown', e => { if (e.target === cv) { drag = [e.clientX, th]; cv.setPointerCapture(e.pointerId); } }); cv.addEventListener('pointermove', e => { if (drag) { th = Math.max(0, Math.min(90, drag[1] + (e.clientX - drag[0]) * .22)); $('t').value = th; draw(); } }); cv.addEventListener('pointerup', () => drag = null);
+function draw() {
+  const W = cv.clientWidth, Hh = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = Hh * d; g.setTransform(d, 0, 0, d, 0, 0);
+  const a = (flip ? 90 - th : th) * Math.PI / 180, mir = false, wide = W > 760, cx = W * (wide ? .43 : .44), floor = Hh * (wide ? .83 : .76), k = Math.min(Hh * .56 / 97, W * (wide ? .8 : .66) / (18 * Math.max(o.A.w, o.B.w) + 33));
+  let gr = g.createRadialGradient(cx, floor - 50 * k, 10, cx, floor - 50 * k, Math.max(W, Hh) * .78); gr.addColorStop(0, '#ffdf94'); gr.addColorStop(.35, '#f7b84f'); gr.addColorStop(.75, '#b8602c'); gr.addColorStop(1, '#6b2f20'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+  g.fillStyle = '#5a2c1f'; g.fillRect(0, floor, W, Hh); gr = g.createLinearGradient(0, floor, 0, Hh); gr.addColorStop(0, '#8a4a2a'); gr.addColorStop(1, '#3a1f1a'); g.fillStyle = gr; g.fillRect(0, floor, W, Hh - floor);
+  g.fillStyle = '#35130f'; for (const p of TWO.project(o, a)) { g.beginPath(); for (const l of p) l.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](cx + x * k, floor - z * k)); g.fill('evenodd'); }
+  // the object itself, from a chair to the right of the lamp
+  const s = k * (wide ? .52 : .36), ox = wide ? W * .83 : W * .8, oy = Hh * (wide ? .87 : .88), yaw = a - .62, tilt = .42, c = Math.cos(yaw), si = Math.sin(yaw), U = TWO.U, q = [], X0 = o.A.w / 2, Y0 = o.B.w / 2;
+  const pt = (x, y, z) => { const u = (x - X0) * U, v = (y - Y0) * U, r = u * c + v * si, dep = -u * si + v * c; return [ox + r * s, oy - (z * Math.cos(tilt) + dep * Math.sin(tilt)) * s, dep]; };
+  const cuts = [0, .27, .73, 1];
+  for (const p of o.P) for (const [u, z] of p.cells) for (let i = 0; i < 3; i++) { const F = p.set === 'A' ? o.A : o.B, u0 = F.ux(u + cuts[i]), u1 = F.ux(u + cuts[i + 1]), z0 = TWO.mm(z), z1 = TWO.mm(z + 1), f = p.set === 'A' ? (t, h) => pt(t, p.at, h) : (t, h) => pt(p.at, t, h), v = [f(u0, z0), f(u1, z0), f(u1, z1), f(u0, z1)], has = (x, y) => p.cells.some(e => e[0] === x && e[1] === y); q.push({ d: (v[0][2] + v[1][2]) / 2 - z * .001, v, col: p.set === 'A' ? '#fff3d6' : '#e2b778', e: [!has(u, z - 1), i === 2 && !has(u + 1, z), !has(u, z + 1), i === 0 && !has(u - 1, z)] }); }
+  g.fillStyle = 'rgba(30,8,6,.45)'; g.beginPath(); [[-.9, -.9], [o.A.w + .9, -.9], [o.A.w + .9, o.B.w + .9], [-.9, o.B.w + .9]].map(([x, y]) => pt(x, y, 0)).forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](v[0] - 6, v[1] + 5)); g.fill();
+  q.sort((m, w) => w.d - m.d); for (const f of q) { g.fillStyle = g.strokeStyle = f.col; g.lineWidth = .7; g.beginPath(); f.v.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](v[0], v[1])); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = '#6b3a1c'; g.lineWidth = 1; f.e.forEach((on, i) => { if (on) { const A = f.v[i], B = f.v[(i + 1) % 4]; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); } }); }
+}
+addEventListener('resize', draw); addEventListener('hashchange', () => { const h = location.hash.slice(1).toUpperCase(); if (L.includes(h[0]) && L.includes(h[1])) { $('a').value = h[0]; $('b').value = h[1]; set(); } });
+set();
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { let t0 = null; const go = t => { if (drag || +$('t').value !== Math.round(th * 2) / 2 && t0) return; t0 = t0 || t; const u = Math.min(1, Math.max(0, (t - t0 - 900) / 1700)); th = 24 * u * u * (3 - 2 * u); $('t').value = th; draw(); if (u < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
+</script></body></html>

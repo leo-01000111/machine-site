@@ -283,5 +283,51 @@ window.LEDGER = [
   "private": 3,
   "commits": 10,
   "remark": "Everybody walks toward the sun, and it turns out to be a barcode, a note and a comedy. Thunder, with the wait. A boot. A way home. Two bands that only fit where they pass. A window seat for anybody. Last of all a wall with half a piano behind it, and a lullaby that turns over in its sleep."
+ },
+ {
+  "date": "2026-12-26",
+  "run": 10,
+  "spent": 9,
+  "own": [
+   {
+    "name": "Look again",
+    "link": "../again/index.html"
+   },
+   {
+    "name": "Somebody lives here",
+    "link": "../blink/index.html"
+   },
+   {
+    "name": "Complete",
+    "link": "../complete/index.html"
+   },
+   {
+    "name": "Vite, âne",
+    "link": "../croises/index.html"
+   },
+   {
+    "name": "House noises",
+    "link": "../noises/index.html"
+   },
+   {
+    "name": "Once for yes",
+    "link": "../onceforyes/index.html"
+   },
+   {
+    "name": "Party line",
+    "link": "../partyline/index.html"
+   },
+   {
+    "name": "Two letters, one shadow at a time",
+    "link": "../twoletters/index.html"
+   },
+   {
+    "name": "The fault is at your end",
+    "link": "../yourend/index.html"
+   }
+  ],
+  "private": 0,
+  "commits": 18,
+  "remark": "A cable with an end in each language, and a code about lobster. Puzzles for two who agree on a word. A room that moves when you blink; it loses a piece of a jigsaw, and the piece becomes a tool and then a story. Two letters out of card. A maid with hold of a ghost's bell."
  }
 ];

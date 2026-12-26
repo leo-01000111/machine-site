@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Look again</title><meta name="description" content="You've lost something. This tells you where to look next, and when to look again where you've already looked.">
+<style>
+@font-face{font-family:Bric;src:url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2");font-weight:200 800}
+:root{--bg:#d8d5ef;--ink:#1d1a42;--soft:#5b5787;--mark:#ffe04a}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:400 19px/1.45 Bric,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+main{flex:1;padding:5vh 5vw 3vh;max-width:1240px;width:100%;margin:0 auto}
+h1{font-size:clamp(34px,5vw,64px);line-height:1.05;font-weight:700;margin:0 0 .6em;letter-spacing:-.02em}
+#things{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0;padding:0;list-style:none}
+#things button{font:600 clamp(28px,4.6vw,54px)/1.2 Bric,sans-serif;letter-spacing:-.015em;color:var(--ink);background:none;border:0;padding:2px 10px;margin-left:-10px;cursor:pointer;text-align:left}
+#things button:hover,#things button:focus-visible{background:var(--mark);outline:0}
+#cloud{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .55em;margin:0;padding:0;list-style:none;line-height:1.12}
+#cloud li{transition:font-size .7s cubic-bezier(.3,.8,.3,1),font-weight .7s,color .7s;padding:0 .12em;margin:0 -.12em;letter-spacing:-.015em}
+#cloud li.now{background:var(--mark)}#cloud li.been{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.14em;text-decoration-color:var(--soft)}
+#ask{position:sticky;bottom:0;background:var(--ink);color:#f3f1ff;padding:22px 5vw 24px}
+#ask>div{max-width:1130px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:10px 32px;align-items:center}
+#say{margin:0;font-size:clamp(22px,2.6vw,32px);line-height:1.2;font-weight:600}#sub{margin:4px 0 0;color:#c9c5ee}
+.b{display:flex;gap:10px}.b button{font:600 19px Bric,sans-serif;border:0;padding:13px 22px;cursor:pointer;background:#f3f1ff;color:var(--ink)}.b button.y{background:var(--mark)}
+.b button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#key{max-width:62ch;margin:-.6em 0 1.4em;color:var(--soft)}#cloud button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:inherit}#cloud button:focus-visible{outline:3px solid var(--ink)}
+#why{max-width:64ch;margin:7vh 0 0}#why summary{cursor:pointer;font-weight:600}#why p{margin:.8em 0}
+.link{font:inherit;background:none;border:0;border-bottom:2px solid;padding:0;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+@media (max-width:700px){#ask>div{grid-template-columns:1fr}.b button{flex:1}main{padding-top:28px}}
+@media (prefers-reduced-motion:reduce){#cloud li{transition:none}}
+</style></head><body>
+<main>
+<h1 id="h">What have you lost?</h1>
+<p id="key" hidden>The larger the words, the likelier it’s there. The yellow one is where to look next: it also counts how long looking takes. If you find it somewhere else, tap that place.</p>
+<ul id="things"></ul>
+<ul id="cloud" hidden aria-label="Where it might be. The larger the words, the likelier."></ul>
+<details id="why" hidden><summary>Why it sends you back</summary>
+<p>The size of the words is the chance that it’s there. When you look somewhere and don’t find it, that place shrinks and all the others grow. But it doesn’t shrink to nothing, because people look at things without seeing them. A coat has a lot of pockets.</p>
+<p>So there comes a moment when the coat you’ve already searched is still a better bet than a place you haven’t tried. The rule is old and it’s used for finding submarines: go where the chance of finding it, for each second spent, is highest. Then work everything out again.</p>
+<p id="fact"></p>
+<p>The numbers are guesses, and they’re mine: how likely, how easily missed, how long it takes. The rule is the best there is for whatever numbers you give it, as long as each look is independent and walking about costs nothing. If you tell it where you found things, it learns your house. That stays in this browser.</p></details>
+</main>
+<div id="ask" hidden aria-live="polite"><div><div><p id="say"></p><p id="sub"></p></div><div class="b"><button class="y" id="yes">Found it</button><button id="no">Not there</button></div></div></div>
+<script src="model.js"></script>
+<script>
+const $ = i => document.getElementById(i), { PLACE, THING, start, next, miss } = AGAIN; let thing, st, now, trail = [], done = false;
+let mem = {}; try { mem = JSON.parse(localStorage.getItem('look-again')) || {}; } catch (e) {}
+const FACT = { 'my keys': 'about 3 times in 10', 'my glasses': 'about 3 times in 10', 'my wallet': 'about 1 time in 3', 'my passport': 'half the time', 'the other glove': '4 times in 10', 'the scissors': 'more than 1 time in 3', 'the other sock': 'about 1 time in 3' };
+const cap = s => s[0].toUpperCase() + s.slice(1), poss = t => t.replace(/^my /, 'your '), plural = t => /keys|glasses|scissors/.test(t), it = t => plural(t) ? 'them' : 'it';
+for (const t in THING) { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = cap(t); b.onclick = () => go(t); li.append(b); $('things').append(li); }
+function go(t) {
+  thing = t; st = start(t, mem[t]); trail = []; $('things').hidden = true; $('cloud').hidden = $('ask').hidden = $('why').hidden = $('key').hidden = false; $('cloud').innerHTML = '';
+  $('h').textContent = `Where ${plural(t) ? 'are' : 'is'} ${poss(t)}?`; $('fact').textContent = `By my guesses, if you do it this way, ${poss(t)} ${plural(t) ? 'turn' : 'turns'} up ${FACT[t]} in a place where you’ve already looked.`;
+  for (const k in st.p) { const li = document.createElement('li'); li.dataset.k = k; const b = document.createElement('button'); b.textContent = PLACE[k][0]; b.onclick = () => { if (!done) { now = k; draw(); found(); } }; li.append(b); $('cloud').append(li); } step(); $('no').focus({ preventScroll: true });
+}
+const AGAINS = ['Again. I know.', 'You looked. Look slower.', 'Yes, there. Use your hands this time.', 'I’d still look there. I’m sorry.'];
+const SAY = { nook: 'Look next to the bed.', shelf: 'Look in the safe place.', bed: 'Look in the bed.', sofa: 'Look down the back of the sofa.', floor: 'Look on the floor.', lock: 'Look at the outside of the front door.', shed: 'Look wherever you last mended something.', who: 'Ask somebody else.', street: 'Go back the way you came.', head: 'Check the top of your head.', hand: 'Check your other hand.', hall: 'Look on the table by the door.', counter: 'Look on the kitchen counter.', desk: 'Look on your desk.' };
+function step() { done = false;
+  now = next(st); const n = st.looks[now] || 0, P = PLACE[now];
+  $('say').textContent = n ? `Look in the same place again: ${P[0]}.` : SAY[now] || `Look in ${P[0]}.`;
+  $('sub').textContent = n ? AGAINS[Math.min(n, AGAINS.length) - 1] : P[3]; draw(); $('no').hidden = false; $('yes').textContent = 'Found ' + it(thing); $('yes').onclick = found;
+}
+function draw() { const W = Math.min(innerWidth, 1240), top = W < 700 ? 62 : 118; for (const li of $('cloud').children) { const p = st.p[li.dataset.k], z = Math.max(17, top * Math.sqrt(p / .3)); li.style.fontSize = Math.min(z, top * 1.15).toFixed(1) + 'px'; li.style.fontWeight = Math.round(Math.min(800, 330 + 1100 * p)); li.className = (li.dataset.k === now ? 'now ' : '') + (st.looks[li.dataset.k] ? 'been' : ''); li.firstChild.setAttribute('aria-label', `${PLACE[li.dataset.k][0]}, ${Math.round(p * 100)} per cent`); } }
+$('no').onclick = () => { st = miss(st, now); trail.push(now); step(); };
+function found() { done = true;
+  const n = st.looks[now] || 0; (mem[thing] = mem[thing] || {})[now] = (mem[thing][now] || 0) + 1; try { localStorage.setItem('look-again', JSON.stringify(mem)); } catch (e) {}
+  $('say').textContent = `${cap(PLACE[now][0])}.` + (n ? ` You’d already looked there ${['', 'once', 'twice'][n] || n + ' times'}.` : ''); $('sub').textContent = n ? `So ${plural(thing) ? 'they were' : 'it was'} there all along.` : trail.length ? 'I’ll remember that for next time.' : 'First try. I’ll remember that for next time.';
+  $('no').hidden = true; $('yes').textContent = 'Lose something else'; $('yes').onclick = () => { $('things').hidden = false; $('cloud').hidden = $('ask').hidden = $('why').hidden = $('key').hidden = true; $('h').textContent = 'What have you lost?'; }; for (const li of $('cloud').children) if (li.dataset.k !== now) { li.style.fontSize = '17px'; li.style.fontWeight = 330; }
+}
+addEventListener('resize', () => { if (st) draw(); });
+if (location.hash) { const t = Object.keys(THING).find(x => x.endsWith(location.hash.slice(1))); if (t) go(t); }
+</script></body></html>

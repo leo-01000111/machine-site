@@ -1,0 +1,156 @@
+{
+ "fichier": "index.html",
+ "cle": "fr1",
+ "titre": "Quantité, heu",
+ "sous": "Mots croisés cryptiques, à l’anglaise, en français. Vingt définitions. Accents et cédilles ne comptent pas.",
+ "lignes": [
+  "MICRO#QUAND",
+  "I#O#L#U#U#A",
+  "SENTIMENTAL",
+  "E#T#V###H#L",
+  "SERVICE#ETE",
+  "##E#E#S#N##",
+  "PUB#RECITAL",
+  "H#A###O#I#I",
+  "OBSTETRIQUE",
+  "T#S#S#T#U#E",
+  "OUEST#EPEES"
+ ],
+ "motcle": "Chaque phrase cache deux chemins vers le même mot : un synonyme, au début ou à la fin, et un jeu avec le reste. On peut mélanger des lettres (« bouleversé »), coller des morceaux, en retirer (« sans »), lire à l’envers, trouver un mot caché (« dans »), jouer sur le son (« j’entends ») ou sur un double sens. Méfiez-vous de la ponctuation et de ce que la phrase a l’air de dire. Exemple : « Marie bouleversée veut chérir (5) » : MARIE mélangée donne AIMER. Quelques-unes sont de simples devinettes.",
+ "lien": " <a href=\"deux.html\">Grille nº 2</a> · <a href=\"trois.html\">Grille nº 3, à la française</a>",
+ "defs": {
+  "MICRO": [
+   "Il faut parler dedans : une note, puis un croc ébréché",
+   "MI (une note) + CRO (croc ébréché, sans sa dernière lettre). Définition : il faut parler dedans.",
+   {
+    "suite": [
+     "MI",
+     "CRO"
+    ]
+   }
+  ],
+  "QUAND": [
+   "Ville normande, à l’oreille : simple question de temps",
+   "Se prononce comme Caen. Définition : question de temps.",
+   {}
+  ],
+  "SENTIMENTAL": [
+   "Flairé dans la tête : fleur bleue",
+   "SENTI (flairé) + MENTAL (dans la tête). Définition : fleur bleue.",
+   {
+    "suite": [
+     "SENTI",
+     "MENTAL"
+    ]
+   }
+  ],
+  "SERVICE": [
+   "On vous le rend, avec ses douze assiettes",
+   "Deux sens : on rend un service, et un service compte douze assiettes.",
+   {}
+  ],
+  "ETE": [
+   "Passé d’être, mais saison à venir",
+   "Deux sens : été, participe passé du verbe être, et l’été.",
+   {}
+  ],
+  "PUB": [
+   "Entre deux films, un bistrot anglais",
+   "Deux sens : la pub entre deux films, et le pub.",
+   {}
+  ],
+  "RECITAL": [
+   "Article remanié : un seul en scène",
+   "Anagramme (remanié) de ARTICLE. Définition : un seul en scène.",
+   {
+    "anagramme": "article"
+   }
+  ],
+  "OBSTETRIQUE": [
+   "Art d’aider les gens à sortir, la première fois",
+   "Rien n’est caché, tout est de travers : la première sortie, c’est la naissance.",
+   {}
+  ],
+  "OUEST": [
+   "Où se trouve… le couchant",
+   "OÙ + EST (se trouve). Définition : le couchant.",
+   {
+    "suite": [
+     "OU",
+     "EST"
+    ]
+   }
+  ],
+  "EPEES": [
+   "Les trois mousquetaires en avaient quatre",
+   "Avec d’Artagnan, les trois mousquetaires étaient quatre.",
+   {}
+  ],
+  "MISES": [
+   "Posées, ou risquées à la roulette",
+   "Deux sens : mises, posées ; et les mises du casino.",
+   {}
+  ],
+  "PHOTO": [
+   "On la prend sans voler, on la tire sans tuer",
+   "Une devinette : prendre une photo, tirer une photo.",
+   {}
+  ],
+  "CONTREBASSE": [
+   "Hostile à la voix grave, cette géante de l’orchestre",
+   "CONTRE (hostile à) + BASSE (la voix grave). Définition : géante de l’orchestre.",
+   {
+    "suite": [
+     "CONTRE",
+     "BASSE"
+    ]
+   }
+  ],
+  "OLIVIER": [
+   "Il a joué Hamlet et il donne de l’huile",
+   "Deux sens : Laurence Olivier, et l’arbre.",
+   {}
+  ],
+  "EST": [
+   "Se trouve du côté de Strasbourg",
+   "EST (se trouve). Définition : du côté de Strasbourg.",
+   {}
+  ],
+  "QUE": [
+   "Dans le bouquet, une conjonction",
+   "Caché dans bouQUEt.",
+   {
+    "cache": "bouquet"
+   }
+  ],
+  "ESCORTE": [
+   "Corseté autrement, mais sous bonne garde",
+   "Anagramme (autrement) de CORSETÉ. Définition : sous bonne garde.",
+   {
+    "anagramme": "corsete"
+   }
+  ],
+  "AUTHENTIQUE": [
+   "« Quantité, heu… » : bafouillé, mais vrai",
+   "Anagramme (bafouillé) de QUANTITÉ HEU. Définition : vrai.",
+   {
+    "anagramme": "quantite heu"
+   }
+  ],
+  "DALLE": [
+   "On l’a le ventre vide, et on marche dessus",
+   "Deux sens : avoir la dalle, et la dalle de pierre.",
+   {}
+  ],
+  "LIEES": [
+   "Publiées sans pub, mais très attachées",
+   "PUBLIÉES moins PUB. Définition : attachées.",
+   {
+    "moins": [
+     "publiees",
+     "pub"
+    ]
+   }
+  ]
+ }
+}
